@@ -220,6 +220,7 @@ bool EditorFrame::run(EditorFrameState& state){
     app->applySystemFonts();
     PointerGestures::beginFrame();
     ImGui::NewFrame();
+    if (overlayDraw) overlayDraw();
     // the clicks this frame took, counted by the OS's times (a double click across slow frames)
     DoubleClicks::apply(ImGui::GetIO());
 

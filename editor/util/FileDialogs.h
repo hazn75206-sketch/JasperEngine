@@ -7,7 +7,9 @@
 #include <vector>
 #include <string>
 #include "Backend.h"
+#if !defined(__ANDROID__)
 #include "nfd.hpp"
+#endif
 #include "diag/HangWatchdog.h"
 #include "window/EditorFilePicker.h"
 
@@ -43,6 +45,7 @@ namespace jasperengine::editor{
     class FileDialogs{
 
     private:
+#if !defined(__ANDROID__)
         static std::vector<nfdfilteritem_t> filterItemsFor(int filterFlags) {
             std::vector<nfdfilteritem_t> filterItems;
             if (filterFlags & FILE_DIALOG_IMAGE) {
@@ -135,6 +138,7 @@ namespace jasperengine::editor{
             }
             return request;
         }
+#endif
 
         static std::string firstOf(const std::vector<std::string>& paths) {
             return paths.empty() ? std::string() : paths.front();
@@ -142,6 +146,10 @@ namespace jasperengine::editor{
 
     public:
         inline static std::string openFileDialog(std::string defaultPath = "", int filterFlags = FILE_DIALOG_ALL, bool selectDirectory = false) {
+#if defined(__ANDROID__)
+            (void)defaultPath; (void)filterFlags; (void)selectDirectory;
+            return {};
+#else
             std::string retPath;
 
             if (selectDirectory) {
@@ -200,12 +208,17 @@ namespace jasperengine::editor{
             }
 
             return retPath;
+#endif
         }
 
         // A save dialog (Create New Clip...): the chosen path, empty when cancelled. The
         // dialog asks before replacing an existing file on most platforms; callers that must
         // not replace one check it themselves.
         inline static std::string saveFileDialog(std::string defaultPath = "", std::string defaultName = "", int filterFlags = FILE_DIALOG_ALL) {
+#if defined(__ANDROID__)
+            (void)defaultPath; (void)defaultName; (void)filterFlags;
+            return {};
+#else
             std::string retPath;
             nfdu8char_t* path;
             nfdsavedialogu8args_t args = {0};
@@ -235,10 +248,15 @@ namespace jasperengine::editor{
                     break;
             }
             return retPath;
+#endif
         }
 
         // One file of a type of our own ("Layouts", "yaml"); "" when cancelled
         inline static std::string openFileDialogFiltered(const std::string& defaultPath, const char* filterName, const char* filterSpec) {
+#if defined(__ANDROID__)
+            (void)defaultPath; (void)filterName; (void)filterSpec;
+            return {};
+#else
             const EditorFilePicker::Request request = pickerRequest(EditorFilePicker::Mode::OpenFile, defaultPath, "", {{filterName, filterSpec}});
             if (const auto answered = EditorFilePicker::ask(request)) return firstOf(*answered);
             const EditorFilePicker::NativeScope picker(request);
@@ -258,11 +276,16 @@ namespace jasperengine::editor{
                 printf("Error: %s\n", NFD_GetError());
             }
             return retPath;
+#endif
         }
 
         // Where to write a file ("Save Layout to File..."); "" when cancelled
         inline static std::string saveFileDialog(const std::string& defaultPath, const std::string& defaultName,
                                                  const char* filterName, const char* filterSpec) {
+#if defined(__ANDROID__)
+            (void)defaultPath; (void)defaultName; (void)filterName; (void)filterSpec;
+            return {};
+#else
             const EditorFilePicker::Request request = pickerRequest(EditorFilePicker::Mode::SaveFile, defaultPath, defaultName, {{filterName, filterSpec}});
             if (const auto answered = EditorFilePicker::ask(request)) return firstOf(*answered);
             const EditorFilePicker::NativeScope picker(request);
@@ -283,9 +306,13 @@ namespace jasperengine::editor{
                 printf("Error: %s\n", NFD_GetError());
             }
             return retPath;
+#endif
         }
 
         inline static std::vector<std::string> openFileDialogMultiple(){
+#if defined(__ANDROID__)
+            return {};
+#else
             const EditorFilePicker::Request request = pickerRequest(EditorFilePicker::Mode::OpenFiles, "", "", {});
             if (const auto answered = EditorFilePicker::ask(request)) return *answered;
             const EditorFilePicker::NativeScope picker(request);
@@ -326,9 +353,13 @@ namespace jasperengine::editor{
             }
 
             return filePaths;
+#endif
         }
 
         inline static std::vector<std::string> pickFolderDialogMultiple(){
+#if defined(__ANDROID__)
+            return {};
+#else
             const EditorFilePicker::Request request = pickerRequest(EditorFilePicker::Mode::OpenFolders, "", "", {});
             if (const auto answered = EditorFilePicker::ask(request)) return *answered;
             const EditorFilePicker::NativeScope picker(request);
@@ -369,6 +400,7 @@ namespace jasperengine::editor{
             }
 
             return folderPaths;
+#endif
         }
 
     };

@@ -28,6 +28,7 @@ namespace jasperengine::editor{
             Renderer* renderer = nullptr;
             App* app = nullptr;
             void (*platformNewFrame)() = nullptr;
+            void (*overlayDraw)() = nullptr;
             double lastActivityTime = 0.0;
             // when the next unfocused or minimized frame is due
             double frameDeadline = 0.0;
@@ -38,6 +39,7 @@ namespace jasperengine::editor{
 
         public:
             void init(Renderer& renderer, App& app, void (*platformNewFrame)());
+            void setOverlay(void (*overlay)()){ overlayDraw = overlay; }
 
             static std::string formatWindowTitle(const std::string& projectName);
 

@@ -80,8 +80,10 @@ if(NOT API_BACKEND)
         set(API_BACKEND "win")
     elseif(APPLE)
         set(API_BACKEND "mac")
+    elseif(ANDROID)
+        set(API_BACKEND "android")
     else()
-        message(FATAL_ERROR "No native editor backend for ${CMAKE_SYSTEM_NAME} (expected Linux, Windows, or macOS)")
+        message(FATAL_ERROR "No native editor backend for ${CMAKE_SYSTEM_NAME} (expected Linux, Windows, macOS, or Android)")
     endif()
 endif()
 message(STATUS "API backend is set to ${API_BACKEND}")
@@ -94,6 +96,8 @@ if(API_BACKEND STREQUAL "linux" OR API_BACKEND STREQUAL "win")
     if(NOT GRAPHIC_BACKEND STREQUAL "vulkan" AND NOT GRAPHIC_BACKEND STREQUAL "glcore")
         message(FATAL_ERROR "API_BACKEND=${API_BACKEND} supports GRAPHIC_BACKEND vulkan or glcore")
     endif()
+elseif(API_BACKEND STREQUAL "android")
+    set(GRAPHIC_BACKEND "gles3")
 else()
     set(GRAPHIC_BACKEND "metal")
 endif()
@@ -306,6 +310,23 @@ elseif(API_BACKEND STREQUAL "win")
     else()
         list(APPEND BACKEND_LIBS opengl32)
     endif()
+elseif(API_BACKEND STREQUAL "android")
+    if(NOT ANDROID)
+        message(FATAL_ERROR "API_BACKEND=android is only available in an Android NDK build")
+    endif()
+
+    # The editor's own Android entry point and EGL/GLES3 window; ImGui's Android
+    # backend maps touch and hardware keys, and the Java activity supplies IME text.
+    add_library(native_app_glue STATIC
+        ${ANDROID_NDK}/sources/android/native_app_glue/android_native_app_glue.c)
+    target_include_directories(native_app_glue PUBLIC
+        ${ANDROID_NDK}/sources/android/native_app_glue)
+
+    list(APPEND BACKEND_SOURCES
+        ${IMGUI_DIR}/backends/imgui_impl_android.cpp
+        ${EDITOR_DIR}/backend/BackendAndroid.cpp
+    )
+    list(APPEND BACKEND_LIBS EGL GLESv3 android log native_app_glue)
 elseif(API_BACKEND STREQUAL "mac")
     if(NOT APPLE)
         message(FATAL_ERROR "API_BACKEND=mac is only available on macOS")
@@ -346,11 +367,11 @@ elseif(API_BACKEND STREQUAL "mac")
         PROPERTIES LANGUAGE OBJCXX
     )
 else()
-    message(FATAL_ERROR "Unknown API_BACKEND '${API_BACKEND}' (expected linux, win, or mac)")
+    message(FATAL_ERROR "Unknown API_BACKEND '${API_BACKEND}' (expected linux, win, mac, or android)")
 endif()
 
 # The native backends share the frame loop and pick a renderer by GRAPHIC_BACKEND
-if(API_BACKEND STREQUAL "linux" OR API_BACKEND STREQUAL "win")
+if(API_BACKEND STREQUAL "linux" OR API_BACKEND STREQUAL "win" OR API_BACKEND STREQUAL "android")
     list(APPEND BACKEND_SOURCES ${EDITOR_DIR}/EditorFrame.cpp)
     if(GRAPHIC_BACKEND STREQUAL "vulkan")
         list(APPEND BACKEND_SOURCES ${EDITOR_DIR}/backend/renderer/RendererVulkan.cpp)
@@ -373,6 +394,9 @@ if(GRAPHIC_BACKEND STREQUAL "vulkan")
     add_definitions("-DSOKOL_VULKAN")
 elseif(GRAPHIC_BACKEND STREQUAL "metal")
     add_definitions("-DSOKOL_METAL")
+elseif(GRAPHIC_BACKEND STREQUAL "gles3")
+    add_definitions("-DSOKOL_GLES3")
+    add_definitions("-DIMGUI_IMPL_OPENGL_ES3")
 else()
     add_definitions("-DSOKOL_GLCORE")
 endif()
@@ -727,6 +751,12 @@ endif()
 if(DEFINED JASPERENGINE_TERRAIN_EDIT AND NOT JASPERENGINE_TERRAIN_EDIT)
     message(FATAL_ERROR "The editor needs JASPERENGINE_TERRAIN_EDIT: only players can leave it out")
 endif()
+if(ANDROID)
+    # The editor brings its own Android entry point and EGL/GLES3 window; the engine
+    # is built as the shared runtime library it links, without the game player's
+    # AndroidMain/NativeEngine (which would define android_main a second time).
+    set(JASPERENGINE_EDITOR_ANDROID ON CACHE BOOL "" FORCE)
+endif()
 add_subdirectory(${JASPERENGINE_ROOT})
 
 # Signed alongside the exes, so it needs the same metadata. MinGW prefixes the name.
@@ -766,7 +796,9 @@ if(MSVC OR CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
     string(REPLACE "/EHsc" "/EHs" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
 endif()
 
-add_subdirectory(libs/nfd)
+if(NOT ANDROID)
+    add_subdirectory(libs/nfd)
+endif()
 add_subdirectory(libs/yaml-cpp)
 add_subdirectory(libs/ufbx)
 add_subdirectory(libs/tinyexr)
@@ -775,13 +807,17 @@ add_subdirectory(libs/xatlas)
 # WebP images of glTF files, which the model cook transcodes
 add_subdirectory(editor/libs/draco)
 add_subdirectory(editor/libs/libwebp)
-jasperengine_apply_cxx_standard(nfd yaml-cpp tinyexr xatlas draco_decoder)
+set(JASPERENGINE_EDITOR_VENDOR_LIBS yaml-cpp ufbx tinyexr xatlas draco_decoder webp_decoder)
+if(NOT ANDROID)
+    list(APPEND JASPERENGINE_EDITOR_VENDOR_LIBS nfd)
+endif()
+jasperengine_apply_cxx_standard(${JASPERENGINE_EDITOR_VENDOR_LIBS})
 # The standards the project setting offers (editor/util/CxxStandards.h) and the compiler floors
 # the Play plugin checks (Generator::getToolchainFloorCheck), from the engine's definitions
 get_directory_property(JASPERENGINE_CXX_STANDARDS DIRECTORY ${JASPERENGINE_ROOT} DEFINITION JASPERENGINE_CXX_STANDARDS)
 string(REPLACE ";" "," JASPERENGINE_CXX_STANDARD_LIST "${JASPERENGINE_CXX_STANDARDS}")
 
-foreach(lib IN ITEMS nfd yaml-cpp ufbx tinyexr xatlas draco_decoder webp_decoder)
+foreach(lib IN ITEMS ${JASPERENGINE_EDITOR_VENDOR_LIBS})
     target_compile_options(${lib} PRIVATE ${EXTERNAL_WARNING_FLAG})
     # Reaches the headers they export to the editor, which ImGui gets below
     get_target_property(lib_includes ${lib} INTERFACE_INCLUDE_DIRECTORIES)
@@ -2146,7 +2182,6 @@ function(configure_jasperengine_editor_target target_name)
         ${OPENGL_LIBRARIES}
         Threads::Threads
         jasperengine
-        nfd
         yaml-cpp
         zstd
         bc7enc_rdo
@@ -2161,6 +2196,10 @@ function(configure_jasperengine_editor_target target_name)
         woff2_decoder
         vorbis_encoder
     )
+
+    if(NOT ANDROID)
+        target_link_libraries(${target_name} PRIVATE nfd)
+    endif()
 
     if(WIN32)
         # dbghelp resolves the crash-report backtrace; ws2_32 is the MCP HTTP server's Winsock;
@@ -2233,17 +2272,31 @@ add_library(jasperengine-editor-objects OBJECT ${JASPERENGINE_EDITOR_OBJECT_SOUR
 configure_jasperengine_editor_target(jasperengine-editor-objects)
 jasperengine_target_pch(jasperengine-editor-objects EDITOR)
 
-add_executable(
-    jasperengine-editor
+if(ANDROID)
+    add_library(
+        jasperengine-editor
+        SHARED
+        ${EDITOR_DIR}/backend/EditorAndroidMain.cpp
+    )
+    set_target_properties(jasperengine-editor PROPERTIES
+        OUTPUT_NAME "jasperengine-editor-android"
+    )
+else()
+    add_executable(
+        jasperengine-editor
 
-    ${PLATFORM_EXEC_FLAGS}
+        ${PLATFORM_EXEC_FLAGS}
 
-    ${EDITOR_DIR}/main.cpp
-    ${JASPERENGINE_EDITOR_ICON_OBJECTS}
-)
+        ${EDITOR_DIR}/main.cpp
+        ${JASPERENGINE_EDITOR_ICON_OBJECTS}
+    )
+endif()
 
 configure_jasperengine_editor_target(jasperengine-editor)
 target_link_libraries(jasperengine-editor PRIVATE jasperengine-editor-objects)
+if(ANDROID)
+    target_link_libraries(jasperengine-editor PRIVATE native_app_glue)
+endif()
 
 if(WIN32)
     jasperengine_add_windows_manifest(jasperengine-editor)
@@ -2337,7 +2390,9 @@ add_custom_target(copy_jasperengine_editor_engine
     VERBATIM
 )
 
-add_dependencies(jasperengine-editor copy_jasperengine_editor_engine)
+if(NOT ANDROID)
+    add_dependencies(jasperengine-editor copy_jasperengine_editor_engine)
+endif()
 
 # Stage the starter library next to the editor target (a build tree runs from there), removing the
 # destination first so a clip dropped from the library never lingers. It is editor data: no player
@@ -2361,7 +2416,9 @@ add_custom_command(
     VERBATIM
 )
 add_custom_target(copy_jasperengine_editor_sound_library DEPENDS ${JASPERENGINE_SOUND_LIBRARY_STAMP})
-add_dependencies(jasperengine-editor copy_jasperengine_editor_sound_library)
+if(NOT ANDROID)
+    add_dependencies(jasperengine-editor copy_jasperengine_editor_sound_library)
+endif()
 
 # The 3D titles' Poly Haven HDRIs (S86, editor/resources/titleart/hdri) beside the editor, which reads
 # them in place (Title3DEditor.cpp); players get cooked environments only
@@ -2370,9 +2427,11 @@ if(APPLE)
 else()
     set(JASPERENGINE_EDITOR_TITLE_HDRI_DIR $<TARGET_FILE_DIR:jasperengine-editor>/titleart/hdri)
 endif()
+if(NOT ANDROID)
 add_custom_command(TARGET jasperengine-editor POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/editor/resources/titleart/hdri ${JASPERENGINE_EDITOR_TITLE_HDRI_DIR}
     VERBATIM)
+endif()
 # The Title Art library's font pack and thumbnails (S84 R39) beside them, read in place
 # (FileUtils::getTitleArtLibraryDir); a project gets a copy of a font only when a document uses it
 if(APPLE)
@@ -2380,10 +2439,12 @@ if(APPLE)
 else()
     set(JASPERENGINE_EDITOR_TITLEART_DIR $<TARGET_FILE_DIR:jasperengine-editor>/titleart)
 endif()
+if(NOT ANDROID)
 add_custom_command(TARGET jasperengine-editor POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/editor/resources/titleart/fonts ${JASPERENGINE_EDITOR_TITLEART_DIR}/fonts
     VERBATIM)
-if(EXISTS ${CMAKE_SOURCE_DIR}/editor/resources/titleart/thumbnails)
+endif()
+if(NOT ANDROID AND EXISTS ${CMAKE_SOURCE_DIR}/editor/resources/titleart/thumbnails)
     add_custom_command(TARGET jasperengine-editor POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/editor/resources/titleart/thumbnails ${JASPERENGINE_EDITOR_TITLEART_DIR}/thumbnails
         VERBATIM)
@@ -2396,7 +2457,7 @@ if(APPLE)
 else()
     set(JASPERENGINE_EDITOR_VFX_THUMBNAILS_DIR $<TARGET_FILE_DIR:jasperengine-editor>/vfx/thumbnails)
 endif()
-if(EXISTS ${CMAKE_SOURCE_DIR}/editor/resources/vfx/thumbnails)
+if(NOT ANDROID AND EXISTS ${CMAKE_SOURCE_DIR}/editor/resources/vfx/thumbnails)
     add_custom_command(TARGET jasperengine-editor POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/editor/resources/vfx/thumbnails ${JASPERENGINE_EDITOR_VFX_THUMBNAILS_DIR}
         VERBATIM)
@@ -2474,7 +2535,9 @@ if(JASPERENGINE_SANITIZE)
 endif()
 
 # The bundle already holds the dylib and engine/.
-if(APPLE)
+if(ANDROID)
+    # The Gradle APK packages the shared libraries; no desktop install tree.
+elseif(APPLE)
     install(TARGETS jasperengine-editor
             CONFIGURATIONS ${JASPERENGINE_INSTALL_CONFIGURATIONS}
             BUNDLE DESTINATION bin

@@ -20,7 +20,9 @@
 
 #include "imgui.h"
 #include "imgui_internal.h"
+#if !defined(__ANDROID__)
 #include "nfd.hpp"
+#endif
 
 #include <algorithm>
 #include <cctype>
@@ -1640,6 +1642,10 @@ void ProfilerWindow::drawMonitorsDetail(const std::vector<const profiler::Frame*
 }
 
 void ProfilerWindow::saveTarget(){
+#if defined(__ANDROID__)
+    statusMessage = "Saving profiler captures is not available on Android";
+    return;
+#else
     profiler::CaptureId id = target;
     if (!id){
         id = profiler::captureFromHistory();
@@ -1664,9 +1670,14 @@ void ProfilerWindow::saveTarget(){
     NFD_FreePathU8(outPath);
     std::string error;
     statusMessage = profiler::saveCapture(id, path, &error) ? "Saved " + path : "Not saved: " + error;
+#endif
 }
 
 void ProfilerWindow::loadFromDialog(){
+#if defined(__ANDROID__)
+    statusMessage = "Loading profiler captures is not available on Android";
+    return;
+#else
     nfdu8char_t* outPath = nullptr;
     nfdopendialogu8args_t args = {};
     nfdfilteritem_t filter = {"Profiler capture", "json"};
@@ -1683,4 +1694,5 @@ void ProfilerWindow::loadFromDialog(){
     std::string error;
     if (!loadCapture(path, error))
         statusMessage = "Not loaded: " + error;
+#endif
 }

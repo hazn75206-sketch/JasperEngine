@@ -64,9 +64,15 @@ bool Renderer::init(const RendererPlatform& platform, int, int, bool synchronize
         }
     }
     updateTarget(0, 0, synchronized);
+#if defined(SOKOL_GLES3)
+    if (!ImGui_ImplOpenGL3_Init("#version 300 es")){
+        return false;
+    }
+#else
     if (!ImGui_ImplOpenGL3_Init("#version 410")){
         return false;
     }
+#endif
 
     // ImGui_ImplOpenGL3 draws the viewports, but the context switch and the
     // presentation are up to the platform

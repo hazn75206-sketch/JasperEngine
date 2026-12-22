@@ -35,6 +35,7 @@ endif()
 # the engine's and the vendored ones: only the game's units and the per-game units compile.
 set(JASPERENGINE_PREBUILT_ENGINE "" CACHE PATH "Link the engine library archive installed in this folder instead of compiling the engine")
 
+option(JASPERENGINE_EDITOR_ANDROID "Build the engine for the Android editor: no game AndroidMain/NativeEngine" OFF)
 option(JASPERENGINE_PHYSICS_2D "Enable Box2D-based 2D physics" ON)
 option(JASPERENGINE_PHYSICS_3D "Enable Jolt-based 3D physics" ON)
 # Fallback for one release: Jolt's own JobSystemThreadPool instead of the engine's job system
@@ -531,26 +532,28 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
 
         set(PLATFORM_ROOT ${JASPERENGINE_ROOT}/platform/android)
 
-        list(APPEND PLATFORM_SOURCE
-            ${PLATFORM_ROOT}/JasperEngineAndroid.cpp
-            ${PLATFORM_ROOT}/AndroidMain.cpp
-            ${PLATFORM_ROOT}/NativeEngine.cpp
-        )
+        if(NOT JASPERENGINE_EDITOR_ANDROID)
+            list(APPEND PLATFORM_SOURCE
+                ${PLATFORM_ROOT}/JasperEngineAndroid.cpp
+                ${PLATFORM_ROOT}/AndroidMain.cpp
+                ${PLATFORM_ROOT}/NativeEngine.cpp
+            )
 
-        set(CMAKE_SHARED_LINKER_FLAGS
-            "${CMAKE_SHARED_LINKER_FLAGS} -u Java_com_google_androidgamesdk_GameActivity_initializeNativeCode")
+            set(CMAKE_SHARED_LINKER_FLAGS
+                "${CMAKE_SHARED_LINKER_FLAGS} -u Java_com_google_androidgamesdk_GameActivity_initializeNativeCode")
 
-        # GameActivity and Swappy: the AARs' prefab packages Gradle hands the tree, else the static
-        # libraries an engine library archive carries (S103 R4)
-        set(JASPERENGINE_ANDROID_PREFAB_DIR "" CACHE PATH "GameActivity and Swappy from this folder of an engine library archive (android/prefab) instead of Gradle's prefab packages")
-        if(JASPERENGINE_PREBUILT_ENGINE AND NOT JASPERENGINE_ANDROID_PREFAB_DIR)
-            set(JASPERENGINE_ANDROID_PREFAB_DIR "${JASPERENGINE_PREBUILT_ENGINE}/android/prefab")
-        endif()
-        if(JASPERENGINE_ANDROID_PREFAB_DIR)
-            jasperengine_enginelib_android_prefab("${JASPERENGINE_ANDROID_PREFAB_DIR}")
-        else()
-            find_package(game-activity REQUIRED CONFIG)
-            find_package(games-frame-pacing REQUIRED CONFIG)
+            # GameActivity and Swappy: the AARs' prefab packages Gradle hands the tree, else the static
+            # libraries an engine library archive carries (S103 R4)
+            set(JASPERENGINE_ANDROID_PREFAB_DIR "" CACHE PATH "GameActivity and Swappy from this folder of an engine library archive (android/prefab) instead of Gradle's prefab packages")
+            if(JASPERENGINE_PREBUILT_ENGINE AND NOT JASPERENGINE_ANDROID_PREFAB_DIR)
+                set(JASPERENGINE_ANDROID_PREFAB_DIR "${JASPERENGINE_PREBUILT_ENGINE}/android/prefab")
+            endif()
+            if(JASPERENGINE_ANDROID_PREFAB_DIR)
+                jasperengine_enginelib_android_prefab("${JASPERENGINE_ANDROID_PREFAB_DIR}")
+            else()
+                find_package(game-activity REQUIRED CONFIG)
+                find_package(games-frame-pacing REQUIRED CONFIG)
+            endif()
         endif()
 
         list(APPEND PLATFORM_LIBS
@@ -559,9 +562,13 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
             android
             EGL
             OpenSLES
-            game-activity::game-activity_static
-            games-frame-pacing::swappy_static
         )
+        if(NOT JASPERENGINE_EDITOR_ANDROID)
+            list(APPEND PLATFORM_LIBS
+                game-activity::game-activity_static
+                games-frame-pacing::swappy_static
+            )
+        endif()
     endif()
 
     if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
