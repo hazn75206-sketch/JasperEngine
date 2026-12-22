@@ -133,6 +133,7 @@ void microphoneAction(const CallPtr& call) {
                    "then restart the Play.");
         return;
     }
+#if JASPERENGINE_AUDIO_CAPTURE
     if (args.contains("feed")) {
         const Json& feedArg = args["feed"];
         if (!feedArg.is_object()) {
@@ -180,13 +181,23 @@ void microphoneAction(const CallPtr& call) {
             return;
         }
     }
+#else
+    if (args.contains("feed")) {
+        call->fail("Generated microphone test feeds are unavailable in this build; microphone status remains available.");
+        return;
+    }
+#endif
     const Microphone::Status status = Microphone::getStatus();
     Json data = microphoneReport(status);
     std::string text = std::string("Microphone ") + (status.declared ? "declared" : "not declared") + ", permission " + data["permission"].get<std::string>() +
                        ", source " + status.source + (status.recording ? ", recording " : ", not recording ") +
                        numberText(data["seconds"]) + " s, level " + numberText(data["level"]) + ", " + std::to_string(status.clips.size()) + " clip(s).";
     if (!status.declared) data["next"] = "set_project_settings player.microphone_usage_description, then play";
+#if JASPERENGINE_AUDIO_CAPTURE
     else if (!Microphone::isTestSource() && project->isAnyScenePlaying()) data["next"] = "audio_session action microphone, feed {hz, level} (a test tone) or {sound}: a Play here opens no real microphone";
+#else
+    else if (project->isAnyScenePlaying()) data["next"] = "microphone test feeds are disabled in this build";
+#endif
     call->ok(text, data);
 }
 
