@@ -11,6 +11,11 @@ on:
         description: APK versionCode
         required: false
         default: '1'
+      build_only:
+        description: Compile and verify without publishing a GitHub Release (uses a throwaway key if no signing secrets)
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -74,8 +79,16 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          BUILD_ONLY: ${{ inputs.build_only }}
         run: |
           set -euo pipefail
+          if [ -z "${KEYSTORE_B64:-}" ] && [ "$BUILD_ONLY" = "true" ]; then
+            keytool -genkeypair -v -keystore "$RUNNER_TEMP/jasper-release.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Editor Compile Test" >/dev/null
+            KEYSTORE_B64="$(base64 -w0 "$RUNNER_TEMP/jasper-release.keystore")"
+            KEY_ALIAS="androiddebugkey"
+            KEYSTORE_PASSWORD="android"
+            KEY_PASSWORD="android"
+          fi
           if [ -z "${KEYSTORE_B64:-}" ]; then
             echo "::error::Missing secret ANDROID_KEYSTORE_B64 (base64 of the release keystore)"
             exit 1
@@ -151,7 +164,7 @@ jobs:
           done
 
       - name: Create GitHub Release
-        if: success()
+        if: success() && inputs.build_only != true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
