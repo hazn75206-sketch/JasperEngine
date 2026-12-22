@@ -436,6 +436,12 @@ void StdioClient::close() {
 
 StdioClient::StdioClient(const fs::path& executable, const std::vector<std::string>& args, const fs::path& workdir)
     : stderrLog(workdir / "editor.stderr.log") {
+#if defined(__ANDROID__)
+    (void)executable;
+    (void)args;
+    (void)workdir;
+    throw ClientError(Connection, "the stdio MCP client is not available on Android; use the in-app Command Console or HTTP MCP");
+#else
     // writing to an editor that is gone must be an error, not a signal
     std::signal(SIGPIPE, SIG_IGN);
     int input[2];
@@ -483,6 +489,7 @@ StdioClient::StdioClient(const fs::path& executable, const std::vector<std::stri
     childPid = static_cast<long>(pid);
     toChild = input[1];
     fromChild = output[0];
+#endif
 }
 
 bool StdioClient::exited(int& exitCode) {
