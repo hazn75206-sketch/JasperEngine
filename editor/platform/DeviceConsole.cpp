@@ -21,7 +21,7 @@
 #endif
 #include <windows.h>
 #include <bcrypt.h>
-#elif defined(__APPLE__)
+#elif defined(__APPLE__) || defined(__ANDROID__)
 #include <stdlib.h>
 #else
 #include <sys/random.h>
@@ -39,7 +39,7 @@ namespace {
     bool systemRandom(unsigned char* bytes, size_t count) {
 #if defined(_WIN32)
         return BCryptGenRandom(nullptr, bytes, static_cast<ULONG>(count), BCRYPT_USE_SYSTEM_PREFERRED_RNG) == 0;
-#elif defined(__APPLE__)
+#elif defined(__APPLE__) || defined(__ANDROID__)
         arc4random_buf(bytes, count);
         return true;
 #else
