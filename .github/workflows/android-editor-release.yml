@@ -1,6 +1,9 @@
 name: Android Editor Release
 
 on:
+  push:
+    branches:
+      - android-editor
   workflow_dispatch:
     inputs:
       version_name:
@@ -91,7 +94,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          BUILD_ONLY: ${{ inputs.build_only }}
+          BUILD_ONLY: ${{ github.event_name == 'push' || inputs.build_only }}
         run: |
           set -euo pipefail
           if [ -z "${KEYSTORE_B64:-}" ] && [ "$BUILD_ONLY" = "true" ]; then
@@ -175,8 +178,17 @@ jobs:
               done
           done
 
+      - name: Upload Android editor APK artifact
+        if: success() && (github.event_name == 'push' || inputs.build_only == true)
+        uses: actions/upload-artifact@v4
+        with:
+          name: JasperEngine-Editor-android-arm64-v8a
+          path: editor/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Create GitHub Release
-        if: success() && inputs.build_only != true
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.build_only != true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
