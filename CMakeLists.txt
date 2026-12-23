@@ -2298,7 +2298,9 @@ endif()
 configure_jasperengine_editor_target(jasperengine-editor)
 target_link_libraries(jasperengine-editor PRIVATE jasperengine-editor-objects)
 if(ANDROID)
+    # native_app_glue is static and no other object references this entry point.
     target_link_libraries(jasperengine-editor PRIVATE native_app_glue)
+    target_link_options(jasperengine-editor PRIVATE "-Wl,--undefined=ANativeActivity_onCreate")
 endif()
 
 if(WIN32)

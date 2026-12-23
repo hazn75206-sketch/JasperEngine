@@ -46,6 +46,7 @@ jobs:
       CCACHE_MAXSIZE: 2G
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_NOHASHDIR: "true"
+      CCACHE_COMPILERCHECK: content
       GRADLE_USER_HOME: ${{ github.workspace }}/build/.cache/gradle
     steps:
       - name: "[PREPARE] Checkout source"
@@ -96,9 +97,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: build/.cache/ccache
-          key: android-editor-ccache-v2-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: android-editor-ccache-v3-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            android-editor-ccache-v2-${{ runner.os }}-
+            android-editor-ccache-v3-${{ runner.os }}-
 
       - name: "[PREPARE] Restore Gradle cache"
         id: gradle-restore
@@ -172,6 +173,7 @@ jobs:
           echo "CCACHE_DIR=${CCACHE_DIR}"
           echo "ccache cache: ${CCACHE_HIT:-miss}"
           echo "ccache key: ${CCACHE_KEY:-unknown}"
+          ccache --show-config 2>/dev/null | grep -E 'compiler_check|cache_dir|max_size' || true
           ccache --show-stats || true
           echo "=== Gradle ==="
           (cd editor/android && ./gradlew --version 2>&1 | sed -n '1,25p')
@@ -316,12 +318,29 @@ jobs:
           echo "ABI inspection passed: arm64-v8a only."
           echo "Package and badging verified."
 
+      - name: "[VERIFY] Verify native entry point symbol"
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_HOME/ndk/28.2.13676358"
+          NM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+          test -x "$NM"
+          SYMBOL_DIR="$RUNNER_TEMP/native-symbols"
+          rm -rf "$SYMBOL_DIR"
+          mkdir -p "$SYMBOL_DIR"
+          unzip -p "$APK_ASSET" lib/arm64-v8a/libjasperengine-editor-android.so > "$SYMBOL_DIR/libjasperengine-editor-android.so"
+          "$NM" -D --defined-only "$SYMBOL_DIR/libjasperengine-editor-android.so" | tee native-symbols.txt
+          if ! grep -Eq '[[:space:]][TW][[:space:]]ANativeActivity_onCreate$' native-symbols.txt; then
+            echo "::error::ANativeActivity_onCreate is missing from libjasperengine-editor-android.so"
+            exit 1
+          fi
+          echo "ANativeActivity_onCreate exported in libjasperengine-editor-android.so."
+
       - name: "[CACHE] Save ccache"
         if: always()
         uses: actions/cache/save@v6
         with:
           path: build/.cache/ccache
-          key: android-editor-ccache-v2-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: android-editor-ccache-v3-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: "[CACHE] Save Gradle cache"
         if: always()
@@ -344,7 +363,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for prefix in android-editor-ccache-v2- android-editor-gradle-v2-; do
+          for prefix in android-editor-ccache-v2- android-editor-ccache-v3- android-editor-gradle-v2-; do
             gh cache list --repo "$GITHUB_REPOSITORY" --key "$prefix" --limit 100 --json id,key,createdAt \
               --jq 'sort_by(.createdAt) | reverse | .[3:] | .[].id' |
               while read -r id; do
