@@ -105,6 +105,9 @@
         #include <GL/gl.h>
     #elif defined(__APPLE__)
         #include <OpenGL/gl.h>
+    #elif defined(__ANDROID__)
+        // Android NDK exposes OpenGL ES headers, not desktop OpenGL's GL/gl.h.
+        #include <GLES3/gl3.h>
     #else
         #include <GL/gl.h>
     #endif
