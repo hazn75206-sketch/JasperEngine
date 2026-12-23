@@ -34,6 +34,9 @@ std::mutex sinkMutex;
 MemorySink* memoryStore = nullptr;              // owned by the Logger while memorySink is set
 Logger::SinkId memorySink = 0;
 Logger::SinkId consoleSink = 0;
+#if defined(__ANDROID__)
+Logger::SinkId androidSink = 0;
+#endif
 Logger::SinkId fileSink = 0;
 RotatingFileSink* fileStore = nullptr;          // owned by the Logger while fileSink is set
 std::filesystem::path logFilePath;
@@ -89,6 +92,11 @@ void Out::startLogging() {
     if (!je_out::consoleSink && !consoleWindow) {
         je_out::consoleSink = Logger::addSink(std::make_unique<ConsoleSink>(ConsoleSink::Style::Editor));
     }
+#if defined(__ANDROID__)
+    if (!je_out::androidSink) {
+        je_out::androidSink = Logger::addSink(std::make_unique<AndroidLogSink>());
+    }
+#endif
 }
 
 void Out::stopLogging() {
@@ -97,6 +105,9 @@ void Out::stopLogging() {
         je_out::memoryStore = nullptr;
         je_out::fileStore = nullptr;
         je_out::memorySink = je_out::consoleSink = je_out::fileSink = 0;
+#if defined(__ANDROID__)
+        je_out::androidSink = 0;
+#endif
         je_out::logFilePath.clear();
     }
     Logger::shutdown();

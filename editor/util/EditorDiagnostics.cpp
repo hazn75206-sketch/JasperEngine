@@ -144,6 +144,8 @@ void EditorDiagnostics::install(const fs::path& configDirectory) {
     config.backend = "metal";
 #elif defined(SOKOL_D3D11)
     config.backend = "d3d11";
+#elif defined(SOKOL_GLES3)
+    config.backend = "gles3";
 #else
     config.backend = "glcore";
 #endif

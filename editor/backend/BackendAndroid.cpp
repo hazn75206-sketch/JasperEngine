@@ -9,6 +9,7 @@
 #include "EditorHost.h"
 #include "Platform.h"
 #include "App.h"
+#include "Out.h"
 #include "renderer/Renderer.h"
 #include "mcp/McpServer.h"
 #include "mcp/McpCall.h"
@@ -29,9 +30,12 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdarg>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <exception>
+#include <filesystem>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -63,6 +67,7 @@ struct AndroidState{
     bool editorCreated = false;
     bool windowReady = false;
     bool shouldClose = false;
+    bool androidImGuiInitialized = false;
     int width = 1;
     int height = 1;
     JNIEnv* jniEnv = nullptr;
@@ -228,12 +233,100 @@ void runConsoleCommand(){
     });
 }
 
-void logInfo(const char* message){
-    __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "%s", message);
+void logInfo(const char* format, ...){
+    char buffer[1024];
+    va_list args;
+    va_start(args, format);
+    std::vsnprintf(buffer, sizeof(buffer), format, args);
+    va_end(args);
+    __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "%s", buffer);
+}
+
+void logError(const char* format, ...){
+    char buffer[1024];
+    va_list args;
+    va_start(args, format);
+    std::vsnprintf(buffer, sizeof(buffer), format, args);
+    va_end(args);
+    __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "%s", buffer);
+}
+
+std::string internalLogFilePath;
+std::string externalLogDirectory;
+std::mutex logPathMutex;
+
+void copyLogFileIfNeeded(const std::filesystem::path& source, const std::filesystem::path& destination){
+    if (source.empty() || destination.empty() || source == destination) return;
+    std::error_code ec;
+    if (!std::filesystem::exists(source, ec) || std::filesystem::exists(destination, ec)) return;
+    std::filesystem::create_directories(destination.parent_path(), ec);
+    ec.clear();
+    std::filesystem::copy_file(source, destination, std::filesystem::copy_options::overwrite_existing, ec);
+    if (ec) logError("Could not copy log to %s: %s", destination.string().c_str(), ec.message().c_str());
+}
+
+void configureExternalLogDirectory(const std::string& directory){
+    std::lock_guard<std::mutex> lock(logPathMutex);
+    if (directory.empty() || directory == externalLogDirectory) return;
+    std::error_code ec;
+    const std::filesystem::path logDirectory(directory);
+    std::filesystem::create_directories(logDirectory, ec);
+    if (ec){
+        logError("Could not create external log directory %s: %s", directory.c_str(), ec.message().c_str());
+        return;
+    }
+    const std::filesystem::path logFile = logDirectory / "editor.log";
+    if (!internalLogFilePath.empty()){
+        copyLogFileIfNeeded(internalLogFilePath, logFile);
+        const std::filesystem::path internalReports = std::filesystem::path(internalLogFilePath).parent_path() / "reports";
+        const std::filesystem::path externalReports = logDirectory / "reports";
+        if (std::filesystem::exists(internalReports, ec) && !std::filesystem::exists(externalReports, ec)){
+            std::error_code copyError;
+            std::filesystem::copy(internalReports, externalReports,
+                                  std::filesystem::copy_options::recursive | std::filesystem::copy_options::skip_existing,
+                                  copyError);
+            if (copyError) logError("Could not copy crash reports to %s: %s", externalReports.string().c_str(), copyError.message().c_str());
+        }
+    }
+    externalLogDirectory = directory;
+    setenv("JASPERENGINE_LOG_DIR", externalLogDirectory.c_str(), 1);
+    setenv("JASPERENGINE_DIAGNOSTICS_DIR", externalLogDirectory.c_str(), 1);
+    Out::setLogFile(logFile);
+    logInfo("External log file: %s", logFile.string().c_str());
+}
+
+std::string queryExternalLogDirectoryFromJava(){
+    if (!state.jniEnv || !state.app || !state.app->activity || !state.app->activity->clazz) return {};
+    JNIEnv* env = state.jniEnv;
+    jobject activity = state.app->activity->clazz;
+    jclass cls = env->GetObjectClass(activity);
+    if (!cls) return {};
+    std::string result;
+    jmethodID hasAccess = env->GetMethodID(cls, "hasAllFilesAccess", "()Z");
+    if (hasAccess && env->CallBooleanMethod(activity, hasAccess)){
+        jmethodID getDirectory = env->GetMethodID(cls, "getExternalLogDirectory", "()Ljava/lang/String;");
+        if (getDirectory){
+            auto value = static_cast<jstring>(env->CallObjectMethod(activity, getDirectory));
+            if (value){
+                const char* utf8 = env->GetStringUTFChars(value, nullptr);
+                if (utf8){
+                    result = utf8;
+                    env->ReleaseStringUTFChars(value, utf8);
+                }
+                env->DeleteLocalRef(value);
+            }
+        }
+    }
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(cls);
+    return result;
 }
 
 bool createEglSurface(struct android_app* app){
-    if (!app || !app->window) return false;
+    if (!app || !app->window) {
+        logError("createEglSurface: no native window");
+        return false;
+    }
 
     state.app = app;
     state.window = app->window;
@@ -241,11 +334,11 @@ bool createEglSurface(struct android_app* app){
 
     state.display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     if (state.display == EGL_NO_DISPLAY){
-        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "eglGetDisplay failed");
+        logError("eglGetDisplay failed (error=0x%x)", static_cast<unsigned int>(eglGetError()));
         return false;
     }
     if (!eglInitialize(state.display, nullptr, nullptr)){
-        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "eglInitialize failed");
+        logError("eglInitialize failed (error=0x%x)", static_cast<unsigned int>(eglGetError()));
         return false;
     }
 
@@ -256,36 +349,60 @@ bool createEglSurface(struct android_app* app){
         EGL_ALPHA_SIZE, 8, EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8,
         EGL_NONE
     };
+    const EGLint fallbackConfigAttribs[] = {
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8,
+        EGL_DEPTH_SIZE, 16, EGL_NONE
+    };
     EGLConfig config = nullptr;
     EGLint numConfigs = 0;
-    if (!eglChooseConfig(state.display, configAttribs, &config, 1, &numConfigs) || numConfigs == 0){
-        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "eglChooseConfig failed");
-        return false;
+    auto chooseConfig = [&](const EGLint* attribs) {
+        config = nullptr;
+        numConfigs = 0;
+        return eglChooseConfig(state.display, attribs, &config, 1, &numConfigs) && numConfigs > 0 && config != nullptr;
+    };
+    if (!chooseConfig(configAttribs)){
+        logError("eglChooseConfig failed (error=0x%x); retrying with fallback attributes", static_cast<unsigned int>(eglGetError()));
+        if (!chooseConfig(fallbackConfigAttribs)){
+            logError("eglChooseConfig fallback failed (error=0x%x)", static_cast<unsigned int>(eglGetError()));
+            return false;
+        }
     }
+    logInfo("EGL config selected: numConfigs=%d", numConfigs);
 
     EGLint nativeVisual = 0;
-    eglGetConfigAttrib(state.display, config, EGL_NATIVE_VISUAL_ID, &nativeVisual);
-    ANativeWindow_setBuffersGeometry(state.window, 0, 0, nativeVisual);
+    if (!eglGetConfigAttrib(state.display, config, EGL_NATIVE_VISUAL_ID, &nativeVisual)){
+        logError("eglGetConfigAttrib(native visual) failed (error=0x%x)", static_cast<unsigned int>(eglGetError()));
+    }
+    const int geometryResult = ANativeWindow_setBuffersGeometry(state.window, 0, 0, nativeVisual);
+    if (geometryResult != 0){
+        logError("ANativeWindow_setBuffersGeometry failed: %d", geometryResult);
+    }
 
     const EGLint contextAttribs[] = { EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE };
     state.context = eglCreateContext(state.display, config, EGL_NO_CONTEXT, contextAttribs);
     if (state.context == EGL_NO_CONTEXT){
-        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "eglCreateContext failed");
+        logError("eglCreateContext failed (error=0x%x)", static_cast<unsigned int>(eglGetError()));
         return false;
     }
     state.surface = eglCreateWindowSurface(state.display, config, state.window, nullptr);
     if (state.surface == EGL_NO_SURFACE){
-        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "eglCreateWindowSurface failed");
+        logError("eglCreateWindowSurface failed (error=0x%x)", static_cast<unsigned int>(eglGetError()));
         return false;
     }
     if (!eglMakeCurrent(state.display, state.surface, state.surface, state.context)){
-        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "eglMakeCurrent failed");
+        logError("eglMakeCurrent failed (error=0x%x)", static_cast<unsigned int>(eglGetError()));
         return false;
     }
     eglSwapInterval(state.display, 1);
     state.width = ANativeWindow_getWidth(state.window);
     state.height = ANativeWindow_getHeight(state.window);
     state.windowReady = true;
+    const char* glVersion = reinterpret_cast<const char*>(glGetString(GL_VERSION));
+    const char* glRenderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+    logInfo("EGL ready: %dx%d GL_VERSION=%s GL_RENDERER=%s",
+            state.width, state.height, glVersion ? glVersion : "(null)", glRenderer ? glRenderer : "(null)");
     return true;
 }
 
@@ -487,24 +604,52 @@ void renderFrameReal(bool forceRedraw){
         state.shouldClose = true;
 }
 
+void cleanupFailedStartup(){
+    if (state.editorCreated) return;
+    if (state.renderer){
+        state.renderer->shutdownImGui();
+        state.renderer.reset();
+    }
+    if (state.androidImGuiInitialized){
+        ImGui_ImplAndroid_Shutdown();
+        state.androidImGuiInitialized = false;
+    }
+    if (ImGui::GetCurrentContext()){
+        ImGui::DestroyContext();
+    }
+}
+
 void createRendererAndStart(){
     App& app = Backend::getApp();
-    if (!state.editorCreated && !ImGui::GetCurrentContext()){
-        IMGUI_CHECKVERSION();
-        ImGui::CreateContext();
-        ImGuiIO& io = ImGui::GetIO();
-        io.ConfigFlags &= ~ImGuiConfigFlags_ViewportsEnable;
-        io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
+    logInfo("Starting editor renderer (editorCreated=%d)", state.editorCreated ? 1 : 0);
+
+    if (!state.editorCreated){
+        setEditorHost(&app);
+        app.initializeSettings();
+        if (!ImGui::GetCurrentContext()){
+            IMGUI_CHECKVERSION();
+            ImGui::CreateContext();
+            ImGuiIO& io = ImGui::GetIO();
+            io.ConfigFlags &= ~ImGuiConfigFlags_ViewportsEnable;
+            io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
+        }
+        ImGui_ImplAndroid_Init(state.window);
+        state.androidImGuiInitialized = true;
+        app.setup();
+        ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_ViewportsEnable;
+        logInfo("Editor app setup complete");
     }
 
     state.renderer = std::make_unique<Renderer>();
     if (!state.renderer->init(rendererPlatform(), state.width, state.height, true)){
-        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "Renderer init failed");
+        logError("Renderer init failed");
+        Out::error("Android renderer initialization failed");
         state.renderer.reset();
-        if (!state.editorCreated && ImGui::GetCurrentContext()) ImGui::DestroyContext();
+        cleanupFailedStartup();
         state.shouldClose = true;
         return;
     }
+    logInfo("Editor renderer initialized");
     state.editorFrame.init(*state.renderer, app, &androidNewFrame);
     state.editorFrame.setOverlay(&androidOverlay);
 
@@ -514,19 +659,18 @@ void createRendererAndStart(){
     });
 
     if (!state.editorCreated){
-        setEditorHost(&app);
-        app.initializeSettings();
-        ImGui_ImplAndroid_Init(state.window);
-        app.setup();
-        ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_ViewportsEnable;
-
         mcp::mcpLaunchOptions().httpPort = mcp::McpServer::DEFAULT_HTTP_PORT;
-        app.engineInit(0, nullptr);
+        char program[] = "jasperengine-editor";
+        char* argv[] = { program, nullptr };
+        app.engineInit(1, argv);
+        logInfo("Engine initialized");
         app.engineViewLoaded();
         state.editorCreated = true;
+        logInfo("Editor view loaded");
         app.loadStartupProject();
     }else{
         ImGui_ImplAndroid_Init(state.window);
+        state.androidImGuiInitialized = true;
         app.engineViewLoaded();
     }
 
@@ -540,7 +684,10 @@ void destroyRenderer(bool viewLost){
         state.renderer.reset();
     }
     if (state.editorCreated && viewLost){
-        ImGui_ImplAndroid_Shutdown();
+        if (state.androidImGuiInitialized){
+            ImGui_ImplAndroid_Shutdown();
+            state.androidImGuiInitialized = false;
+        }
         Backend::getApp().engineViewDestroyed();
     }
 }
@@ -548,15 +695,33 @@ void destroyRenderer(bool viewLost){
 void handleCommand(struct android_app* app, int32_t command){
     switch (command){
         case APP_CMD_INIT_WINDOW:
+            logInfo("APP_CMD_INIT_WINDOW window=%p", static_cast<void*>(app->window));
             if (!app->window) break;
-            if (!createEglSurface(app)) break;
+            if (!createEglSurface(app)){
+                destroyEglSurface();
+                state.shouldClose = true;
+                break;
+            }
             if (!state.renderer){
-                createRendererAndStart();
+                try{
+                    createRendererAndStart();
+                }catch (const std::exception& e){
+                    logError("Startup exception: %s", e.what());
+                    Out::error("Android startup exception: %s", e.what());
+                    cleanupFailedStartup();
+                    state.shouldClose = true;
+                }catch (...){
+                    logError("Startup exception: unknown");
+                    Out::error("Android startup exception: unknown");
+                    cleanupFailedStartup();
+                    state.shouldClose = true;
+                }
             }else{
                 Backend::getApp().engineViewLoaded();
             }
             break;
         case APP_CMD_TERM_WINDOW:
+            logInfo("APP_CMD_TERM_WINDOW");
             cancelAllTouches();
             setSoftKeyboard(false);
             touch.keyboardShown = false;
@@ -568,6 +733,7 @@ void handleCommand(struct android_app* app, int32_t command){
         case APP_CMD_LOST_FOCUS:
             break;
         case APP_CMD_DESTROY:
+            logInfo("APP_CMD_DESTROY");
             state.shouldClose = true;
             break;
         default:
@@ -654,6 +820,11 @@ int32_t handleInput(struct android_app* app, AInputEvent* event){
 
 } // namespace
 
+extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM*, void*){
+    __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "JNI_OnLoad");
+    return JNI_VERSION_1_6;
+}
+
 extern "C" JNIEXPORT void JNICALL Java_com_jaspergameengine_editor_EditorActivity_nativeCommitText(JNIEnv* env, jclass, jstring text){
     if (!env || !text) return;
     const char* utf8 = env->GetStringUTFChars(text, nullptr);
@@ -676,9 +847,20 @@ extern "C" JNIEXPORT void JNICALL Java_com_jaspergameengine_editor_EditorActivit
     pendingInput.keys.emplace_back(static_cast<int>(keyCode), down != 0);
 }
 
+extern "C" JNIEXPORT void JNICALL Java_com_jaspergameengine_editor_EditorActivity_nativeSetExternalLogDirectory(JNIEnv* env, jclass, jstring directory){
+    if (!env || !directory) return;
+    const char* utf8 = env->GetStringUTFChars(directory, nullptr);
+    if (!utf8) return;
+    configureExternalLogDirectory(utf8);
+    env->ReleaseStringUTFChars(directory, utf8);
+}
+
 namespace jasperengine::editor{
 
 void runAndroidEditor(struct android_app* app){
+    logInfo("android_main entered");
+    Out::startLogging();
+    Out::info("Android editor starting");
     state.app = app;
     state.shouldClose = false;
     app->onAppCmd = handleCommand;
@@ -696,6 +878,24 @@ void runAndroidEditor(struct android_app* app){
         setenv("HOME", dataPath, 1);
         setenv("XDG_CONFIG_HOME", dataPath, 1);
         chdir(dataPath);
+        std::error_code ec;
+        const std::filesystem::path configDirectory = std::filesystem::path(dataPath) / "jasperengine";
+        std::filesystem::create_directories(configDirectory, ec);
+        {
+            std::lock_guard<std::mutex> lock(logPathMutex);
+            internalLogFilePath = (configDirectory / "editor.log").string();
+            if (externalLogDirectory.empty()){
+                Out::setLogFile(internalLogFilePath);
+            }
+        }
+        logInfo("internalDataPath=%s", dataPath);
+    }
+
+    std::string externalDirectory = queryExternalLogDirectoryFromJava();
+    if (!externalDirectory.empty()){
+        configureExternalLogDirectory(externalDirectory);
+    } else {
+        logInfo("All-files storage access not granted yet; logging internally and waiting for permission");
     }
 
     while (!state.shouldClose && app->destroyRequested == 0){
@@ -707,11 +907,21 @@ void runAndroidEditor(struct android_app* app){
         }
         if (state.shouldClose || app->destroyRequested != 0) break;
         if (state.editorCreated && state.windowReady && state.renderer){
-            App& editorApp = Backend::getApp();
-            editorApp.beforeFrame();
-            if (state.shouldClose) break;
-            renderFrameReal(false);
-            if (editorApp.consumeBenchmarkExit()) state.shouldClose = true;
+            try{
+                App& editorApp = Backend::getApp();
+                editorApp.beforeFrame();
+                if (state.shouldClose) break;
+                renderFrameReal(false);
+                if (editorApp.consumeBenchmarkExit()) state.shouldClose = true;
+            }catch (const std::exception& e){
+                logError("Frame exception: %s", e.what());
+                Out::error("Android frame exception: %s", e.what());
+                state.shouldClose = true;
+            }catch (...){
+                logError("Frame exception: unknown");
+                Out::error("Android frame exception: unknown");
+                state.shouldClose = true;
+            }
         }
     }
 
@@ -720,9 +930,14 @@ void runAndroidEditor(struct android_app* app){
         editorApp.shutdownBackgroundWork();
         editorApp.engineViewDestroyed();
         destroyRenderer(false);
-        ImGui_ImplAndroid_Shutdown();
-        ImGui::DestroyContext();
+        if (state.androidImGuiInitialized){
+            ImGui_ImplAndroid_Shutdown();
+            state.androidImGuiInitialized = false;
+        }
+        if (ImGui::GetCurrentContext()) ImGui::DestroyContext();
         editorApp.engineShutdown();
+    }else{
+        cleanupFailedStartup();
     }
     setSoftKeyboard(false);
     if (state.jniAttached && app->activity && app->activity->vm){
@@ -731,6 +946,8 @@ void runAndroidEditor(struct android_app* app){
     }
     state.jniEnv = nullptr;
     destroyEglSurface();
+    Out::info("Android editor exited");
+    Out::stopLogging();
 }
 
 } // namespace jasperengine::editor

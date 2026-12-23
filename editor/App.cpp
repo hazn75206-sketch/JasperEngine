@@ -7478,11 +7478,25 @@ bool editor::App::isMainThread() const {
 void editor::App::initializeSettings() {
     AppSettings::initialize(mcp::mcpLaunchOptions().stdio);
 
-    // Next to settings.yaml, where a user can find it to report a crash.
-    const std::filesystem::path logFile = AppSettings::getConfigDirectory() / "editor.log";
+    // Next to settings.yaml, where a user can find it to report a crash. Android sets
+    // these directories to Download/JasperEngine once all-files access is available.
+    std::filesystem::path logDirectory = AppSettings::getConfigDirectory();
+    std::filesystem::path diagnosticsDirectory = logDirectory;
+    if (const char* overrideDir = std::getenv("JASPERENGINE_LOG_DIR"); overrideDir && *overrideDir) {
+        logDirectory = overrideDir;
+    }
+    if (const char* overrideDir = std::getenv("JASPERENGINE_DIAGNOSTICS_DIR"); overrideDir && *overrideDir) {
+        diagnosticsDirectory = overrideDir;
+    }
+    std::error_code directoryError;
+    std::filesystem::create_directories(logDirectory, directoryError);
+    directoryError.clear();
+    std::filesystem::create_directories(diagnosticsDirectory, directoryError);
+
+    const std::filesystem::path logFile = logDirectory / "editor.log";
     Out::setLogFile(logFile);
     // report folders, the session marker and the hang watchdog (docs/crash-diagnostics.md)
-    EditorDiagnostics::install(AppSettings::getConfigDirectory());
+    EditorDiagnostics::install(diagnosticsDirectory);
 
     applyPanelVisibilitySettings();
 }

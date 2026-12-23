@@ -28,29 +28,34 @@ concurrency:
   group: android-editor-release-${{ github.ref }}
   cancel-in-progress: false
 
-# NOTE ON JOB SPLITTING
-# The native engine is built by Android Gradle Plugin's ExternalNativeBuild
-# (editor/android/app/build.gradle -> externalNativeBuild.cmake.path = ../../../CMakeLists.txt).
-# Gradle owns the CMake configure/build directories and ABI selection, so the
-# native build is a dedicated, verbose step inside the build job rather than a
-# separate job that would have to copy Gradle's .cxx/intermediates or compile
-# twice. Verification and publication are separate jobs because they consume
-# the finished APK artifact cleanly.
+# NOTE ON WORKFLOW SHAPE
+# Workflow artifacts are deliberately not used: `actions/upload-artifact` would
+# hand users a zip download, and GitHub Releases already expose the APK directly.
+# Build, verification and publication stay in one job because the verified APK
+# only exists in that job's workspace. The release asset is the APK itself.
 
 jobs:
   build:
-    name: "JOB 1-3 — PREPARE, NATIVE COMPILATION, GRADLE"
+    name: "JOB 1-5 — BUILD, VERIFY, PUBLISH APK"
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    permissions:
+      contents: write
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/build/.cache/ccache
+      CCACHE_MAXSIZE: 2G
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_NOHASHDIR: "true"
+      GRADLE_USER_HOME: ${{ github.workspace }}/build/.cache/gradle
     steps:
       - name: "[PREPARE] Checkout source"
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
           fetch-depth: 0
 
       - name: "[PREPARE] Set up JDK 21"
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
@@ -74,8 +79,6 @@ jobs:
           set -euo pipefail
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
           if [ -d "$ANDROID_HOME/cmake/3.22.1/bin" ]; then
             echo "$ANDROID_HOME/cmake/3.22.1/bin" >> "$GITHUB_PATH"
           fi
@@ -90,65 +93,23 @@ jobs:
 
       - name: "[PREPARE] Restore ccache"
         id: ccache-restore
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: build/.cache/ccache
-          key: android-editor-ccache-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: android-editor-ccache-v2-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            android-editor-ccache-v1-${{ runner.os }}-
+            android-editor-ccache-v2-${{ runner.os }}-
 
       - name: "[PREPARE] Restore Gradle cache"
         id: gradle-restore
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             build/.cache/gradle
             editor/android/.gradle
-          key: android-editor-gradle-v1-${{ hashFiles('editor/android/**/*.gradle*', 'editor/android/gradle/wrapper/gradle-wrapper.properties') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: android-editor-gradle-v2-${{ hashFiles('editor/android/**/*.gradle*', 'editor/android/gradle/wrapper/gradle-wrapper.properties') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            android-editor-gradle-v1-${{ hashFiles('editor/android/**/*.gradle*', 'editor/android/gradle/wrapper/gradle-wrapper.properties') }}-
-
-      - name: "[PREPARE] Print tool versions and cache status"
-        env:
-          CCACHE_HIT: ${{ steps.ccache-restore.outputs.cache-hit }}
-          GRADLE_HIT: ${{ steps.gradle-restore.outputs.cache-hit }}
-        run: |
-          set -euo pipefail
-          echo "=== Java ==="
-          java -version 2>&1
-          echo "=== Android SDK ==="
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          sdkmanager --list_installed 2>/dev/null | grep -E 'platforms;android-36|build-tools;36.0.0|ndk;28.2.13676358|cmake;3.22.1' || true
-          echo "=== NDK ==="
-          grep -E 'Pkg.Revision|Pkg.Desc' "$ANDROID_NDK_HOME/source.properties" || true
-          echo "=== CMake ==="
-          cmake --version | head -1
-          "$ANDROID_HOME/cmake/3.22.1/bin/cmake" --version | head -1
-          echo "=== Ninja ==="
-          ninja --version
-          echo "=== Build tools ==="
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" version || true
-          "$ANDROID_HOME/build-tools/36.0.0/aapt2" version || true
-          echo "=== ccache ==="
-          ccache --version | head -1
-          echo "ccache cache: ${CCACHE_HIT:-miss}"
-          ccache --show-stats || true
-          echo "=== Gradle ==="
-          (cd editor/android && ./gradlew --version 2>&1 | sed -n '1,25p')
-          echo "gradle cache: ${GRADLE_HIT:-miss}"
-
-      - name: "[PREPARE] Validate checked-in Android build configuration"
-        run: |
-          set -euo pipefail
-          # Values come from the repository, not invented here.
-          grep -q "abiFilters 'arm64-v8a'" editor/android/app/build.gradle
-          grep -q "path file('../../../CMakeLists.txt')" editor/android/app/build.gradle
-          grep -q 'OUTPUT_NAME "jasperengine-editor-android"' CMakeLists.txt
-          grep -q '^    jasperengine$' engine/CMakeLists.txt
-          echo "CMake root: CMakeLists.txt (from editor/android/app/build.gradle externalNativeBuild)"
-          echo "ABI: arm64-v8a (from defaultConfig.externalNativeBuild.cmake.abiFilters)"
-          echo "Native targets: jasperengine (shared runtime), jasperengine-editor-android (shared editor)"
-          echo "Gradle native task for release: :app:buildCMakeRelWithDebInfo[arm64-v8a]"
+            android-editor-gradle-v2-${{ hashFiles('editor/android/**/*.gradle*', 'editor/android/gradle/wrapper/gradle-wrapper.properties') }}-
 
       - name: "[PREPARE] Configure signing and build environment"
         env:
@@ -176,19 +137,69 @@ jobs:
             exit 1
           fi
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/jasper-release.keystore"
+          JOBS="$(nproc)"
           {
             echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/jasper-release.keystore"
             echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
             echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
             echo "ANDROID_KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
-            echo "CCACHE_DIR=$GITHUB_WORKSPACE/build/.cache/ccache"
-            echo "CCACHE_MAXSIZE=2G"
             echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
-            echo "GRADLE_USER_HOME=$GITHUB_WORKSPACE/build/.cache/gradle"
             echo "ANDROID_VERSION_NAME=${{ inputs.version_name }}"
             echo "ANDROID_VERSION_CODE=${{ inputs.version_code }}"
+            echo "JASPERENGINE_ANDROID_JOBS=$JOBS"
+            echo "CMAKE_BUILD_PARALLEL_LEVEL=$JOBS"
           } >> "$GITHUB_ENV"
-          mkdir -p "$GITHUB_WORKSPACE/build/.cache/ccache" "$GITHUB_WORKSPACE/build/.cache/gradle"
+          mkdir -p "$CCACHE_DIR" "$GRADLE_USER_HOME"
+          echo "Native/Gradle jobs: $JOBS (using all available cores)"
+
+      - name: "[PREPARE] Print tool versions and cache status"
+        env:
+          CCACHE_HIT: ${{ steps.ccache-restore.outputs.cache-hit }}
+          CCACHE_KEY: ${{ steps.ccache-restore.outputs.cache-matched-key || steps.ccache-restore.outputs.cache-primary-key }}
+          GRADLE_HIT: ${{ steps.gradle-restore.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          echo "=== Java ==="
+          java -version 2>&1
+          echo "=== Android SDK ==="
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          sdkmanager --list_installed 2>/dev/null | grep -E 'platforms;android-36|build-tools;36.0.0|ndk;28.2.13676358|cmake;3.22.1' || true
+          echo "=== NDK ==="
+          NDK="${ANDROID_HOME}/ndk/28.2.13676358"
+          grep -E 'Pkg.Revision|Pkg.Desc' "$NDK/source.properties" || true
+          echo "=== CMake ==="
+          cmake --version | head -1
+          "$ANDROID_HOME/cmake/3.22.1/bin/cmake" --version | head -1
+          echo "=== Ninja ==="
+          ninja --version
+          echo "=== Build tools ==="
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" version || true
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" version || true
+          echo "=== ccache ==="
+          ccache --version | head -1
+          echo "CCACHE_DIR=${CCACHE_DIR}"
+          echo "ccache cache: ${CCACHE_HIT:-miss}"
+          echo "ccache key: ${CCACHE_KEY:-unknown}"
+          ccache --show-stats || true
+          echo "=== Gradle ==="
+          (cd editor/android && ./gradlew --version 2>&1 | sed -n '1,25p')
+          echo "gradle cache: ${GRADLE_HIT:-miss}"
+          echo "=== Parallelism ==="
+          echo "nproc: $(nproc)"
+          echo "JASPERENGINE_ANDROID_JOBS: ${JASPERENGINE_ANDROID_JOBS:-unset}"
+          echo "CMAKE_BUILD_PARALLEL_LEVEL: ${CMAKE_BUILD_PARALLEL_LEVEL:-unset}"
+
+      - name: "[PREPARE] Validate checked-in Android build configuration"
+        run: |
+          set -euo pipefail
+          grep -q "abiFilters 'arm64-v8a'" editor/android/app/build.gradle
+          grep -q "path file('../../../CMakeLists.txt')" editor/android/app/build.gradle
+          grep -q "OUTPUT_NAME \"jasperengine-editor-android\"" CMakeLists.txt
+          grep -q '^    jasperengine$' engine/CMakeLists.txt
+          echo "CMake root: CMakeLists.txt (from editor/android/app/build.gradle externalNativeBuild)"
+          echo "ABI: arm64-v8a (from defaultConfig.externalNativeBuild.cmake.abiFilters)"
+          echo "Native targets: jasperengine (shared runtime), jasperengine-editor-android (shared editor)"
+          echo "Gradle native task for release: :app:buildCMakeRelWithDebInfo[arm64-v8a]"
 
       - name: "[NATIVE] Configure CMake and compile arm64-v8a libraries"
         working-directory: editor/android
@@ -199,9 +210,11 @@ jobs:
           echo "ABI: arm64-v8a"
           echo "Targets: jasperengine (runtime), jasperengine-editor-android (editor)"
           echo "Task: :app:buildCMakeRelWithDebInfo[arm64-v8a]"
+          echo "Parallel jobs: ${JASPERENGINE_ANDROID_JOBS:-$(nproc)}"
           echo "Native output is verbose so CMake/Ninja progress is visible."
           ./gradlew \
             --no-daemon \
+            --max-workers="${JASPERENGINE_ANDROID_JOBS:-$(nproc)}" \
             --stacktrace \
             --info \
             --console=plain \
@@ -218,6 +231,7 @@ jobs:
           echo "Running :app:assembleRelease; native task should be UP-TO-DATE (no second compile)."
           ./gradlew \
             --no-daemon \
+            --max-workers="${JASPERENGINE_ANDROID_JOBS:-$(nproc)}" \
             --stacktrace \
             --info \
             --console=plain \
@@ -226,113 +240,29 @@ jobs:
           echo "=== APK output directory ==="
           ls -lh app/build/outputs/apk/release/
 
-      - name: "[BUILD] Save ccache"
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: build/.cache/ccache
-          key: android-editor-ccache-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
-
-      - name: "[BUILD] Save Gradle cache"
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            build/.cache/gradle
-            editor/android/.gradle
-          key: android-editor-gradle-v1-${{ hashFiles('editor/android/**/*.gradle*', 'editor/android/gradle/wrapper/gradle-wrapper.properties') }}-${{ github.run_id }}-${{ github.run_attempt }}
-
-      - name: "[BUILD] Cache statistics"
-        if: always()
-        run: |
-          ccache --show-stats || true
-          du -sh build/.cache/ccache build/.cache/gradle 2>/dev/null || true
-
-      - name: "[BUILD] Prune old caches"
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: "[VERIFY] Prepare direct-download APK asset"
         run: |
           set -euo pipefail
-          for prefix in android-editor-ccache-v1- android-editor-gradle-v1-; do
-            gh cache list --repo "$GITHUB_REPOSITORY" --key "$prefix" --limit 100 --json id,key,createdAt \
-              --jq 'sort_by(.createdAt) | reverse | .[3:] | .[].id' |
-              while read -r id; do
-                [ -n "$id" ] && gh cache delete --repo "$GITHUB_REPOSITORY" "$id" || true
-              done
-          done
-
-      - name: "[BUILD] Upload raw APK artifact for verification"
-        id: raw-apk
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: apk-raw
-          path: editor/android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: "[BUILD] Write build summary"
-        if: always()
-        env:
-          JOB_STATUS: ${{ job.status }}
-          CCACHE_HIT: ${{ steps.ccache-restore.outputs.cache-hit }}
-          GRADLE_HIT: ${{ steps.gradle-restore.outputs.cache-hit }}
-          RAW_APK_URL: ${{ steps.raw-apk.outputs.artifact-url }}
-        run: |
-          {
-            echo "## JOB 1-3 — BUILD SUMMARY"
-            echo ""
-            echo "- Status: \`${JOB_STATUS}\`"
-            echo "- ABI: \`arm64-v8a\` (from \`editor/android/app/build.gradle\`)"
-            echo "- Native build: Gradle ExternalNativeBuild, CMake root \`CMakeLists.txt\`"
-            echo "- Native targets: \`jasperengine\`, \`jasperengine-editor-android\`"
-            echo "- ccache restored: \`${CCACHE_HIT:-false}\`"
-            echo "- Gradle cache restored: \`${GRADLE_HIT:-false}\`"
-            if [ -n "${RAW_APK_URL:-}" ]; then
-              echo "- Raw APK artifact: ${RAW_APK_URL}"
-            fi
-            if [ -f editor/android/app/build/outputs/apk/release/app-release.apk ]; then
-              echo "- APK size: $(du -h editor/android/app/build/outputs/apk/release/app-release.apk | cut -f1)"
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  verify:
-    name: "JOB 4 — VERIFY APK"
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - name: "[VERIFY] Set up Android SDK build tools"
-        run: |
-          set -euo pipefail
-          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDKMANAGER="$(find "$SDK/cmdline-tools" -name sdkmanager -type f | head -1)"
-          if [ -z "$SDKMANAGER" ]; then
-            echo "::error::sdkmanager not found under $SDK/cmdline-tools"
+          SOURCE_APK="editor/android/app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$SOURCE_APK" ]; then
+            echo "::error::Built APK not found at $SOURCE_APK"
             exit 1
           fi
-          export ANDROID_HOME="$SDK"
-          export ANDROID_SDK_ROOT="$SDK"
-          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --install "build-tools;36.0.0" "platforms;android-36"
-
-      - name: "[VERIFY] Download raw APK artifact"
-        uses: actions/download-artifact@v4
-        with:
-          name: apk-raw
-          path: artifacts
+          APK_NAME="JasperEngine-Editor-android-arm64-v8a-release.apk"
+          APK_ASSET="$GITHUB_WORKSPACE/$APK_NAME"
+          cp "$SOURCE_APK" "$APK_ASSET"
+          {
+            echo "APK_NAME=$APK_NAME"
+            echo "APK_ASSET=$APK_ASSET"
+          } >> "$GITHUB_ENV"
+          ls -lh "$APK_ASSET"
 
       - name: "[VERIFY] Check APK exists, size and SHA-256"
         run: |
           set -euo pipefail
-          APK="$(find artifacts -type f -name '*.apk' | head -1)"
+          APK="$APK_ASSET"
           if [ -z "$APK" ] || [ ! -f "$APK" ]; then
-            echo "::error::APK not found in downloaded artifact"
+            echo "::error::APK not found in workspace"
             exit 1
           fi
           SIZE_BYTES="$(stat -c%s "$APK")"
@@ -343,8 +273,6 @@ jobs:
           SIZE_HUMAN="$(du -h "$APK" | cut -f1)"
           SHA256="$(sha256sum "$APK" | awk '{print $1}')"
           {
-            echo "APK_PATH=$APK"
-            echo "APK_NAME=$(basename "$APK")"
             echo "APK_SIZE_BYTES=$SIZE_BYTES"
             echo "APK_SIZE_HUMAN=$SIZE_HUMAN"
             echo "APK_SHA256=$SHA256"
@@ -360,8 +288,8 @@ jobs:
           ZIPALIGN="$ANDROID_HOME/build-tools/36.0.0/zipalign"
           test -x "$APKSIGNER"
           test -x "$ZIPALIGN"
-          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH" | tee apksigner.txt
-          "$ZIPALIGN" -c -v 4 "$APK_PATH" >/dev/null
+          "$APKSIGNER" verify --verbose --print-certs "$APK_ASSET" | tee apksigner.txt
+          "$ZIPALIGN" -c -v 4 "$APK_ASSET" >/dev/null
           CERT_SHA256="$(grep -m1 'certificate SHA-256 digest' apksigner.txt | sed 's/.*digest: //' | tr -d '\r')"
           CERT_DN="$(grep -m1 'certificate DN' apksigner.txt | sed 's/.*DN: //' | tr -d '\r')"
           {
@@ -376,7 +304,7 @@ jobs:
           set -euo pipefail
           AAPT2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
           test -x "$AAPT2"
-          unzip -Z1 "$APK_PATH" | tee apk-contents.txt
+          unzip -Z1 "$APK_ASSET" | tee apk-contents.txt
           NATIVE_LIBS="$(grep '^lib/' apk-contents.txt || true)"
           echo "=== Native libraries ==="
           echo "$NATIVE_LIBS"
@@ -388,7 +316,7 @@ jobs:
             cat non_arm64_libs.txt
             exit 1
           fi
-          "$AAPT2" dump badging "$APK_PATH" | tee apk-badging.txt
+          "$AAPT2" dump badging "$APK_ASSET" | tee apk-badging.txt
           grep -q "^package: name='com.jaspergameengine.editor'" apk-badging.txt
           grep -q "native-code: 'arm64-v8a'" apk-badging.txt
           LIBS_SUMMARY="$(echo "$NATIVE_LIBS" | sed 's#^lib/arm64-v8a/##' | paste -sd ', ' -)"
@@ -396,121 +324,110 @@ jobs:
           echo "ABI inspection passed: arm64-v8a only."
           echo "Package and badging verified."
 
-      - name: "[VERIFY] Write verification summary"
-        run: |
-          {
-            echo "## JOB 4 — VERIFY APK"
-            echo ""
-            echo "| Field | Value |"
-            echo "| --- | --- |"
-            echo "| APK | \`${APK_NAME}\` |"
-            echo "| Size | ${APK_SIZE_HUMAN} (${APK_SIZE_BYTES} bytes) |"
-            echo "| SHA-256 | \`${APK_SHA256}\` |"
-            echo "| Package | \`com.jaspergameengine.editor\` |"
-            echo "| ABI | \`arm64-v8a\` |"
-            echo "| Native libs | ${APK_NATIVE_LIBS} |"
-            echo "| Signature | Verified (\`apksigner\`) |"
-            echo "| Certificate DN | ${APK_CERT_DN} |"
-            echo "| Certificate SHA-256 | \`${APK_CERT_SHA256}\` |"
-            echo "| Zip alignment | Verified (\`zipalign -c 4\`) |"
-            echo ""
-            echo "Verification passed: APK exists, signature valid, aligned, and contains only arm64-v8a native libraries."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  publish:
-    name: "JOB 5 — PUBLISH"
-    needs: [build, verify]
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: write
-    steps:
-      - name: "[PUBLISH] Download verified-build APK artifact"
-        uses: actions/download-artifact@v4
+      - name: "[CACHE] Save ccache"
+        if: always()
+        uses: actions/cache/save@v6
         with:
-          name: apk-raw
-          path: artifacts
+          path: build/.cache/ccache
+          key: android-editor-ccache-v2-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
 
-      - name: "[PUBLISH] Prepare release asset"
+      - name: "[CACHE] Save Gradle cache"
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            build/.cache/gradle
+            editor/android/.gradle
+          key: android-editor-gradle-v2-${{ hashFiles('editor/android/**/*.gradle*', 'editor/android/gradle/wrapper/gradle-wrapper.properties') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: "[CACHE] Cache statistics"
+        if: always()
+        run: |
+          ccache --show-stats || true
+          du -sh build/.cache/ccache build/.cache/gradle 2>/dev/null || true
+
+      - name: "[CACHE] Prune old caches"
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          APK="$(find artifacts -type f -name '*.apk' | head -1)"
-          if [ -z "$APK" ] || [ ! -f "$APK" ]; then
-            echo "::error::APK not found in artifact"
-            exit 1
-          fi
-          cp "$APK" JasperEngine-Editor-android-arm64-v8a-release.apk
-          ls -lh JasperEngine-Editor-android-arm64-v8a-release.apk
-          echo "APK_ASSET=$PWD/JasperEngine-Editor-android-arm64-v8a-release.apk" >> "$GITHUB_ENV"
+          for prefix in android-editor-ccache-v2- android-editor-gradle-v2-; do
+            gh cache list --repo "$GITHUB_REPOSITORY" --key "$prefix" --limit 100 --json id,key,createdAt \
+              --jq 'sort_by(.createdAt) | reverse | .[3:] | .[].id' |
+              while read -r id; do
+                [ -n "$id" ] && gh cache delete --repo "$GITHUB_REPOSITORY" "$id" || true
+              done
+          done
 
-      - name: "[PUBLISH] Upload APK as workflow artifact"
-        id: upload-apk
-        uses: actions/upload-artifact@v4
-        with:
-          name: JasperEngine-Editor-android-arm64-v8a
-          path: JasperEngine-Editor-android-arm64-v8a-release.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: "[PUBLISH] Create GitHub Release (workflow_dispatch only)"
+      - name: "[PUBLISH] Create GitHub Release with direct APK asset"
         id: release
-        if: success() && github.event_name == 'workflow_dispatch' && inputs.build_only != true
+        if: success() && (github.event_name == 'push' || inputs.build_only != true)
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          APK="$APK_ASSET"
-          ASSET="JasperEngine-Editor-android-arm64-v8a-release.apk"
-          TAG="editor-android-$(date -u +%Y%m%d-%H%M)-${GITHUB_RUN_NUMBER}"
+          TAG="android-editor-$(date -u +%Y%m%d-%H%M)-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:7}"
+          TITLE="JasperEngine Editor Android arm64 RELEASE $TAG"
           NOTES="JasperEngine Editor for Android arm64-v8a.
 
-          - Native editor with EGL/GLES3.
+          - Native editor with EGL/GLES3 and ImGui Android backend.
           - Touch: left joystick forward/back, swipe on the right to look.
           - MCP HTTP: 127.0.0.1:47615 (\`adb forward tcp:47615 tcp:47615\`).
           - In-app Command Console: MCP tools via \`call <tool> <json>\`.
+          - Logs/configuration: Download/JasperEngine when all-files access is granted.
 
           Built from ${GITHUB_SHA}."
-          gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "JasperEngine Editor Android $TAG" --notes "$NOTES"
-          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ASSET}"
+          gh release create "$TAG" "$APK_ASSET" --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES"
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${APK_NAME}"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "download_url=$URL" >> "$GITHUB_OUTPUT"
-
-          # Rolling latest release with a stable direct link.
-          if gh release view editor-android-latest >/dev/null 2>&1; then
-            gh release upload editor-android-latest "$APK" --clobber
-          else
-            gh release create editor-android-latest "$APK" --target "$GITHUB_SHA" --title "JasperEngine Editor Android (latest)" --notes "Rolling latest Android editor build."
-          fi
-          LATEST_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/editor-android-latest/${ASSET}"
-          echo "latest_url=$LATEST_URL" >> "$GITHUB_OUTPUT"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "asset=$APK_NAME" >> "$GITHUB_OUTPUT"
           echo "Release created: $TAG"
-          echo "Download: $URL"
-          echo "Latest: $LATEST_URL"
+          echo "Direct APK: $URL"
+          {
+            echo "### APK Android arm64 (download langsung)"
+            echo ""
+            echo "[$APK_NAME]($URL)"
+            echo ""
+            echo "- Tag: \`$TAG\`"
+            echo "- SHA-256: \`${APK_SHA256:-unknown}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: "[PUBLISH] Write publish summary"
+      - name: "[PUBLISH] Write build summary"
         if: always()
         env:
-          ARTIFACT_URL: ${{ steps.upload-apk.outputs.artifact-url }}
+          JOB_STATUS: ${{ job.status }}
+          CCACHE_HIT: ${{ steps.ccache-restore.outputs.cache-hit }}
+          GRADLE_HIT: ${{ steps.gradle-restore.outputs.cache-hit }}
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
-          RELEASE_URL: ${{ steps.release.outputs.download_url }}
-          LATEST_URL: ${{ steps.release.outputs.latest_url }}
+          RELEASE_URL: ${{ steps.release.outputs.url }}
           EVENT_NAME: ${{ github.event_name }}
           BUILD_ONLY: ${{ inputs.build_only }}
         run: |
           {
-            echo "## JOB 5 — PUBLISH"
+            echo "## JOB 1-5 — BUILD, VERIFY, PUBLISH"
             echo ""
-            echo "- Workflow artifact: \`JasperEngine-Editor-android-arm64-v8a\`"
-            if [ -n "${ARTIFACT_URL:-}" ]; then
-              echo "- Artifact URL: ${ARTIFACT_URL}"
-            fi
+            echo "- Status: \`${JOB_STATUS}\`"
+            echo "- ABI: \`arm64-v8a\`"
+            echo "- Native build: Gradle ExternalNativeBuild, CMake root \`CMakeLists.txt\`"
+            echo "- Parallel jobs: \`${JASPERENGINE_ANDROID_JOBS:-unset}\`"
+            echo "- ccache restored: \`${CCACHE_HIT:-false}\`"
+            echo "- Gradle cache restored: \`${GRADLE_HIT:-false}\`"
             if [ -n "${RELEASE_URL:-}" ]; then
-              echo "- GitHub Release: \`${RELEASE_TAG}\`"
               echo "- Direct APK: ${RELEASE_URL}"
-              echo "- Rolling latest: ${LATEST_URL}"
+              echo "- Release tag: \`${RELEASE_TAG}\`"
             else
-              echo "- GitHub Release: skipped (event=\`${EVENT_NAME}\`, build_only=\`${BUILD_ONLY:-false}\`)"
+              echo "- Release: skipped (event=\`${EVENT_NAME}\`, build_only=\`${BUILD_ONLY:-false}\`)"
             fi
-            echo "- Publish result: success"
+            if [ -n "${APK_SIZE_HUMAN:-}" ]; then
+              echo "- APK size: ${APK_SIZE_HUMAN} (${APK_SIZE_BYTES:-?} bytes)"
+            fi
+            if [ -n "${APK_SHA256:-}" ]; then
+              echo "- APK SHA-256: \`${APK_SHA256}\`"
+            fi
+            if [ -n "${APK_CERT_DN:-}" ]; then
+              echo "- Signer: ${APK_CERT_DN}"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
