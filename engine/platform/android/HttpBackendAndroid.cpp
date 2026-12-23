@@ -23,7 +23,7 @@
 
 using namespace jasperengine;
 
-namespace {
+namespace jasperengine::android_http_detail {
 
     JavaVM* javaVm = nullptr;
     jclass httpClass = nullptr;      // global reference
@@ -268,9 +268,11 @@ namespace {
 
 }
 
+namespace android_http = jasperengine::android_http_detail;
+
 void jasperengine::httpAndroidSetup(JNIEnv* env, jobject activity){
     if (!env || !activity) return;
-    env->GetJavaVM(&javaVm);
+    env->GetJavaVM(&android_http::javaVm);
 
     jclass activityClass = env->GetObjectClass(activity);
     jmethodID getClassLoader = env->GetMethodID(activityClass, "getClassLoader", "()Ljava/lang/ClassLoader;");
@@ -279,7 +281,7 @@ void jasperengine::httpAndroidSetup(JNIEnv* env, jobject activity){
     jmethodID loadClass = loaderClass ? env->GetMethodID(loaderClass, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;") : nullptr;
     jstring name = env->NewStringUTF("com.jaspergameengine.jasperengine.JasperHttp");
     jclass found = (loader && loadClass) ? (jclass)env->CallObjectMethod(loader, loadClass, name) : nullptr;
-    if (clearException(env)) found = nullptr;
+    if (android_http::clearException(env)) found = nullptr;
     env->DeleteLocalRef(name);
     if (loaderClass) env->DeleteLocalRef(loaderClass);
     if (loader) env->DeleteLocalRef(loader);
@@ -290,38 +292,38 @@ void jasperengine::httpAndroidSetup(JNIEnv* env, jobject activity){
     }
 
     // an activity made again (setupJNI runs again): the new class reference replaces the old one
-    if (httpClass) env->DeleteGlobalRef(httpClass);
-    httpClass = (jclass)env->NewGlobalRef(found);
+    if (android_http::httpClass) env->DeleteGlobalRef(android_http::httpClass);
+    android_http::httpClass = (jclass)env->NewGlobalRef(found);
     env->DeleteLocalRef(found);
 
     static const JNINativeMethod natives[] = {
-        {"nativeResponse", "(JILjava/lang/String;[Ljava/lang/String;)Z", reinterpret_cast<void*>(&nativeResponse)},
-        {"nativeData", "(J[BI)Z", reinterpret_cast<void*>(&nativeData)},
-        {"nativeComplete", "(JLjava/lang/String;Ljava/lang/String;)V", reinterpret_cast<void*>(&nativeComplete)},
-        {"nativeRedirect", "(JILjava/lang/String;)[Ljava/lang/String;", reinterpret_cast<void*>(&nativeRedirect)},
+        {"nativeResponse", "(JILjava/lang/String;[Ljava/lang/String;)Z", reinterpret_cast<void*>(&android_http::nativeResponse)},
+        {"nativeData", "(J[BI)Z", reinterpret_cast<void*>(&android_http::nativeData)},
+        {"nativeComplete", "(JLjava/lang/String;Ljava/lang/String;)V", reinterpret_cast<void*>(&android_http::nativeComplete)},
+        {"nativeRedirect", "(JILjava/lang/String;)[Ljava/lang/String;", reinterpret_cast<void*>(&android_http::nativeRedirect)},
     };
-    if (env->RegisterNatives(httpClass, natives, sizeof(natives) / sizeof(natives[0])) != JNI_OK){
-        clearException(env);
+    if (env->RegisterNatives(android_http::httpClass, natives, sizeof(natives) / sizeof(natives[0])) != JNI_OK){
+        android_http::clearException(env);
         Log::error("Http: registering the JasperHttp natives failed; HTTP requests will fail");
-        env->DeleteGlobalRef(httpClass);
-        httpClass = nullptr;
+        env->DeleteGlobalRef(android_http::httpClass);
+        android_http::httpClass = nullptr;
         return;
     }
     // the context that answers "is there a network" (errorCode "offline")
-    jmethodID initMethod = env->GetStaticMethodID(httpClass, "init", "(Landroid/content/Context;)V");
-    if (initMethod) env->CallStaticVoidMethod(httpClass, initMethod, activity);
-    clearException(env);
-    startMethod = env->GetStaticMethodID(httpClass, "start", "(JLjava/lang/String;Ljava/lang/String;[Ljava/lang/String;[BIIZ)V");
-    cancelMethod = env->GetStaticMethodID(httpClass, "cancel", "(J)V");
-    if (clearException(env) || !startMethod || !cancelMethod){
+    jmethodID initMethod = env->GetStaticMethodID(android_http::httpClass, "init", "(Landroid/content/Context;)V");
+    if (initMethod) env->CallStaticVoidMethod(android_http::httpClass, initMethod, activity);
+    android_http::clearException(env);
+    android_http::startMethod = env->GetStaticMethodID(android_http::httpClass, "start", "(JLjava/lang/String;Ljava/lang/String;[Ljava/lang/String;[BIIZ)V");
+    android_http::cancelMethod = env->GetStaticMethodID(android_http::httpClass, "cancel", "(J)V");
+    if (android_http::clearException(env) || !android_http::startMethod || !android_http::cancelMethod){
         Log::error("Http: JasperHttp.start/cancel not found; HTTP requests will fail");
-        startMethod = nullptr;
-        cancelMethod = nullptr;
+        android_http::startMethod = nullptr;
+        android_http::cancelMethod = nullptr;
     }
 }
 
 HttpBackend* jasperengine::createPlatformHttpBackend(){
-    return new AndroidBackend();
+    return new android_http::AndroidBackend();
 }
 
 #endif

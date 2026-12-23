@@ -21,7 +21,7 @@
 
 using namespace jasperengine;
 
-namespace {
+namespace jasperengine::android_native_detail {
 
     JavaVM* javaVm = nullptr;
     jclass bridgeClass = nullptr;      // global reference to JasperNative
@@ -283,7 +283,7 @@ namespace {
 
 }
 
-namespace {
+namespace jasperengine::android_native_detail {
 
     // a static method id, or null with the exception cleared and logged
     jmethodID staticMethod(JNIEnv* env, const char* name, const char* signature){
@@ -329,25 +329,27 @@ namespace {
 
 }
 
+namespace android_native = jasperengine::android_native_detail;
+
 // System.loadLibrary (MainActivity's static initializer, on the UI thread, with the app's class
 // loader): the natives exist before MainActivity.onCreate runs the plugins' onJasperInit, which
 // may already emit or pause the engine
 extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*){
     JNIEnv* env = nullptr;
     if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK || !env) return JNI_VERSION_1_6;
-    javaVm = vm;
+    android_native::javaVm = vm;
     jclass found = env->FindClass("com/jaspergameengine/bridge/JasperNative");
-    if (clearException(env) || !found) return JNI_VERSION_1_6;   // NativeEngine::setupJNI tries again
-    registerBridge(env, found);
+    if (android_native::clearException(env) || !found) return JNI_VERSION_1_6;   // NativeEngine::setupJNI tries again
+    android_native::registerBridge(env, found);
     env->DeleteLocalRef(found);
     return JNI_VERSION_1_6;
 }
 
 void jasperengine::nativeBridgeAndroidSetup(JNIEnv* env, jobject activity){
     if (!env || !activity) return;
-    env->GetJavaVM(&javaVm);
+    env->GetJavaVM(&android_native::javaVm);
     // registered at load already
-    if (bridgeClass) return;
+    if (android_native::bridgeClass) return;
 
     jclass activityClass = env->GetObjectClass(activity);
     jmethodID getClassLoader = env->GetMethodID(activityClass, "getClassLoader", "()Ljava/lang/ClassLoader;");
@@ -356,7 +358,7 @@ void jasperengine::nativeBridgeAndroidSetup(JNIEnv* env, jobject activity){
     jmethodID loadClass = loaderClass ? env->GetMethodID(loaderClass, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;") : nullptr;
     jstring name = env->NewStringUTF("com.jaspergameengine.bridge.JasperNative");
     jclass found = (loader && loadClass) ? (jclass)env->CallObjectMethod(loader, loadClass, name) : nullptr;
-    if (clearException(env)) found = nullptr;
+    if (android_native::clearException(env)) found = nullptr;
     env->DeleteLocalRef(name);
     if (loaderClass) env->DeleteLocalRef(loaderClass);
     if (loader) env->DeleteLocalRef(loader);
@@ -365,12 +367,12 @@ void jasperengine::nativeBridgeAndroidSetup(JNIEnv* env, jobject activity){
         Log::error("Native: com.jaspergameengine.bridge.JasperNative not found; Java native plugins will not be reached");
         return;
     }
-    registerBridge(env, found);
+    android_native::registerBridge(env, found);
     env->DeleteLocalRef(found);
 }
 
 NativePlatform* jasperengine::createNativePlatform(){
-    return new AndroidNativePlatform();
+    return new android_native::AndroidNativePlatform();
 }
 
 #endif
