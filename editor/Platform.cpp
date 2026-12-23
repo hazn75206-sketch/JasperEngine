@@ -309,7 +309,7 @@ int editor::Platform::getViewRestoredCount(){
 
 bool editor::Platform::isHeadless(){
     if (mcp::mcpLaunchOptions().headless) return true;
-#if defined(__linux__)
+#if defined(__linux__) && !defined(__ANDROID__)
     const char* display = std::getenv("DISPLAY");
     const char* wayland = std::getenv("WAYLAND_DISPLAY");
     if ((!display || !display[0]) && (!wayland || !wayland[0])) return true;

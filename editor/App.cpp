@@ -1413,7 +1413,7 @@ void editor::App::executeMenuCommand(const PlatformMenuCommand& command){
                 ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
             else
                 ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_ViewportsEnable;
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
             if (multiViewport) {
                 if (Backend::isRunningOnWayland())
                     registerAlert("Restart Required",

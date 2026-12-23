@@ -2827,7 +2827,9 @@ target_compile_options(jasperengine PRIVATE $<$<AND:$<CXX_COMPILER_ID:MSVC>,$<CO
 if(WIN32)
     target_link_libraries(jasperengine PRIVATE dbghelp)
 elseif(ANDROID)
-    target_link_libraries(jasperengine PRIVATE log)
+    # The editor links the engine as a shared library: the GL/EGL and Android libc symbols
+    # sokol and the Android backends call must resolve inside libjasperengine.so too.
+    target_link_libraries(jasperengine PRIVATE log GLESv3 EGL android)
 elseif(NOT APPLE AND NOT EMSCRIPTEN)
     target_link_libraries(jasperengine PRIVATE ${CMAKE_DL_LIBS})
 endif()

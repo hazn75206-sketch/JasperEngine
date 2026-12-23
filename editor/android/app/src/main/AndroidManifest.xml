@@ -15,6 +15,7 @@
             android:label="@string/app_name"
             android:exported="true"
             android:screenOrientation="sensorLandscape"
+            android:windowSoftInputMode="adjustResize|stateHidden"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale|layoutDirection|density"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
             <meta-data android:name="android.app.lib_name" android:value="jasperengine-editor-android" />

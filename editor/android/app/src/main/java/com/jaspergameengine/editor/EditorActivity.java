@@ -1,5 +1,9 @@
 package com.jaspergameengine.editor;
 
+import android.text.InputType;
+import android.view.inputmethod.BaseInputConnection;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
 import android.content.Context;
 import android.os.Bundle;
@@ -9,6 +13,10 @@ import android.view.WindowManager;
 import android.app.NativeActivity;
 
 public class EditorActivity extends NativeActivity {
+    private static native void nativeCommitText(String text);
+    private static native void nativeDeleteBackward(int count);
+    private static native void nativeKeyEvent(int keyCode, boolean down);
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -16,19 +24,55 @@ public class EditorActivity extends NativeActivity {
     }
 
     public void showSoftKeyboard() {
-        InputMethodManager imm = (InputMethodManager)getSystemService(Context.INPUT_METHOD_SERVICE);
-        View view = getWindow().getDecorView();
-        if (imm != null) {
-            imm.showSoftInput(view, InputMethodManager.SHOW_FORCED);
-        }
+        runOnUiThread(() -> {
+            InputMethodManager imm = (InputMethodManager)getSystemService(Context.INPUT_METHOD_SERVICE);
+            View view = getWindow().getDecorView();
+            if (imm != null) {
+                view.requestFocus();
+                imm.showSoftInput(view, InputMethodManager.SHOW_FORCED);
+            }
+        });
     }
 
     public void hideSoftKeyboard() {
-        InputMethodManager imm = (InputMethodManager)getSystemService(Context.INPUT_METHOD_SERVICE);
-        View view = getWindow().getDecorView();
-        if (imm != null) {
-            imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
-        }
+        runOnUiThread(() -> {
+            InputMethodManager imm = (InputMethodManager)getSystemService(Context.INPUT_METHOD_SERVICE);
+            View view = getWindow().getDecorView();
+            if (imm != null) {
+                imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+            }
+        });
+    }
+
+    @Override
+    public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
+        outAttrs.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+        outAttrs.imeOptions = EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_FULLSCREEN;
+        return new BaseInputConnection(getWindow().getDecorView(), false) {
+            @Override
+            public boolean commitText(CharSequence text, int newCursorPosition) {
+                if (text != null) nativeCommitText(text.toString());
+                return true;
+            }
+
+            @Override
+            public boolean deleteSurroundingText(int beforeLength, int afterLength) {
+                if (beforeLength > 0) nativeDeleteBackward(beforeLength);
+                return true;
+            }
+
+            @Override
+            public boolean sendKeyEvent(KeyEvent event) {
+                if (event != null) {
+                    int code = event.getKeyCode();
+                    if (code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_DEL || code == KeyEvent.KEYCODE_FORWARD_DEL) {
+                        nativeKeyEvent(code, event.getAction() == KeyEvent.ACTION_DOWN);
+                        return true;
+                    }
+                }
+                return super.sendKeyEvent(event);
+            }
+        };
     }
 
     @Override

@@ -171,7 +171,10 @@ namespace {
     // second time would only repeat the delay.
     std::string runShellCapture(const std::string& shell, const std::vector<std::string>& args, int timeoutMs, bool& aborted, const std::string& stopMarker = "") {
         aborted = false;
-
+#if defined(__ANDROID__)
+        (void)shell; (void)args; (void)timeoutMs; (void)stopMarker;
+        return "";
+#else
         int pipefd[2];
         if (pipe(pipefd) != 0) return "";
 
@@ -288,6 +291,7 @@ namespace {
 
         aborted = timedOut || flooded;
         return output;
+#endif
     }
 
     // Both markers must be there: a truncated capture is not a PATH.

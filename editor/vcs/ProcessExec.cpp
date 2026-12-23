@@ -283,6 +283,10 @@ ProcessResult runProcess(const ProcessSpec& spec) {
     }
     const int stdinFd = feedStdin ? inPipe[0] : devNull;
 
+#if defined(__ANDROID__)
+    pid_t pid = -1;
+    const int spawned = ENOSYS;
+#else
     posix_spawn_file_actions_t actions;
     posix_spawn_file_actions_init(&actions);
     posix_spawn_file_actions_adddup2(&actions, stdinFd, 0);
@@ -314,10 +318,10 @@ ProcessResult runProcess(const ProcessSpec& spec) {
     for (int signal : {SIGPIPE, SIGINT, SIGQUIT, SIGTERM, SIGHUP, SIGCHLD, SIGALRM, SIGUSR1, SIGUSR2}) sigaddset(&defaults, signal);
     posix_spawnattr_setsigdefault(&attr, &defaults);
 
-    pid_t pid = -1;
     const int spawned = posix_spawn(&pid, exe.c_str(), &actions, &attr, argv.data(), envp.data());
     posix_spawn_file_actions_destroy(&actions);
     posix_spawnattr_destroy(&attr);
+#endif
     closeFd(outPipe[1]);
     closeFd(errPipe[1]);
     closeFd(inPipe[0]);
@@ -927,6 +931,10 @@ bool ProcessStream::start(const ProcessSpec& spec, Callbacks callbacks, std::str
     };
     if (!makePipe(inPipe) || !makePipe(outPipe) || !makePipe(errPipe)) return fail(std::string("pipe: ") + std::strerror(errno));
 
+#if defined(__ANDROID__)
+    pid_t pid = -1;
+    const int spawned = ENOSYS;
+#else
     posix_spawn_file_actions_t actions;
     posix_spawn_file_actions_init(&actions);
     posix_spawn_file_actions_adddup2(&actions, inPipe[0], 0);
@@ -954,10 +962,10 @@ bool ProcessStream::start(const ProcessSpec& spec, Callbacks callbacks, std::str
     sigemptyset(&defaults);
     for (int signal : {SIGPIPE, SIGINT, SIGQUIT, SIGTERM, SIGHUP, SIGCHLD, SIGALRM, SIGUSR1, SIGUSR2}) sigaddset(&defaults, signal);
     posix_spawnattr_setsigdefault(&attr, &defaults);
-    pid_t pid = -1;
     const int spawned = posix_spawn(&pid, exe.c_str(), &actions, &attr, argv.data(), envp.data());
     posix_spawn_file_actions_destroy(&actions);
     posix_spawnattr_destroy(&attr);
+#endif
     closeFd(inPipe[0]);
     closeFd(outPipe[1]);
     closeFd(errPipe[1]);

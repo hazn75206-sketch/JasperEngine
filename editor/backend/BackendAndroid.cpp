@@ -22,6 +22,7 @@
 #include <android/log.h>
 #include <android/native_window.h>
 #include <android_native_app_glue.h>
+#include <jni.h>
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
 
@@ -30,9 +31,13 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <exception>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <unistd.h>
+#include <utility>
+#include <vector>
 
 using namespace jasperengine;
 using namespace jasperengine::editor;
@@ -60,7 +65,18 @@ struct AndroidState{
     bool shouldClose = false;
     int width = 1;
     int height = 1;
+    JNIEnv* jniEnv = nullptr;
+    bool jniAttached = false;
 };
+
+struct PendingInput{
+    std::mutex mutex;
+    std::string text;
+    std::vector<std::pair<int, bool>> keys;
+    int backspaces = 0;
+};
+
+PendingInput pendingInput;
 
 AndroidState state;
 
@@ -84,6 +100,9 @@ struct TouchState{
     float clickX = 0.0f;
     float clickY = 0.0f;
     bool consoleOpen = false;
+    bool keyboardShown = false;
+    bool backspaceDown = false;
+    int pendingBackspaces = 0;
     char consoleInput[1024] = {};
     std::string consoleOutput = "call <tool> <json>  |  list";
 };
@@ -314,9 +333,74 @@ RendererPlatform rendererPlatform(){
     return platform;
 }
 
+void setSoftKeyboard(bool show){
+    if (!state.jniEnv || !state.app || !state.app->activity || !state.app->activity->clazz) return;
+    JNIEnv* env = state.jniEnv;
+    jobject activity = state.app->activity->clazz;
+    jclass cls = env->GetObjectClass(activity);
+    if (!cls) return;
+    const char* name = show ? "showSoftKeyboard" : "hideSoftKeyboard";
+    jmethodID method = env->GetMethodID(cls, name, "()V");
+    if (method) env->CallVoidMethod(activity, method);
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(cls);
+}
+
+ImGuiKey androidKeyFromCode(int keyCode){
+    switch (keyCode){
+        case AKEYCODE_ENTER: return ImGuiKey_Enter;
+        case AKEYCODE_DEL: return ImGuiKey_Backspace;
+        case AKEYCODE_FORWARD_DEL: return ImGuiKey_Delete;
+        case AKEYCODE_TAB: return ImGuiKey_Tab;
+        case AKEYCODE_ESCAPE: return ImGuiKey_Escape;
+        case AKEYCODE_DPAD_LEFT: return ImGuiKey_LeftArrow;
+        case AKEYCODE_DPAD_RIGHT: return ImGuiKey_RightArrow;
+        case AKEYCODE_DPAD_UP: return ImGuiKey_UpArrow;
+        case AKEYCODE_DPAD_DOWN: return ImGuiKey_DownArrow;
+        case AKEYCODE_MOVE_HOME: return ImGuiKey_Home;
+        case AKEYCODE_MOVE_END: return ImGuiKey_End;
+        default: return ImGuiKey_None;
+    }
+}
+
 void androidNewFrame(){
     ImGui_ImplAndroid_NewFrame();
     ImGuiIO& io = ImGui::GetIO();
+
+    std::string pendingText;
+    std::vector<std::pair<int, bool>> pendingKeys;
+    int pendingBackspaces = 0;
+    {
+        std::lock_guard<std::mutex> lock(pendingInput.mutex);
+        pendingText.swap(pendingInput.text);
+        pendingKeys.swap(pendingInput.keys);
+        pendingBackspaces = pendingInput.backspaces;
+        pendingInput.backspaces = 0;
+    }
+    if (!pendingText.empty()) io.AddInputCharactersUTF8(pendingText.c_str());
+    for (const auto& key : pendingKeys){
+        const ImGuiKey imguiKey = androidKeyFromCode(key.first);
+        if (imguiKey != ImGuiKey_None) io.AddKeyEvent(imguiKey, key.second);
+    }
+    touch.pendingBackspaces += pendingBackspaces;
+    if (touch.pendingBackspaces > 0){
+        if (!touch.backspaceDown){
+            io.AddKeyEvent(ImGuiKey_Backspace, true);
+            touch.backspaceDown = true;
+            touch.pendingBackspaces--;
+        }else{
+            io.AddKeyEvent(ImGuiKey_Backspace, false);
+            touch.backspaceDown = false;
+        }
+    }else if (touch.backspaceDown){
+        io.AddKeyEvent(ImGuiKey_Backspace, false);
+        touch.backspaceDown = false;
+    }
+    const bool wantKeyboard = io.WantTextInput;
+    if (wantKeyboard != touch.keyboardShown){
+        touch.keyboardShown = wantKeyboard;
+        setSoftKeyboard(wantKeyboard);
+    }
     if (touch.pendingClick){
         io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
         io.AddMousePosEvent(touch.clickX, touch.clickY);
@@ -405,9 +489,19 @@ void renderFrameReal(bool forceRedraw){
 
 void createRendererAndStart(){
     App& app = Backend::getApp();
+    if (!state.editorCreated && !ImGui::GetCurrentContext()){
+        IMGUI_CHECKVERSION();
+        ImGui::CreateContext();
+        ImGuiIO& io = ImGui::GetIO();
+        io.ConfigFlags &= ~ImGuiConfigFlags_ViewportsEnable;
+        io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
+    }
+
     state.renderer = std::make_unique<Renderer>();
     if (!state.renderer->init(rendererPlatform(), state.width, state.height, true)){
         __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "Renderer init failed");
+        state.renderer.reset();
+        if (!state.editorCreated && ImGui::GetCurrentContext()) ImGui::DestroyContext();
         state.shouldClose = true;
         return;
     }
@@ -422,16 +516,9 @@ void createRendererAndStart(){
     if (!state.editorCreated){
         setEditorHost(&app);
         app.initializeSettings();
-
-        IMGUI_CHECKVERSION();
-        ImGui::CreateContext();
-        ImGuiIO& io = ImGui::GetIO();
-        io.ConfigFlags &= ~ImGuiConfigFlags_ViewportsEnable;
-        io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
-
         ImGui_ImplAndroid_Init(state.window);
         app.setup();
-        io.ConfigFlags &= ~ImGuiConfigFlags_ViewportsEnable;
+        ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_ViewportsEnable;
 
         mcp::mcpLaunchOptions().httpPort = mcp::McpServer::DEFAULT_HTTP_PORT;
         app.engineInit(0, nullptr);
@@ -471,6 +558,8 @@ void handleCommand(struct android_app* app, int32_t command){
             break;
         case APP_CMD_TERM_WINDOW:
             cancelAllTouches();
+            setSoftKeyboard(false);
+            touch.keyboardShown = false;
             destroyRenderer(true);
             destroyEglSurface();
             break;
@@ -565,6 +654,28 @@ int32_t handleInput(struct android_app* app, AInputEvent* event){
 
 } // namespace
 
+extern "C" JNIEXPORT void JNICALL Java_com_jaspergameengine_editor_EditorActivity_nativeCommitText(JNIEnv* env, jclass, jstring text){
+    if (!env || !text) return;
+    const char* utf8 = env->GetStringUTFChars(text, nullptr);
+    if (!utf8) return;
+    {
+        std::lock_guard<std::mutex> lock(pendingInput.mutex);
+        pendingInput.text += utf8;
+    }
+    env->ReleaseStringUTFChars(text, utf8);
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_jaspergameengine_editor_EditorActivity_nativeDeleteBackward(JNIEnv*, jclass, jint count){
+    if (count <= 0) return;
+    std::lock_guard<std::mutex> lock(pendingInput.mutex);
+    pendingInput.backspaces += count;
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_jaspergameengine_editor_EditorActivity_nativeKeyEvent(JNIEnv*, jclass, jint keyCode, jboolean down){
+    std::lock_guard<std::mutex> lock(pendingInput.mutex);
+    pendingInput.keys.emplace_back(static_cast<int>(keyCode), down != 0);
+}
+
 namespace jasperengine::editor{
 
 void runAndroidEditor(struct android_app* app){
@@ -572,6 +683,13 @@ void runAndroidEditor(struct android_app* app){
     state.shouldClose = false;
     app->onAppCmd = handleCommand;
     app->onInputEvent = handleInput;
+
+    if (app->activity && app->activity->vm){
+        if (app->activity->vm->GetEnv(reinterpret_cast<void**>(&state.jniEnv), JNI_VERSION_1_6) != JNI_OK){
+            if (app->activity->vm->AttachCurrentThread(&state.jniEnv, nullptr) == JNI_OK)
+                state.jniAttached = true;
+        }
+    }
 
     const char* dataPath = app->activity ? app->activity->internalDataPath : nullptr;
     if (dataPath && *dataPath){
@@ -606,6 +724,12 @@ void runAndroidEditor(struct android_app* app){
         ImGui::DestroyContext();
         editorApp.engineShutdown();
     }
+    setSoftKeyboard(false);
+    if (state.jniAttached && app->activity && app->activity->vm){
+        app->activity->vm->DetachCurrentThread();
+        state.jniAttached = false;
+    }
+    state.jniEnv = nullptr;
     destroyEglSurface();
 }
 

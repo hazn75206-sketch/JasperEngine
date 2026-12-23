@@ -32,7 +32,7 @@
 #include <unistd.h>
 #endif
 
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
 #include <sys/prctl.h>
 #endif
 
@@ -135,7 +135,7 @@ bool takeOverStdio(McpLaunchOptions& options) {
     return true;
 }
 
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
 // Xvfb -displayfd writes the display number it picked once it accepts connections
 bool startXvfb(std::string& error) {
     int fds[2];
@@ -289,7 +289,7 @@ int prepareMcpCommand(int argc, char** argv, const char* executableName) {
         options.createDir = path;
     }
 
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
     // Xvfb only makes sense for the X11 editor: Windows and macOS have their own displays
     if (options.headless) {
         const char* display = std::getenv("DISPLAY");

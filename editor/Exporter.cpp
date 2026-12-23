@@ -2596,7 +2596,7 @@ bool editor::Exporter::collectDesktopArtifacts() {
         return false;
     }
 
-#if defined(__linux__)
+#if defined(__linux__) && !defined(__ANDROID__)
     const std::vector<std::string> settingsArgv = { Generator::cmakeProgram(),
         "-DAPP_FILE=" + ((outputStaged ? finalDestinationDir : fs::absolute(config.destinationDir)) / exeName).string(),
         "-DAPP_OUTPUT=" + fs::absolute(config.destinationDir).string(), "-DWEB=OFF",
