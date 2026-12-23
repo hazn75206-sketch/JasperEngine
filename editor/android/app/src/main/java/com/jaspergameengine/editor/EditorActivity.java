@@ -9,6 +9,7 @@ import android.content.Context;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.app.NativeActivity;
 
@@ -17,19 +18,31 @@ public class EditorActivity extends NativeActivity {
     private static native void nativeDeleteBackward(int count);
     private static native void nativeKeyEvent(int keyCode, boolean down);
 
+    private View inputView;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        inputView = new View(this) {
+            @Override
+            public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
+                return createInputConnection(outAttrs);
+            }
+        };
+        inputView.setFocusable(true);
+        inputView.setFocusableInTouchMode(true);
+        inputView.setAlpha(0.0f);
+        addContentView(inputView, new ViewGroup.LayoutParams(1, 1));
     }
 
     public void showSoftKeyboard() {
         runOnUiThread(() -> {
             InputMethodManager imm = (InputMethodManager)getSystemService(Context.INPUT_METHOD_SERVICE);
-            View view = getWindow().getDecorView();
-            if (imm != null) {
-                view.requestFocus();
-                imm.showSoftInput(view, InputMethodManager.SHOW_FORCED);
+            if (imm != null && inputView != null) {
+                inputView.requestFocus();
+                imm.showSoftInput(inputView, InputMethodManager.SHOW_FORCED);
             }
         });
     }
@@ -37,18 +50,16 @@ public class EditorActivity extends NativeActivity {
     public void hideSoftKeyboard() {
         runOnUiThread(() -> {
             InputMethodManager imm = (InputMethodManager)getSystemService(Context.INPUT_METHOD_SERVICE);
-            View view = getWindow().getDecorView();
-            if (imm != null) {
-                imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+            if (imm != null && inputView != null) {
+                imm.hideSoftInputFromWindow(inputView.getWindowToken(), 0);
             }
         });
     }
 
-    @Override
-    public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
+    private InputConnection createInputConnection(EditorInfo outAttrs) {
         outAttrs.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
         outAttrs.imeOptions = EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_FULLSCREEN;
-        return new BaseInputConnection(getWindow().getDecorView(), false) {
+        return new BaseInputConnection(inputView, false) {
             @Override
             public boolean commitText(CharSequence text, int newCursorPosition) {
                 if (text != null) nativeCommitText(text.toString());
