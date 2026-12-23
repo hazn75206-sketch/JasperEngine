@@ -2,14 +2,20 @@ package com.jaspergameengine.editor;
 
 import android.Manifest;
 import android.app.NativeActivity;
+import android.content.ContentResolver;
+import android.content.ContentUris;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.ParcelFileDescriptor;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.text.InputType;
 import android.util.Log;
@@ -22,12 +28,24 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 public class EditorActivity extends NativeActivity {
     private static final String TAG = "JasperEditor";
     private static final String STORAGE_PREFS = "jasper_storage";
     private static final String STORAGE_REQUESTED = "requested";
     private static final int STORAGE_PERMISSION_REQUEST = 1001;
+    private static final String STARTUP_LOG_NAME = "editor-startup.log";
+    private static final Object STARTUP_LOG_LOCK = new Object();
+    private static Context startupLogContext;
+    private static OutputStream startupLogStream;
+    private static ParcelFileDescriptor startupLogDescriptor;
+    private static boolean startupLogOpenAttempted;
 
     private static native void nativeCommitText(String text);
     private static native void nativeDeleteBackward(int count);
@@ -37,10 +55,138 @@ public class EditorActivity extends NativeActivity {
     private View inputView;
     private String lastExternalLogDirectory = "";
 
+    public static void logStartup(String message) {
+        if (message == null) {
+            return;
+        }
+        Log.i(TAG, message);
+        String line = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(new Date()) + " " + message + "\n";
+        synchronized (STARTUP_LOG_LOCK) {
+            try {
+                if (startupLogStream == null && !startupLogOpenAttempted && startupLogContext != null) {
+                    startupLogOpenAttempted = true;
+                    openStartupLogLocked();
+                }
+                if (startupLogStream != null) {
+                    startupLogStream.write(line.getBytes(StandardCharsets.UTF_8));
+                    startupLogStream.flush();
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "startup log write failed", t);
+            }
+        }
+    }
+
+    private static void openStartupLogLocked() {
+        Context context = startupLogContext;
+        if (context == null) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                ContentResolver resolver = context.getContentResolver();
+                String relativePath = Environment.DIRECTORY_DOWNLOADS + "/JasperEngine/";
+                try (Cursor cursor = resolver.query(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                        new String[]{MediaStore.MediaColumns._ID},
+                        MediaStore.MediaColumns.RELATIVE_PATH + "=? AND " + MediaStore.MediaColumns.DISPLAY_NAME + "=?",
+                        new String[]{relativePath, STARTUP_LOG_NAME},
+                        null)) {
+                    if (cursor != null) {
+                        while (cursor.moveToNext()) {
+                            long id = cursor.getLong(0);
+                            resolver.delete(ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, id), null, null);
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, STARTUP_LOG_NAME);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath);
+                values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri != null) {
+                    ParcelFileDescriptor descriptor = resolver.openFileDescriptor(uri, "w");
+                    if (descriptor != null) {
+                        startupLogDescriptor = descriptor;
+                        startupLogStream = new FileOutputStream(descriptor.getFileDescriptor());
+                        ContentValues published = new ContentValues();
+                        published.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                        resolver.update(uri, published, null, null);
+                        return;
+                    }
+                    resolver.delete(uri, null, null);
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "MediaStore startup log unavailable", t);
+            }
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()) {
+                File directory = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "JasperEngine");
+                if (directory.exists() || directory.mkdirs()) {
+                    startupLogStream = new FileOutputStream(new File(directory, STARTUP_LOG_NAME), false);
+                    return;
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Download startup log unavailable", t);
+        }
+        try {
+            startupLogStream = new FileOutputStream(new File(context.getFilesDir(), STARTUP_LOG_NAME), false);
+        } catch (Throwable t) {
+            Log.w(TAG, "Internal startup log unavailable", t);
+        }
+    }
+
+    private static void closeStartupLog() {
+        synchronized (STARTUP_LOG_LOCK) {
+            try {
+                if (startupLogStream != null) {
+                    startupLogStream.close();
+                }
+            } catch (Throwable ignored) {
+            }
+            try {
+                if (startupLogDescriptor != null) {
+                    startupLogDescriptor.close();
+                }
+            } catch (Throwable ignored) {
+            }
+            startupLogStream = null;
+            startupLogDescriptor = null;
+        }
+    }
+
+    private void installUncaughtExceptionHandler() {
+        final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+            logStartup("Java uncaught exception in " + thread.getName() + ": " + Log.getStackTraceString(throwable));
+            if (previous != null) {
+                previous.uncaughtException(thread, throwable);
+            } else {
+                android.os.Process.killProcess(android.os.Process.myPid());
+                System.exit(10);
+            }
+        });
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        if (startupLogContext == null) {
+            try {
+                startupLogContext = getApplicationContext();
+            } catch (Throwable ignored) {
+            }
+            if (startupLogContext == null) {
+                startupLogContext = this;
+            }
+        }
+        installUncaughtExceptionHandler();
+        logStartup("EditorActivity.onCreate before super");
         super.onCreate(savedInstanceState);
-        Log.i(TAG, "EditorActivity.onCreate");
+        logStartup("EditorActivity.onCreate after super");
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         inputView = new View(this) {
@@ -60,7 +206,15 @@ public class EditorActivity extends NativeActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        logStartup("EditorActivity.onResume");
         notifyStorageAccess();
+    }
+
+    @Override
+    protected void onDestroy() {
+        logStartup("EditorActivity.onDestroy");
+        super.onDestroy();
+        closeStartupLog();
     }
 
     @Override
@@ -125,6 +279,7 @@ public class EditorActivity extends NativeActivity {
 
     private void notifyStorageAccess() {
         if (!hasAllFilesAccess()) {
+            logStartup("All-files access not granted");
             return;
         }
         String directory = getExternalLogDirectory();
@@ -134,9 +289,9 @@ public class EditorActivity extends NativeActivity {
         try {
             nativeSetExternalLogDirectory(directory);
             lastExternalLogDirectory = directory;
-            Log.i(TAG, "External log directory: " + directory);
+            logStartup("External log directory: " + directory);
         } catch (Throwable t) {
-            Log.w(TAG, "Native external log directory bridge unavailable", t);
+            logStartup("Native external log directory bridge unavailable: " + t);
         }
     }
 

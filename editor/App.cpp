@@ -309,7 +309,12 @@ bool holdsCentralNode(const ImGuiDockNode* node) {
 ImFont* editor::App::codeFont = nullptr;
 ImFont* editor::App::boldFont = nullptr;
 
+namespace {
+std::function<void()> deferredAndroidAppInitialization;
+}
+
 editor::App::App(){
+    auto initialize = [this]() {
     scheduler().setOwnerThread();
     mainThreadId = std::this_thread::get_id();
     inspectorWindow = new InspectorWindow(&project);
@@ -460,6 +465,12 @@ editor::App::App(){
     isDroppedExternalPaths = false;
 
     resetLastActivatedScene();
+    };
+#if defined(__ANDROID__)
+    deferredAndroidAppInitialization = std::move(initialize);
+#else
+    initialize();
+#endif
 }
 
 void editor::App::saveFunc(){
@@ -2942,6 +2953,14 @@ ImFont* editor::App::getBoldFont() {
 }
 
 void editor::App::setup() {
+#if defined(__ANDROID__)
+    if (deferredAndroidAppInitialization){
+        Out::info("Initializing deferred Android editor app");
+        auto initialize = std::move(deferredAndroidAppInitialization);
+        initialize();
+        Out::info("Deferred Android editor app initialized");
+    }
+#endif
     // DontDestroyOnLoad moves nothing in edit mode (Play installs the session's factory)
     Project::refusePersistentScenes();
     mainThreadId = std::this_thread::get_id();

@@ -322,6 +322,24 @@ std::string queryExternalLogDirectoryFromJava(){
     return result;
 }
 
+void appendJavaStartupLog(const char* message){
+    if (!message || !state.jniEnv || !state.app || !state.app->activity || !state.app->activity->clazz) return;
+    JNIEnv* env = state.jniEnv;
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    jclass cls = env->GetObjectClass(state.app->activity->clazz);
+    if (!cls) return;
+    jmethodID method = env->GetStaticMethodID(cls, "logStartup", "(Ljava/lang/String;)V");
+    if (method){
+        jstring text = env->NewStringUTF(message);
+        if (text){
+            env->CallStaticVoidMethod(cls, method, text);
+            env->DeleteLocalRef(text);
+        }
+    }
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(cls);
+}
+
 bool createEglSurface(struct android_app* app){
     if (!app || !app->window) {
         logError("createEglSurface: no native window");
@@ -625,7 +643,6 @@ void createRendererAndStart(){
 
     if (!state.editorCreated){
         setEditorHost(&app);
-        app.initializeSettings();
         if (!ImGui::GetCurrentContext()){
             IMGUI_CHECKVERSION();
             ImGui::CreateContext();
@@ -635,13 +652,17 @@ void createRendererAndStart(){
         }
         ImGui_ImplAndroid_Init(state.window);
         state.androidImGuiInitialized = true;
+        appendJavaStartupLog("native: initializing editor windows");
+        logInfo("Initializing editor windows and settings");
         app.setup();
+        appendJavaStartupLog("native: editor windows ready");
         ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_ViewportsEnable;
         logInfo("Editor app setup complete");
     }
 
     state.renderer = std::make_unique<Renderer>();
     if (!state.renderer->init(rendererPlatform(), state.width, state.height, true)){
+        appendJavaStartupLog("native: renderer init failed");
         logError("Renderer init failed");
         Out::error("Android renderer initialization failed");
         state.renderer.reset();
@@ -649,6 +670,7 @@ void createRendererAndStart(){
         state.shouldClose = true;
         return;
     }
+    appendJavaStartupLog("native: renderer initialized");
     logInfo("Editor renderer initialized");
     state.editorFrame.init(*state.renderer, app, &androidNewFrame);
     state.editorFrame.setOverlay(&androidOverlay);
@@ -663,9 +685,11 @@ void createRendererAndStart(){
         char program[] = "jasperengine-editor";
         char* argv[] = { program, nullptr };
         app.engineInit(1, argv);
+        appendJavaStartupLog("native: engine initialized");
         logInfo("Engine initialized");
         app.engineViewLoaded();
         state.editorCreated = true;
+        appendJavaStartupLog("native: editor view loaded");
         logInfo("Editor view loaded");
         app.loadStartupProject();
     }else{
@@ -675,6 +699,7 @@ void createRendererAndStart(){
     }
 
     app.setWakeCallback([]() {});
+    appendJavaStartupLog("native: editor ready");
     logInfo("Android editor ready");
 }
 
@@ -697,20 +722,27 @@ void handleCommand(struct android_app* app, int32_t command){
         case APP_CMD_INIT_WINDOW:
             logInfo("APP_CMD_INIT_WINDOW window=%p", static_cast<void*>(app->window));
             if (!app->window) break;
+            appendJavaStartupLog("native: window available");
             if (!createEglSurface(app)){
+                appendJavaStartupLog("native: EGL surface failed");
                 destroyEglSurface();
                 state.shouldClose = true;
                 break;
             }
+            appendJavaStartupLog("native: EGL surface ready");
             if (!state.renderer){
                 try{
                     createRendererAndStart();
                 }catch (const std::exception& e){
+                    char message[1024];
+                    std::snprintf(message, sizeof(message), "native: startup exception: %s", e.what());
+                    appendJavaStartupLog(message);
                     logError("Startup exception: %s", e.what());
                     Out::error("Android startup exception: %s", e.what());
                     cleanupFailedStartup();
                     state.shouldClose = true;
                 }catch (...){
+                    appendJavaStartupLog("native: startup exception: unknown");
                     logError("Startup exception: unknown");
                     Out::error("Android startup exception: unknown");
                     cleanupFailedStartup();
@@ -872,6 +904,7 @@ void runAndroidEditor(struct android_app* app){
                 state.jniAttached = true;
         }
     }
+    appendJavaStartupLog("native: android_main entered");
 
     const char* dataPath = app->activity ? app->activity->internalDataPath : nullptr;
     if (dataPath && *dataPath){
@@ -889,13 +922,16 @@ void runAndroidEditor(struct android_app* app){
             }
         }
         logInfo("internalDataPath=%s", dataPath);
+        appendJavaStartupLog("native: internal paths ready");
     }
 
     std::string externalDirectory = queryExternalLogDirectoryFromJava();
     if (!externalDirectory.empty()){
         configureExternalLogDirectory(externalDirectory);
+        appendJavaStartupLog("native: external log directory ready");
     } else {
         logInfo("All-files storage access not granted yet; logging internally and waiting for permission");
+        appendJavaStartupLog("native: waiting for storage permission");
     }
 
     while (!state.shouldClose && app->destroyRequested == 0){

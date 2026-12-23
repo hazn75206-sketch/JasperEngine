@@ -15,7 +15,7 @@ on:
         required: false
         default: '1'
       build_only:
-        description: Compile and verify without publishing a GitHub Release (uses a throwaway key if no signing secrets)
+        description: Compile and verify without publishing a GitHub Release
         required: false
         type: boolean
         default: false
@@ -117,19 +117,11 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          BUILD_ONLY: ${{ github.event_name == 'push' || inputs.build_only }}
+          BUILD_ONLY: ${{ inputs.build_only }}
         run: |
           set -euo pipefail
-          if [ -z "${KEYSTORE_B64:-}" ] && [ "$BUILD_ONLY" = "true" ]; then
-            echo "No release keystore secret available; generating a throwaway keystore for this compile/verification run."
-            keytool -genkeypair -v -keystore "$RUNNER_TEMP/jasper-release.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Editor Compile Test" >/dev/null
-            KEYSTORE_B64="$(base64 -w0 "$RUNNER_TEMP/jasper-release.keystore")"
-            KEY_ALIAS="androiddebugkey"
-            KEYSTORE_PASSWORD="android"
-            KEY_PASSWORD="android"
-          fi
           if [ -z "${KEYSTORE_B64:-}" ]; then
-            echo "::error::Missing secret ANDROID_KEYSTORE_B64 (base64 of the release keystore)"
+            echo "::error::Missing secret ANDROID_KEYSTORE_B64 (base64 of the stable release keystore)"
             exit 1
           fi
           if [ -z "${KEY_ALIAS:-}" ] || [ -z "${KEYSTORE_PASSWORD:-}" ]; then
