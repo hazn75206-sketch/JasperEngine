@@ -309,9 +309,14 @@ bool holdsCentralNode(const ImGuiDockNode* node) {
 ImFont* editor::App::codeFont = nullptr;
 ImFont* editor::App::boldFont = nullptr;
 
+#if defined(__ANDROID__)
 namespace {
-std::function<void()> deferredAndroidAppInitialization;
+std::function<void()>& deferredAndroidAppInitialization() {
+    static std::function<void()> initialize;
+    return initialize;
 }
+}
+#endif
 
 editor::App::App(){
     auto initialize = [this]() {
@@ -467,7 +472,7 @@ editor::App::App(){
     resetLastActivatedScene();
     };
 #if defined(__ANDROID__)
-    deferredAndroidAppInitialization = std::move(initialize);
+    deferredAndroidAppInitialization() = std::move(initialize);
 #else
     initialize();
 #endif
@@ -2954,9 +2959,9 @@ ImFont* editor::App::getBoldFont() {
 
 void editor::App::setup() {
 #if defined(__ANDROID__)
-    if (deferredAndroidAppInitialization){
+    if (auto& deferred = deferredAndroidAppInitialization(); deferred){
         Out::info("Initializing deferred Android editor app");
-        auto initialize = std::move(deferredAndroidAppInitialization);
+        auto initialize = std::move(deferred);
         initialize();
         Out::info("Deferred Android editor app initialized");
     }

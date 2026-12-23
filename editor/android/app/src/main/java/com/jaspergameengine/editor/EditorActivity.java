@@ -47,6 +47,10 @@ public class EditorActivity extends NativeActivity {
     private static ParcelFileDescriptor startupLogDescriptor;
     private static boolean startupLogOpenAttempted;
 
+    static {
+        System.loadLibrary("jasperengine-editor-android");
+    }
+
     private static native void nativeCommitText(String text);
     private static native void nativeDeleteBackward(int count);
     private static native void nativeKeyEvent(int keyCode, boolean down);
