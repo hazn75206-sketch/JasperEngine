@@ -980,6 +980,45 @@ bool editor::CommandRunner::run(const std::vector<std::string>& argv, const fs::
         int flags = fcntl(pipefd[0], F_GETFL, 0);
         fcntl(pipefd[0], F_SETFL, flags | O_NONBLOCK);
 
+        const std::string workDirStr = workingDir.string();
+
+        // argv passed verbatim to the program: no /bin/sh, so no word-splitting or substitution
+        std::vector<char*> cargv;
+        cargv.reserve(argv.size() + 1);
+        for (const std::string& a : argv) cargv.push_back(const_cast<char*>(a.c_str()));
+        cargv.push_back(nullptr);
+
+        // an environment given: the child's whole environment (PATH lookup of argv[0] still uses ours)
+        std::vector<std::string> envStrings;
+        std::vector<char*> envp;
+        if (environment) {
+            envStrings.reserve(environment->size());
+            for (const auto& entry : *environment) envStrings.push_back(entry.first + "=" + entry.second);
+            for (std::string& entry : envStrings) envp.push_back(entry.data());
+            envp.push_back(nullptr);
+        }
+
+#if defined(__ANDROID__)
+        // Bionic has no posix_spawn; fork/exec is enough for the editor's tool runners.
+        pid_t pid = fork();
+        if (pid == 0) {
+            setpgid(0, 0);
+            close(pipefd[0]);
+            dup2(pipefd[1], STDOUT_FILENO);
+            dup2(pipefd[1], STDERR_FILENO);
+            close(pipefd[1]);
+            if (!workDirStr.empty()) chdir(workDirStr.c_str());
+            if (environment) environ = envp.data();
+            execvp(cargv[0], cargv.data());
+            _exit(127);
+        }
+        close(pipefd[1]);
+        if (pid < 0) {
+            close(pipefd[0]);
+            if (!quiet) Out::error("Failed to fork process (Android): %s", strerror(errno));
+            return false;
+        }
+#else
         posix_spawn_file_actions_t actions;
         posix_spawn_file_actions_init(&actions);
         posix_spawn_file_actions_addclose(&actions, pipefd[0]);
@@ -988,17 +1027,10 @@ bool editor::CommandRunner::run(const std::vector<std::string>& argv, const fs::
         posix_spawn_file_actions_addclose(&actions, pipefd[1]);
 
         pid_t pid = 0;
-        const std::string workDirStr = workingDir.string();
         // the program runs in workingDir without a shell: chdir in the child before exec
         if (!workDirStr.empty()) {
             posix_spawn_file_actions_addchdir_np(&actions, workDirStr.c_str());
         }
-
-        // argv passed verbatim to the program: no /bin/sh, so no word-splitting or substitution
-        std::vector<char*> cargv;
-        cargv.reserve(argv.size() + 1);
-        for (const std::string& a : argv) cargv.push_back(const_cast<char*>(a.c_str()));
-        cargv.push_back(nullptr);
 
         // Place the child in its own process group so cancellation can signal
         // the whole tree: killing only it would orphan cmake and the
@@ -1009,15 +1041,6 @@ bool editor::CommandRunner::run(const std::vector<std::string>& argv, const fs::
         posix_spawnattr_setpgroup(&attr, 0);
 
         // posix_spawnp searches PATH for a bare program name; an absolute path is used as given
-        // an environment given: the child's whole environment (PATH lookup of argv[0] still uses ours)
-        std::vector<std::string> envStrings;
-        std::vector<char*> envp;
-        if (environment) {
-            envStrings.reserve(environment->size());
-            for (const auto& entry : *environment) envStrings.push_back(entry.first + "=" + entry.second);
-            for (std::string& entry : envStrings) envp.push_back(entry.data());
-            envp.push_back(nullptr);
-        }
         int spawnResult = 0;
         {
             std::lock_guard<std::mutex> spawning(spawnMutex());
@@ -1032,6 +1055,7 @@ bool editor::CommandRunner::run(const std::vector<std::string>& argv, const fs::
             if (!quiet) Out::error("Failed to spawn process (POSIX): %s", strerror(spawnResult));
             return false;
         }
+#endif
 
         {
             std::lock_guard<std::mutex> lock(processPidMutex);
