@@ -9,6 +9,9 @@
 #include "EditorHost.h"
 #include "Platform.h"
 #include "App.h"
+#include "AppSettings.h"
+#include "Theme.h"
+#include "SceneWindow.h"
 #include "Out.h"
 #include "renderer/Renderer.h"
 #include "mcp/McpServer.h"
@@ -16,6 +19,7 @@
 #include "json.hpp"
 
 #include "imgui.h"
+#include "imgui_internal.h"
 #include "imgui_impl_android.h"
 
 #include <android/input.h>
@@ -72,6 +76,12 @@ struct AndroidState{
     int height = 1;
     JNIEnv* jniEnv = nullptr;
     bool jniAttached = false;
+    std::mutex displayMutex;
+    float uiDensity = 1.0f;
+    int insetLeft = 0;
+    int insetTop = 0;
+    int insetRight = 0;
+    int insetBottom = 0;
 };
 
 struct PendingInput{
@@ -100,6 +110,8 @@ struct TouchState{
     int pointCount = 0;
     bool joyForward = false;
     bool joyBack = false;
+    bool joyLeft = false;
+    bool joyRight = false;
     bool pendingClick = false;
     bool pendingRelease = false;
     float clickX = 0.0f;
@@ -113,6 +125,21 @@ struct TouchState{
 };
 
 TouchState touch;
+
+struct TouchScrollState{
+    bool candidate = false;
+    bool scrolling = false;
+    int32_t pointerId = -1;
+    float startX = 0.0f;
+    float startY = 0.0f;
+    float x = 0.0f;
+    float y = 0.0f;
+    float startScrollX = 0.0f;
+    float startScrollY = 0.0f;
+    ImGuiWindow* window = nullptr;
+};
+
+TouchScrollState uiScroll;
 
 TouchPoint* findTouch(int32_t id){
     for (int i = 0; i < touch.pointCount; i++)
@@ -140,7 +167,97 @@ void removeTouch(int32_t id){
     }
 }
 
-void setJoystickKeys(bool forward, bool back){
+struct AndroidDisplaySnapshot{
+    float density = 1.0f;
+    int left = 0;
+    int top = 0;
+    int right = 0;
+    int bottom = 0;
+};
+
+AndroidDisplaySnapshot readDisplaySnapshot(){
+    std::lock_guard<std::mutex> lock(state.displayMutex);
+    return {std::clamp(state.uiDensity, 1.0f, 2.0f), state.insetLeft, state.insetTop, state.insetRight, state.insetBottom};
+}
+
+float androidControlScale(){
+    const AndroidDisplaySnapshot display = readDisplaySnapshot();
+    return display.density * std::clamp(AppSettings::getUiScale(), 0.5f, 3.0f);
+}
+
+float androidWindowDpiScale(ImGuiViewport*){
+    return readDisplaySnapshot().density;
+}
+
+ImVec4 androidWorkAreaInsets(ImGuiViewport*){
+    if (AppSettings::getUseNotchArea()) return ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
+    const AndroidDisplaySnapshot display = readDisplaySnapshot();
+    const float margin = 8.0f * display.density;
+    return ImVec4(display.left + margin, display.top + margin, display.right + margin, display.bottom + margin);
+}
+
+struct MobileSceneLayout{
+    bool active = false;
+    float viewX = 0.0f;
+    float viewY = 0.0f;
+    float viewWidth = 0.0f;
+    float viewHeight = 0.0f;
+    float lookTop = 0.0f;
+    float joyX = 0.0f;
+    float joyY = 0.0f;
+    float joyRadius = 0.0f;
+};
+
+MobileSceneLayout getMobileSceneLayout(){
+    MobileSceneLayout layout;
+    if (!state.editorCreated || state.shouldClose) return layout;
+    App& app = Backend::getApp();
+    if (app.isProjectHubOpen() || app.isProjectLoading()) return layout;
+    if (GImGui && ImGui::GetTopMostPopupModal() != nullptr) return layout;
+    if (ImGui::GetCurrentContext() && ImGui::GetIO().WantTextInput) return layout;
+    Project* project = app.getProject();
+    if (!project || project->isAnyScenePlaying()) return layout;
+    SceneProject* scene = project->getSelectedScene();
+    if (!scene || !scene->scene || !scene->isVisible || scene->sceneType != SceneType::SCENE_3D) return layout;
+    SceneWindow* sceneWindow = app.getSceneWindow();
+    if (!sceneWindow) return layout;
+    float x = 0.0f, y = 0.0f, width = 0.0f, height = 0.0f;
+    if (!sceneWindow->getViewRect(scene->id, x, y, width, height)) return layout;
+    if (width < 160.0f || height < 120.0f) return layout;
+    const ImVec2 origin = ImGui::GetMainViewport() ? ImGui::GetMainViewport()->Pos : ImVec2(0.0f, 0.0f);
+    x += origin.x;
+    y += origin.y;
+    const float scale = androidControlScale();
+    const float margin = 14.0f * scale;
+    const float radius = std::max(40.0f * scale, std::min(width, height) * 0.10f);
+    layout.active = true;
+    layout.viewX = x;
+    layout.viewY = y;
+    layout.viewWidth = width;
+    layout.viewHeight = height;
+    layout.lookTop = y + std::min(56.0f * scale, height * 0.30f);
+    layout.joyX = x + margin + radius;
+    layout.joyY = y + height - margin - radius;
+    layout.joyRadius = radius;
+    return layout;
+}
+
+bool inJoystick(const MobileSceneLayout& layout, float x, float y){
+    if (!layout.active) return false;
+    const float dx = x - layout.joyX;
+    const float dy = y - layout.joyY;
+    const float reach = layout.joyRadius * 1.25f;
+    return dx * dx + dy * dy <= reach * reach;
+}
+
+bool inCameraZone(const MobileSceneLayout& layout, float x, float y){
+    if (!layout.active) return false;
+    return x >= layout.viewX && x <= layout.viewX + layout.viewWidth &&
+           y >= layout.lookTop && y <= layout.viewY + layout.viewHeight &&
+           !inJoystick(layout, x, y);
+}
+
+void setJoystickKeys(bool forward, bool back, bool left, bool right){
     ImGuiIO& io = ImGui::GetIO();
     if (forward != touch.joyForward){
         io.AddKeyEvent(ImGuiKey_W, forward);
@@ -150,21 +267,66 @@ void setJoystickKeys(bool forward, bool back){
         io.AddKeyEvent(ImGuiKey_S, back);
         touch.joyBack = back;
     }
+    if (left != touch.joyLeft){
+        io.AddKeyEvent(ImGuiKey_A, left);
+        touch.joyLeft = left;
+    }
+    if (right != touch.joyRight){
+        io.AddKeyEvent(ImGuiKey_D, right);
+        touch.joyRight = right;
+    }
 }
 
-void updateJoystick(const TouchPoint& p){
-    const float radius = std::max(60.0f, std::min(state.width, state.height) * 0.11f);
+void updateJoystick(const TouchPoint& p, float radius){
+    const float dx = p.x - p.startX;
     const float dy = p.startY - p.y;
     const float deadZone = radius * 0.25f;
-    setJoystickKeys(dy > deadZone, dy < -deadZone);
+    setJoystickKeys(dy > deadZone, dy < -deadZone, dx < -deadZone, dx > deadZone);
 }
 
-bool inJoystickZone(float x, float y){
-    return x < state.width * 0.42f && y > state.height * 0.48f;
+ImGuiWindow* scrollableTouchWindow(float dx, float dy){
+    if (!GImGui) return nullptr;
+    ImGuiWindow* window = GImGui->HoveredWindow;
+    for (; window; window = window->ParentWindow){
+        if (window->Flags & ImGuiWindowFlags_NoScrollWithMouse) continue;
+        if (std::fabs(dy) >= std::fabs(dx) && window->ScrollMax.y > 0.0f) return window;
+        if (window->ScrollMax.x > 0.0f) return window;
+    }
+    return nullptr;
 }
 
-bool inCameraZone(float x, float y){
-    return x > state.width * 0.38f && y > state.height * 0.08f;
+void resetTouchScroll(){
+    uiScroll = TouchScrollState{};
+}
+
+void androidAfterNewFrame(){
+    if (!uiScroll.candidate && !uiScroll.scrolling) return;
+    ImGuiIO& io = ImGui::GetIO();
+    if (uiScroll.candidate && !uiScroll.scrolling){
+        const float dx = uiScroll.x - uiScroll.startX;
+        const float dy = uiScroll.y - uiScroll.startY;
+        const float slop = std::max(8.0f, 6.0f * androidControlScale());
+        if (dx * dx + dy * dy < slop * slop) return;
+        ImGuiWindow* window = scrollableTouchWindow(dx, dy);
+        if (!window) return;
+        uiScroll.candidate = false;
+        uiScroll.scrolling = true;
+        uiScroll.window = window;
+        uiScroll.startScrollX = window->Scroll.x;
+        uiScroll.startScrollY = window->Scroll.y;
+        ImGui::ClearActiveID();
+        io.AddMouseButtonEvent(0, false);
+    }
+    if (uiScroll.scrolling && uiScroll.window){
+        ImGuiWindow* window = uiScroll.window;
+        const float dx = uiScroll.x - uiScroll.startX;
+        const float dy = uiScroll.y - uiScroll.startY;
+        if (window->ScrollMax.y > 0.0f && std::fabs(dy) >= std::fabs(dx)){
+            ImGui::SetScrollY(window, std::clamp(uiScroll.startScrollY - dy, 0.0f, window->ScrollMax.y));
+        }else if (window->ScrollMax.x > 0.0f){
+            ImGui::SetScrollX(window, std::clamp(uiScroll.startScrollX - dx, 0.0f, window->ScrollMax.x));
+        }
+    }
 }
 
 void beginCameraDrag(TouchPoint& p){
@@ -196,7 +358,7 @@ void cancelAllTouches(){
             endCameraDrag(touch.points[i]);
     }
     touch.pointCount = 0;
-    setJoystickKeys(false, false);
+    setJoystickKeys(false, false, false, false);
 }
 
 void runConsoleCommand(){
@@ -500,6 +662,9 @@ ImGuiKey androidKeyFromCode(int keyCode){
 
 void androidNewFrame(){
     ImGui_ImplAndroid_NewFrame();
+    ImGuiPlatformIO& platformIO = ImGui::GetPlatformIO();
+    platformIO.Platform_GetWindowDpiScale = &androidWindowDpiScale;
+    platformIO.Platform_GetWindowWorkAreaInsets = &androidWorkAreaInsets;
     ImGuiIO& io = ImGui::GetIO();
 
     std::string pendingText;
@@ -552,45 +717,74 @@ void androidOverlay(){
     const ImGuiIO& io = ImGui::GetIO();
     if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f) return;
     ImDrawList* drawList = ImGui::GetForegroundDrawList();
-    const float radius = std::max(60.0f, std::min(state.width, state.height) * 0.11f);
-    float baseX = std::min(state.width * 0.17f, radius * 1.6f);
-    float baseY = state.height - std::min(state.height * 0.22f, radius * 1.9f);
-    float knobX = baseX;
-    float knobY = baseY;
-    bool active = false;
-    for (int i = 0; i < touch.pointCount; i++){
-        const TouchPoint& p = touch.points[i];
-        if (p.mode != TouchPoint::Mode::Joystick) continue;
-        active = true;
-        baseX = p.startX;
-        baseY = p.startY;
-        const float dx = p.x - p.startX;
-        const float dy = p.y - p.startY;
-        const float length = std::sqrt(dx * dx + dy * dy);
-        const float scale = length > radius ? radius / length : 1.0f;
-        knobX = baseX + dx * scale;
-        knobY = baseY + dy * scale;
-        break;
+    const MobileSceneLayout layout = getMobileSceneLayout();
+    if (layout.active){
+        const float radius = layout.joyRadius;
+        float baseX = layout.joyX;
+        float baseY = layout.joyY;
+        float knobX = baseX;
+        float knobY = baseY;
+        bool active = false;
+        for (int i = 0; i < touch.pointCount; i++){
+            const TouchPoint& p = touch.points[i];
+            if (p.mode != TouchPoint::Mode::Joystick) continue;
+            active = true;
+            baseX = p.startX;
+            baseY = p.startY;
+            const float dx = p.x - p.startX;
+            const float dy = p.y - p.startY;
+            const float length = std::sqrt(dx * dx + dy * dy);
+            const float scale = length > radius ? radius / length : 1.0f;
+            knobX = baseX + dx * scale;
+            knobY = baseY + dy * scale;
+            break;
+        }
+        drawList->PushClipRect(ImVec2(layout.viewX, layout.viewY),
+                               ImVec2(layout.viewX + layout.viewWidth, layout.viewY + layout.viewHeight), true);
+        const ImU32 baseColor = active ? IM_COL32(255, 255, 255, 90) : IM_COL32(255, 255, 255, 38);
+        const ImU32 ringColor = active ? IM_COL32(255, 255, 255, 150) : IM_COL32(255, 255, 255, 70);
+        const ImU32 knobColor = active ? IM_COL32(255, 255, 255, 210) : IM_COL32(255, 255, 255, 100);
+        drawList->AddCircleFilled(ImVec2(baseX, baseY), radius, baseColor, 48);
+        drawList->AddCircle(ImVec2(baseX, baseY), radius, ringColor, 48, 3.0f);
+        drawList->AddCircleFilled(ImVec2(knobX, knobY), radius * 0.36f, knobColor, 32);
+        drawList->AddText(ImVec2(baseX - Theme::dpi(16.0f), baseY - radius - Theme::dpi(24.0f)),
+                          IM_COL32(255, 255, 255, 180), "MOVE");
+        const char* hint = "Joystick move  ·  Drag to look";
+        const ImVec2 hintSize = ImGui::CalcTextSize(hint);
+        drawList->AddText(ImVec2(layout.viewX + (layout.viewWidth - hintSize.x) * 0.5f,
+                                 layout.viewY + layout.viewHeight - hintSize.y - Theme::dpi(10.0f)),
+                          IM_COL32(255, 255, 255, 110), hint);
+        drawList->PopClipRect();
     }
-    const ImU32 baseColor = active ? IM_COL32(255, 255, 255, 90) : IM_COL32(255, 255, 255, 38);
-    const ImU32 ringColor = active ? IM_COL32(255, 255, 255, 150) : IM_COL32(255, 255, 255, 70);
-    const ImU32 knobColor = active ? IM_COL32(255, 255, 255, 210) : IM_COL32(255, 255, 255, 100);
-    drawList->AddCircleFilled(ImVec2(baseX, baseY), radius, baseColor, 48);
-    drawList->AddCircle(ImVec2(baseX, baseY), radius, ringColor, 48, 3.0f);
-    drawList->AddCircleFilled(ImVec2(knobX, knobY), radius * 0.36f, knobColor, 32);
-    drawList->AddText(ImVec2(baseX - 8.0f, baseY - radius - 26.0f), IM_COL32(255, 255, 255, 180), "MOVE");
-    drawList->AddText(ImVec2(state.width * 0.52f, state.height - 38.0f), IM_COL32(255, 255, 255, 110), "Swipe right to look");
 
-    ImGui::SetNextWindowPos(ImVec2(state.width - 92.0f, 8.0f), ImGuiCond_Always);
-    ImGui::SetNextWindowBgAlpha(0.45f);
-    if (ImGui::Begin("##android_tools", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings)){
-        if (ImGui::Button(touch.consoleOpen ? "CLI v" : "CLI >")) touch.consoleOpen = !touch.consoleOpen;
+    App& app = Backend::getApp();
+    if (!app.isProjectHubOpen() && !app.isProjectLoading()){
+        if (const ImGuiViewport* viewport = ImGui::GetMainViewport()){
+            const ImGuiStyle& style = ImGui::GetStyle();
+            const float margin = Theme::dpi(8.0f);
+            const char* label = touch.consoleOpen ? "CLI v" : "CLI >";
+            const ImVec2 textSize = ImGui::CalcTextSize(label);
+            const float buttonWidth = textSize.x + 2.0f * style.FramePadding.x;
+            const float buttonHeight = ImGui::GetFrameHeight();
+            const float windowWidth = buttonWidth + 2.0f * style.WindowPadding.x;
+            const ImVec2 workPos = viewport->WorkPos;
+            const ImVec2 workSize = viewport->WorkSize;
+            ImGui::SetNextWindowPos(ImVec2(workPos.x + workSize.x - windowWidth - margin, workPos.y + margin), ImGuiCond_Always);
+            ImGui::SetNextWindowBgAlpha(0.45f);
+            if (ImGui::Begin("##android_tools", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
+                             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove)){
+                if (ImGui::Button(label, ImVec2(buttonWidth, buttonHeight))) touch.consoleOpen = !touch.consoleOpen;
+            }
+            ImGui::End();
+        }
     }
-    ImGui::End();
 
     if (touch.consoleOpen){
-        ImGui::SetNextWindowPos(ImVec2(std::max(20.0f, state.width * 0.18f), std::max(40.0f, state.height * 0.12f)), ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowSize(ImVec2(std::min(720.0f, state.width * 0.64f), std::min(420.0f, state.height * 0.55f)), ImGuiCond_FirstUseEver);
+        const ImGuiViewport* viewport = ImGui::GetMainViewport();
+        const ImVec2 workPos = viewport ? viewport->WorkPos : ImVec2(0.0f, 0.0f);
+        const ImVec2 workSize = viewport ? viewport->WorkSize : ImVec2(io.DisplaySize.x, io.DisplaySize.y);
+        ImGui::SetNextWindowPos(ImVec2(workPos.x + workSize.x * 0.16f, workPos.y + workSize.y * 0.12f), ImGuiCond_FirstUseEver);
+        ImGui::SetNextWindowSize(ImVec2(std::min(Theme::dpi(720.0f), workSize.x * 0.72f), std::min(Theme::dpi(420.0f), workSize.y * 0.62f)), ImGuiCond_FirstUseEver);
         if (ImGui::Begin("Command Console", &touch.consoleOpen)){
             ImGui::TextUnformatted("MCP tools (same as the desktop CLI call). HTTP: adb forward tcp:47615 tcp:47615");
             ImGui::Separator();
@@ -674,6 +868,7 @@ void createRendererAndStart(){
     logInfo("Editor renderer initialized");
     state.editorFrame.init(*state.renderer, app, &androidNewFrame);
     state.editorFrame.setOverlay(&androidOverlay);
+    state.editorFrame.setAfterNewFrame(&androidAfterNewFrame);
 
     app.setLoadingPump([](bool render) {
         if (render && state.editorCreated && state.windowReady && !state.shouldClose)
@@ -786,52 +981,83 @@ int32_t handleInput(struct android_app* app, AInputEvent* event){
         const int32_t id = AMotionEvent_getPointerId(event, pointerIndex);
         const float x = AMotionEvent_getX(event, pointerIndex);
         const float y = AMotionEvent_getY(event, pointerIndex);
-        if (inJoystickZone(x, y)){
+        const MobileSceneLayout layout = getMobileSceneLayout();
+        if (inJoystick(layout, x, y)){
             TouchPoint* p = addTouch(id, x, y, TouchPoint::Mode::Joystick);
-            if (p) updateJoystick(*p);
+            if (p) updateJoystick(*p, layout.joyRadius);
             return 1;
         }
-        if (inCameraZone(x, y)){
+        if (inCameraZone(layout, x, y)){
             addTouch(id, x, y, TouchPoint::Mode::Camera);
             return 1;
+        }
+        if (!uiScroll.candidate && !uiScroll.scrolling){
+            uiScroll = TouchScrollState{};
+            uiScroll.candidate = true;
+            uiScroll.pointerId = id;
+            uiScroll.startX = uiScroll.x = x;
+            uiScroll.startY = uiScroll.y = y;
         }
         return ImGui_ImplAndroid_HandleInputEvent(event);
     }
 
     if (action == AMOTION_EVENT_ACTION_MOVE){
         const size_t count = AMotionEvent_getPointerCount(event);
+        const MobileSceneLayout layout = getMobileSceneLayout();
         bool handled = false;
+        bool scrollPointerMoved = false;
         for (size_t i = 0; i < count; i++){
             const int32_t id = AMotionEvent_getPointerId(event, i);
+            const float x = AMotionEvent_getX(event, i);
+            const float y = AMotionEvent_getY(event, i);
+            if (uiScroll.candidate && id == uiScroll.pointerId){
+                uiScroll.x = x;
+                uiScroll.y = y;
+                if (uiScroll.scrolling) scrollPointerMoved = true;
+            }
             TouchPoint* p = findTouch(id);
             if (!p) continue;
             handled = true;
-            p->x = AMotionEvent_getX(event, i);
-            p->y = AMotionEvent_getY(event, i);
+            p->x = x;
+            p->y = y;
             if (p->mode == TouchPoint::Mode::Joystick){
-                updateJoystick(*p);
+                const float radius = layout.active ? layout.joyRadius : std::max(40.0f, 0.10f * std::min(state.width, state.height));
+                updateJoystick(*p, radius);
             }else if (!p->cameraDragging){
                 const float dx = p->x - p->startX;
                 const float dy = p->y - p->startY;
-                if (dx * dx + dy * dy > 144.0f) beginCameraDrag(*p);
+                const float slop = 10.0f * androidControlScale();
+                if (dx * dx + dy * dy > slop * slop) beginCameraDrag(*p);
             }else{
                 ImGuiIO& io = ImGui::GetIO();
                 io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
                 io.AddMousePosEvent(p->x, p->y);
             }
         }
-        if (handled) return 1;
+        if (scrollPointerMoved || handled) return 1;
         return ImGui_ImplAndroid_HandleInputEvent(event);
     }
 
     if (action == AMOTION_EVENT_ACTION_UP || action == AMOTION_EVENT_ACTION_POINTER_UP){
         const int32_t id = AMotionEvent_getPointerId(event, pointerIndex);
+        const float x = AMotionEvent_getX(event, pointerIndex);
+        const float y = AMotionEvent_getY(event, pointerIndex);
+        if (uiScroll.scrolling && id == uiScroll.pointerId){
+            uiScroll.x = x;
+            uiScroll.y = y;
+            resetTouchScroll();
+            return 1;
+        }
+        if (uiScroll.candidate && id == uiScroll.pointerId){
+            resetTouchScroll();
+            return ImGui_ImplAndroid_HandleInputEvent(event);
+        }
         TouchPoint* p = findTouch(id);
         if (p){
-            p->x = AMotionEvent_getX(event, pointerIndex);
-            p->y = AMotionEvent_getY(event, pointerIndex);
+            p->x = x;
+            p->y = y;
             if (p->mode == TouchPoint::Mode::Joystick){
-                setJoystickKeys(false, false);
+                setJoystickKeys(false, false, false, false);
             }else if (p->cameraDragging){
                 endCameraDrag(*p);
             }else{
@@ -845,6 +1071,7 @@ int32_t handleInput(struct android_app* app, AInputEvent* event){
 
     if (action == AMOTION_EVENT_ACTION_CANCEL){
         cancelAllTouches();
+        resetTouchScroll();
         return 1;
     }
     return ImGui_ImplAndroid_HandleInputEvent(event);
@@ -885,6 +1112,27 @@ extern "C" JNIEXPORT void JNICALL Java_com_jaspergameengine_editor_EditorActivit
     if (!utf8) return;
     configureExternalLogDirectory(utf8);
     env->ReleaseStringUTFChars(directory, utf8);
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_jaspergameengine_editor_EditorActivity_nativeSetDisplayDensity(JNIEnv*, jclass, jfloat density){
+    if (!std::isfinite(density) || density <= 0.0f) return;
+    const float clamped = std::clamp(density, 1.0f, 2.0f);
+    {
+        std::lock_guard<std::mutex> lock(state.displayMutex);
+        state.uiDensity = clamped;
+    }
+    logInfo("display density=%.2f (clamped=%.2f)", density, clamped);
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_jaspergameengine_editor_EditorActivity_nativeSetDisplayInsets(JNIEnv*, jclass, jint left, jint top, jint right, jint bottom){
+    {
+        std::lock_guard<std::mutex> lock(state.displayMutex);
+        state.insetLeft = std::max(0, static_cast<int>(left));
+        state.insetTop = std::max(0, static_cast<int>(top));
+        state.insetRight = std::max(0, static_cast<int>(right));
+        state.insetBottom = std::max(0, static_cast<int>(bottom));
+    }
+    logInfo("display insets=%d,%d,%d,%d", static_cast<int>(left), static_cast<int>(top), static_cast<int>(right), static_cast<int>(bottom));
 }
 
 namespace jasperengine::editor{

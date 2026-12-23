@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -22,6 +23,7 @@ import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
@@ -55,6 +57,8 @@ public class EditorActivity extends NativeActivity {
     private static native void nativeDeleteBackward(int count);
     private static native void nativeKeyEvent(int keyCode, boolean down);
     private static native void nativeSetExternalLogDirectory(String directory);
+    private static native void nativeSetDisplayDensity(float density);
+    private static native void nativeSetDisplayInsets(int left, int top, int right, int bottom);
 
     private View inputView;
     private String lastExternalLogDirectory = "";
@@ -163,6 +167,57 @@ public class EditorActivity extends NativeActivity {
         }
     }
 
+    private void updateDisplayDensity() {
+        if (getResources() == null || getResources().getDisplayMetrics() == null) {
+            return;
+        }
+        nativeSetDisplayDensity(getResources().getDisplayMetrics().density);
+    }
+
+    private void updateDisplayInsets(WindowInsets insets) {
+        if (insets == null) {
+            return;
+        }
+        int left = 0, top = 0, right = 0, bottom = 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Insets cutout = insets.getInsets(WindowInsets.Type.displayCutout() | WindowInsets.Type.systemBars());
+            left = cutout.left;
+            top = cutout.top;
+            right = cutout.right;
+            bottom = cutout.bottom;
+        } else {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                android.view.DisplayCutout displayCutout = insets.getDisplayCutout();
+                if (displayCutout != null) {
+                    left = displayCutout.getSafeInsetLeft();
+                    top = displayCutout.getSafeInsetTop();
+                    right = displayCutout.getSafeInsetRight();
+                    bottom = displayCutout.getSafeInsetBottom();
+                }
+            }
+            if (left == 0 && top == 0 && right == 0 && bottom == 0) {
+                left = insets.getSystemWindowInsetLeft();
+                top = insets.getSystemWindowInsetTop();
+                right = insets.getSystemWindowInsetRight();
+                bottom = insets.getSystemWindowInsetBottom();
+            }
+        }
+        nativeSetDisplayInsets(left, top, right, bottom);
+    }
+
+    private void installDisplayInsetsListener() {
+        View decor = getWindow().getDecorView();
+        WindowInsets initial = decor.getRootWindowInsets();
+        if (initial != null) {
+            updateDisplayInsets(initial);
+        }
+        decor.setOnApplyWindowInsetsListener((view, insets) -> {
+            updateDisplayInsets(insets);
+            return insets;
+        });
+        decor.requestApplyInsets();
+    }
+
     private void installUncaughtExceptionHandler() {
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
@@ -188,10 +243,17 @@ public class EditorActivity extends NativeActivity {
             }
         }
         installUncaughtExceptionHandler();
+        updateDisplayDensity();
         logStartup("EditorActivity.onCreate before super");
         super.onCreate(savedInstanceState);
         logStartup("EditorActivity.onCreate after super");
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams attrs = getWindow().getAttributes();
+            attrs.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(attrs);
+        }
+        installDisplayInsetsListener();
 
         inputView = new View(this) {
             @Override

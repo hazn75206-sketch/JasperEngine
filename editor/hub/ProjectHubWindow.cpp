@@ -208,8 +208,13 @@ void ProjectHubWindow::show() {
             !import.running()) {
             close();
         }
-        drawNavigation();
-        ImGui::SameLine();
+        const bool compact = Theme::touchMode() && viewport->WorkSize.x < Theme::dpi(760.0f);
+        if (compact) {
+            drawCompactNavigation();
+        } else {
+            drawNavigation();
+            ImGui::SameLine();
+        }
         ImGui::BeginChild("##hubPage", ImVec2(0, 0), ImGuiChildFlags_Borders);
         switch (page) {
             case Page::Projects: drawProjects(); break;
@@ -239,6 +244,36 @@ void ProjectHubWindow::drawNavigation() {
     if (actions.hasProject && actions.hasProject()) {
         ImGui::Separator();
         if (ImGui::Selectable(ICON_FA_ARROW_LEFT "  Back to Project (Esc)")) close();
+    }
+    ImGui::EndChild();
+}
+
+void ProjectHubWindow::drawCompactNavigation() {
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const bool hasProject = actions.hasProject && actions.hasProject();
+    const float buttonHeight = ImGui::GetFrameHeight();
+    const int rows = 2 + (hasProject ? 1 : 0);
+    const float height = style.WindowPadding.y * 2.0f + ImGui::GetTextLineHeight() + style.ItemSpacing.y +
+                         rows * buttonHeight + (rows - 1) * style.ItemSpacing.y + Theme::dpi(2.0f);
+    ImGui::BeginChild("##hubNavigation", ImVec2(0, height), ImGuiChildFlags_Borders);
+    ImGui::TextUnformatted("JasperEngine Project Hub");
+    struct Item {
+        const char* label;
+        Page page;
+    };
+    const float gap = style.ItemSpacing.x;
+    const float width = std::max(Theme::dpi(72.0f), (ImGui::GetContentRegionAvail().x - gap) * 0.5f);
+    int column = 0;
+    for (const Item& item : {Item{ICON_FA_FOLDER_OPEN "  Projects", Page::Projects}, Item{ICON_FA_PLUS "  New Project", Page::NewProject},
+                             Item{ICON_FA_FOLDER "  Open", Page::Open}, Item{ICON_FA_DOWNLOAD "  Import", Page::Import}}) {
+        if (column == 1) ImGui::SameLine(0.0f, gap);
+        if (ImGui::Selectable(item.label, page == item.page, 0, ImVec2(width, buttonHeight))) page = item.page;
+        UIProbe::item("hub.page." + std::to_string((int)item.page));
+        column = (column + 1) % 2;
+    }
+    if (hasProject) {
+        if (column == 1) ImGui::SameLine(0.0f, gap);
+        if (ImGui::Selectable(ICON_FA_ARROW_LEFT "  Back to Project (Esc)", false, 0, ImVec2(ImGui::GetContentRegionAvail().x, buttonHeight))) close();
     }
     ImGui::EndChild();
 }
@@ -293,12 +328,17 @@ void ProjectHubWindow::drawLeftovers() {
 
 void ProjectHubWindow::drawProjects() {
     ImGui::TextUnformatted("Projects");
-    ImGui::SetNextItemWidth(Theme::dpi(260.0f));
+    const float pageWidth = ImGui::GetContentRegionAvail().x;
+    const float gap = ImGui::GetStyle().ItemSpacing.x;
+    const bool stackSearch = pageWidth < Theme::dpi(460.0f);
+    const float sortWidth = std::min(Theme::dpi(130.0f), stackSearch ? pageWidth : pageWidth * 0.35f);
+    const float searchWidth = stackSearch ? pageWidth : std::min(Theme::dpi(260.0f), std::max(Theme::dpi(120.0f), pageWidth - sortWidth - gap));
+    ImGui::SetNextItemWidth(searchWidth);
     ImGui::InputTextWithHint("##hubSearch", ICON_FA_MAGNIFYING_GLASS " Search", search.data(), search.size());
-    ImGui::SameLine();
+    if (!stackSearch) ImGui::SameLine();
     static const char* const kSorts[] = {"Last Opened", "Name"};
     int sortIndex = (int)sort;
-    ImGui::SetNextItemWidth(Theme::dpi(130.0f));
+    ImGui::SetNextItemWidth(sortWidth);
     if (ImGui::Combo("##hubSort", &sortIndex, kSorts, 2)) sort = (hub::recent::Sort)sortIndex;
     if (!projectsMessage.empty()) textfit::wrappedColored(ImVec4(1.0f, 0.7f, 0.3f, 1.0f), projectsMessage.c_str());
     ImGui::Separator();
@@ -311,7 +351,8 @@ void ProjectHubWindow::drawProjects() {
         return;
     }
     const auto now = std::chrono::system_clock::now();
-    const float thumbWidth = Theme::dpi(160.0f), thumbHeight = Theme::dpi(90.0f);
+    const float thumbWidth = std::min(Theme::dpi(160.0f), ImGui::GetContentRegionAvail().x * 0.34f);
+    const float thumbHeight = thumbWidth * (9.0f / 16.0f);
     const float pinWidth = ImGui::CalcTextSize(ICON_FA_THUMBTACK).x + 2.0f * ImGui::GetStyle().FramePadding.x;
     // the row holds the thumbnail and its three lines of text, whichever is taller
     const float rowHeight = std::max(thumbHeight, 3.0f * ImGui::GetTextLineHeightWithSpacing());
@@ -523,7 +564,9 @@ void ProjectHubWindow::drawNewProject() {
     if (!problem.empty()) textfit::wrappedColored(ImVec4(1.0f, 0.6f, 0.3f, 1.0f), problem.c_str());
     else textfit::wrappedDisabled(FileUtils::pathToUtf8(parent / hub::folderName(projectName.data())).c_str());
     ImGui::BeginDisabled(!problem.empty() || !chosen);
-    if (ImGui::Button("Create", ImVec2(Theme::dpi(120.0f), 0)) && chosen && actions.createProject) {
+    const ImVec2 createSize(Theme::touchMode() ? std::min(Theme::dpi(220.0f), ImGui::GetContentRegionAvail().x) : Theme::dpi(120.0f),
+                            Theme::touchMode() ? Theme::dpi(40.0f) : 0.0f);
+    if (ImGui::Button("Create", createSize) && chosen && actions.createProject) {
         std::error_code ec;
         fs::create_directories(parent, ec);
         AppSettings::setHubLastLocation(parent);

@@ -13,6 +13,7 @@ float g_appliedDpiScale = 0.0f;
 // Editor Settings > UI Scale, on top of the monitor DPI
 float g_uiScale = 1.0f;
 bool g_playModeTint = false;
+bool g_touchMode = false;
 
 // Unity dark skin swatch, 0xRRGGBB.
 ImVec4 hex(unsigned int rgb, float alpha = 1.0f) {
@@ -231,6 +232,16 @@ void jasperengine::editor::Theme::apply() {
     style.ScrollbarSize = 11;
     style.GrabMinSize = 10;
 
+    if (g_touchMode) {
+        style.WindowPadding = ImVec2(8, 7);
+        style.FramePadding = ImVec2(8, 6);
+        style.ItemSpacing = ImVec2(8, 6);
+        style.ItemInnerSpacing = ImVec2(6, 6);
+        style.TouchExtraPadding = ImVec2(6, 5);
+        style.ScrollbarSize = 20;
+        style.GrabMinSize = 18;
+    }
+
     // borders: 1px dark outlines on fields, buttons and floating windows
     style.WindowBorderSize = 1;
     style.ChildBorderSize = 1;
@@ -270,6 +281,11 @@ void jasperengine::editor::Theme::apply() {
 
     // docking: thin dark gaps between panels, as in Unity
     style.DockingSeparatorSize = 2;
+
+    if (g_touchMode) {
+        style.CellPadding = ImVec2(5, 3);
+        style.SeparatorTextPadding = ImVec2(16, 0);
+    }
 
     g_baseStyle = style;
     for (size_t i = 0; i < kTintedCustomCount; i++) {
@@ -312,6 +328,14 @@ void jasperengine::editor::Theme::setUiScale(float uiScale) {
 
 float jasperengine::editor::Theme::uiScale() {
     return g_uiScale;
+}
+
+void jasperengine::editor::Theme::setTouchMode(bool enabled) {
+    g_touchMode = enabled;
+}
+
+bool jasperengine::editor::Theme::touchMode() {
+    return g_touchMode;
 }
 
 void jasperengine::editor::Theme::setPlayModeTint(bool active) {

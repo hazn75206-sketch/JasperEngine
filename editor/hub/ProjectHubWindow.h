@@ -136,6 +136,7 @@ namespace jasperengine::editor {
         Texture* thumbnailFromBytes(const std::string& key, const std::vector<uint8_t>& png);
 
         void drawNavigation();
+        void drawCompactNavigation();
         void drawProjects();
         void drawNewProject();
         void drawOpen();

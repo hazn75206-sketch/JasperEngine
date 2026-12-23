@@ -60,6 +60,9 @@ namespace jasperengine::editor {
         // Editor scale on top of the monitor DPI (Editor Settings > UI Scale)
         static void setUiScale(float uiScale);
         static float uiScale();
+        // Roomier paddings and larger hit targets for touch screens
+        static void setTouchMode(bool enabled);
+        static bool touchMode();
 
         // Unity darkens the editor while in play mode. Call every frame with the
         // play state; it only rewrites the style when the state changes.

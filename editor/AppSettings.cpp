@@ -170,6 +170,7 @@ bool AppSettings::soundBrowserAutoplay = false;
 bool AppSettings::soundBrowserMatchLoudness = true;
 std::filesystem::path AppSettings::hubLastLocation;
 float AppSettings::uiScale = 1.0f;
+bool AppSettings::useNotchArea = false;
 PanelVisibilitySettings AppSettings::panelVisibility;
 GameViewSettings AppSettings::gameViewSettings;
 SceneViewSettings AppSettings::sceneViewSettings;
@@ -493,6 +494,9 @@ bool AppSettings::applySettings(const YAML::Node& node) {
             }
             if (editorNode["ui_scale"]) {
                 setUiScale(editorNode["ui_scale"].as<float>());
+            }
+            if (editorNode["android_use_notch_area"]) {
+                useNotchArea = editorNode["android_use_notch_area"].as<bool>();
             }
             if (editorNode["panels"]) {
                 auto panelsNode = editorNode["panels"];
@@ -843,6 +847,7 @@ bool AppSettings::saveSettings() {
         autosaveNode["interval_seconds"] = autosaveIntervalSeconds;
         editorNode["autosave"] = autosaveNode;
         editorNode["ui_scale"] = uiScale;
+        if (useNotchArea) editorNode["android_use_notch_area"] = true;
         YAML::Node panelsNode;
         panelsNode["hierarchy"] = panelVisibility.hierarchy;
         panelsNode["inspector"] = panelVisibility.inspector;
@@ -1578,6 +1583,14 @@ float AppSettings::getUiScale() {
 void AppSettings::setUiScale(float scale) {
     // clamp lets NaN through
     uiScale = std::isnan(scale) ? 1.0f : std::clamp(scale, 0.5f, 3.0f);
+}
+
+bool AppSettings::getUseNotchArea() {
+    return useNotchArea;
+}
+
+void AppSettings::setUseNotchArea(bool use) {
+    useNotchArea = use;
 }
 
 PanelVisibilitySettings AppSettings::getPanelVisibility() {

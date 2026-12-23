@@ -56,6 +56,7 @@ namespace jasperengine::editor {
         bool m_editorVSyncEnabled = true;
         bool m_projectHubAlways = false;
         int m_uiScalePercent = 100;
+        bool m_useNotchArea = false;
         bool m_autosaveEnabled = true;
         int m_autosaveInterval = 60;
         bool m_networkOffline = false;

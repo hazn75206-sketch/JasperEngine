@@ -3129,6 +3129,10 @@ void editor::App::setup() {
 
     io.FontDefault = font1;
 
+#if defined(__ANDROID__)
+    Theme::setTouchMode(true);
+#endif
+
     io.ConfigDragClickToInputText = true;
 
     Theme::apply();

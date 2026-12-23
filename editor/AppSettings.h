@@ -370,6 +370,7 @@ private:
     static bool soundBrowserMatchLoudness;
     static std::filesystem::path hubLastLocation;
     static float uiScale;
+    static bool useNotchArea;
     static bool poseDockGrown;
     static PanelVisibilitySettings panelVisibility;
     static GameViewSettings gameViewSettings;
@@ -548,6 +549,10 @@ public:
     // Editor UI Scale (Preferences): multiplies the display scale the system reports
     static float getUiScale();
     static void setUiScale(float scale);
+
+    // Android: let the UI draw inside the display cutout; off keeps it clear of notches and edges
+    static bool getUseNotchArea();
+    static void setUseNotchArea(bool use);
 
     // Panels toggled from the View menu
     static PanelVisibilitySettings getPanelVisibility();

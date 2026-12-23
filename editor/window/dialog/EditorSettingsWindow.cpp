@@ -230,6 +230,7 @@ void EditorSettingsWindow::open(Project* project) {
     m_editorVSyncEnabled = AppSettings::getEditorVSyncEnabled();
     m_projectHubAlways = AppSettings::getProjectHubAlways();
     m_uiScalePercent = static_cast<int>(std::lround(AppSettings::getUiScale() * 100.0f));
+    m_useNotchArea = AppSettings::getUseNotchArea();
     m_autosaveEnabled = AppSettings::isAutosaveEnabled();
     m_autosaveInterval = AppSettings::getAutosaveIntervalSeconds();
     m_networkOffline = AppSettings::isNetworkOffline();
@@ -504,6 +505,17 @@ void EditorSettingsWindow::drawGeneralSettings() {
                 ImGui::EndCombo();
             }
         }
+
+#if defined(__ANDROID__)
+        if (settingsui::beginRow("preferences.notch_area")) {
+            if (prefsBeginSettingsRow("Use Notch Area",
+                                 "Let the editor draw inside the display cutout area. Off keeps controls clear of notches and rounded screen edges.",
+                                 m_useNotchArea)) {
+                m_useNotchArea = false;
+            }
+            ImGui::Checkbox("##UseNotchArea", &m_useNotchArea);
+        }
+#endif
 
         sectionRow("Auto Save");
         if (settingsui::beginRow("preferences.auto_save")) {
@@ -1736,6 +1748,7 @@ bool EditorSettingsWindow::applySettings() {
     AppSettings::setCheckForUpdates(m_checkForUpdates);
     AppSettings::setUncompressedTexturePreviews(m_uncompressedTexturePreviews);
     AppSettings::setUiScale(m_uiScalePercent / 100.0f);
+    AppSettings::setUseNotchArea(m_useNotchArea);
     const LatticeViewSettings previousLattice = AppSettings::getLatticeViewSettings();
     AppSettings::setLatticeViewSettings(m_lattice);
     const LatticeViewSettings lattice = AppSettings::getLatticeViewSettings();
