@@ -44,6 +44,10 @@
         #endif
         #include <windows.h>
         #include <GL/gl.h>
+    #elif defined(__ANDROID__)
+        // Android NDK provides OpenGL ES headers, not desktop OpenGL headers.
+        #include <GLES3/gl3.h>
+        #include <GLES3/gl3ext.h>
     #else
         #define GL_GLEXT_PROTOTYPES
         #include <GL/gl.h>
