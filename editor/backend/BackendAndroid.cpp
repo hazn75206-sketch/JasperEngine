@@ -11,7 +11,7 @@
 #include "App.h"
 #include "AppSettings.h"
 #include "Theme.h"
-#include "SceneWindow.h"
+#include "window/SceneWindow.h"
 #include "Out.h"
 #include "renderer/Renderer.h"
 #include "mcp/McpServer.h"
