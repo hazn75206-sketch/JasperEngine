@@ -147,31 +147,82 @@ static bool readRenderPixels(FramebufferRender& render, unsigned int textureWidt
     // (OpenGL and D3D11 read a whole texture another way; Vulkan and Metal copy the rect alike)
     [[maybe_unused]] const bool whole = x == 0 && y == 0 && width == textureWidth && height == textureHeight;
 
-    #if defined(SOKOL_GLCORE) || defined(SOKOL_GLES3)
-        // OpenGL
-        pixels = new uint8_t[width * height * 4];
+    #if defined(SOKOL_GLES3)
+        // OpenGL ES 3.0 has no glGetTexImage(). Attach the color texture to a
+        // temporary read framebuffer and use glReadPixels() for both full and
+        // partial readbacks. This keeps the same bottom-up row order as desktop GL.
+        pixels = new uint8_t[static_cast<size_t>(width) * height * 4];
+        needDelete = true;
+        glFinish();
+
+        const GlFramebufferCalls& fbo = glFramebufferCalls();
+        if (!fbo.available()) {
+            delete[] pixels;
+            pixels = nullptr;
+            needDelete = false;
+            editor::Out::error("Engine failure: OpenGL ES framebuffer readback is unavailable");
+            return false;
+        }
+
+        GLint previousRead = 0;
+        GLint previousPack = 4;
+        glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousRead);
+        glGetIntegerv(GL_PACK_ALIGNMENT, &previousPack);
+
+        GLuint object = 0;
+        fbo.gen(1, &object);
+        if (object == 0) {
+            delete[] pixels;
+            pixels = nullptr;
+            needDelete = false;
+            return false;
+        }
+
+        fbo.bind(GL_READ_FRAMEBUFFER, object);
+        fbo.texture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
+                       render.getColorTexture().getGLHandler(), 0);
+        const bool complete = fbo.status(GL_READ_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+        if (complete) {
+            glPixelStorei(GL_PACK_ALIGNMENT, 1);
+            glReadPixels(static_cast<GLint>(x), static_cast<GLint>(y),
+                         static_cast<GLsizei>(width), static_cast<GLsizei>(height),
+                         GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+            glPixelStorei(GL_PACK_ALIGNMENT, previousPack);
+        }
+
+        fbo.bind(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousRead));
+        fbo.remove(1, &object);
+        if (!complete) {
+            delete[] pixels;
+            pixels = nullptr;
+            needDelete = false;
+            editor::Out::error("Engine failure: OpenGL ES framebuffer is incomplete for readback");
+            return false;
+        }
+    #elif defined(SOKOL_GLCORE)
+        // Desktop OpenGL
+        pixels = new uint8_t[static_cast<size_t>(width) * height * 4];
         needDelete = true;
 
-        // every command that renders into the texture finished first: GL makes glGetTexImage
-        // wait for them, Mesa's llvmpipe (the headless editor's driver) did not always (p4-gaps)
+        // glGetTexImage waits for commands that rendered into the texture.
         glFinish();
         const GlFramebufferCalls& fbo = glFramebufferCalls();
         if (whole || !fbo.available()) {
             std::vector<uint8_t> all;
             uint8_t* target = pixels;
             if (!whole) {
-                all.resize((size_t)textureWidth * textureHeight * 4);
+                all.resize(static_cast<size_t>(textureWidth) * textureHeight * 4);
                 target = all.data();
             }
             glBindTexture(GL_TEXTURE_2D, render.getColorTexture().getGLHandler());
             glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, target);
             glBindTexture(GL_TEXTURE_2D, 0);
             for (unsigned int row = 0; !whole && row < height; row++) {
-                std::memcpy(pixels + (size_t)row * width * 4, all.data() + ((size_t)(y + row) * textureWidth + x) * 4, (size_t)width * 4);
+                std::memcpy(pixels + static_cast<size_t>(row) * width * 4,
+                            all.data() + (static_cast<size_t>(y + row) * textureWidth + x) * 4,
+                            static_cast<size_t>(width) * 4);
             }
         } else {
-            // a part (the eyedropper's texel): the texture on a framebuffer of its own, rows in
-            // the texture's order (row y of the texture is y here as in glGetTexImage)
             GLint previousRead = 0;
             glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousRead);
             GLint previousPack = 4;
@@ -179,21 +230,23 @@ static bool readRenderPixels(FramebufferRender& render, unsigned int textureWidt
             GLuint object = 0;
             fbo.gen(1, &object);
             fbo.bind(GL_READ_FRAMEBUFFER, object);
-            fbo.texture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, render.getColorTexture().getGLHandler(), 0);
+            fbo.texture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
+                           render.getColorTexture().getGLHandler(), 0);
             const bool complete = fbo.status(GL_READ_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
             if (complete) {
                 glPixelStorei(GL_PACK_ALIGNMENT, 1);
-                glReadPixels((GLint)x, (GLint)y, (GLsizei)width, (GLsizei)height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+                glReadPixels(static_cast<GLint>(x), static_cast<GLint>(y),
+                             static_cast<GLsizei>(width), static_cast<GLsizei>(height),
+                             GL_RGBA, GL_UNSIGNED_BYTE, pixels);
                 glPixelStorei(GL_PACK_ALIGNMENT, previousPack);
             }
-            fbo.bind(GL_READ_FRAMEBUFFER, (GLuint)previousRead);
+            fbo.bind(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousRead));
             fbo.remove(1, &object);
             if (!complete) {
                 return false;
             }
         }
     #endif
-
     #if defined(SOKOL_VULKAN)
         sg_environment environment = System::instance().getSokolEnvironment();
         VkPhysicalDevice physicalDevice = reinterpret_cast<VkPhysicalDevice>(
