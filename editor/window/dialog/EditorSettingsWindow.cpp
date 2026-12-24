@@ -509,7 +509,7 @@ void EditorSettingsWindow::drawGeneralSettings() {
 #if defined(__ANDROID__)
         if (settingsui::beginRow("preferences.notch_area")) {
             if (prefsBeginSettingsRow("Use Notch Area",
-                                 "Let the editor draw inside the display cutout area. Off keeps controls clear of notches and rounded screen edges.",
+                                 "Let the editor draw inside the display cutout area. Off keeps controls clear of notches.",
                                  m_useNotchArea)) {
                 m_useNotchArea = false;
             }

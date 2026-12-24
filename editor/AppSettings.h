@@ -550,7 +550,7 @@ public:
     static float getUiScale();
     static void setUiScale(float scale);
 
-    // Android: let the UI draw inside the display cutout; off keeps it clear of notches and edges
+    // Android: let the UI draw inside the display cutout; off keeps it clear of notches
     static bool getUseNotchArea();
     static void setUseNotchArea(bool use);
 

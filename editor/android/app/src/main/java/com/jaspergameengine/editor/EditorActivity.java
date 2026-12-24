@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -23,7 +24,9 @@ import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
@@ -182,29 +185,44 @@ public class EditorActivity extends NativeActivity {
         }
         int left = 0, top = 0, right = 0, bottom = 0;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Insets cutout = insets.getInsets(WindowInsets.Type.displayCutout() | WindowInsets.Type.systemBars());
+            Insets cutout = insets.getInsets(WindowInsets.Type.displayCutout());
             left = cutout.left;
             top = cutout.top;
             right = cutout.right;
             bottom = cutout.bottom;
-        } else {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                android.view.DisplayCutout displayCutout = insets.getDisplayCutout();
-                if (displayCutout != null) {
-                    left = displayCutout.getSafeInsetLeft();
-                    top = displayCutout.getSafeInsetTop();
-                    right = displayCutout.getSafeInsetRight();
-                    bottom = displayCutout.getSafeInsetBottom();
-                }
-            }
-            if (left == 0 && top == 0 && right == 0 && bottom == 0) {
-                left = insets.getSystemWindowInsetLeft();
-                top = insets.getSystemWindowInsetTop();
-                right = insets.getSystemWindowInsetRight();
-                bottom = insets.getSystemWindowInsetBottom();
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            android.view.DisplayCutout displayCutout = insets.getDisplayCutout();
+            if (displayCutout != null) {
+                left = displayCutout.getSafeInsetLeft();
+                top = displayCutout.getSafeInsetTop();
+                right = displayCutout.getSafeInsetRight();
+                bottom = displayCutout.getSafeInsetBottom();
             }
         }
         nativeSetDisplayInsets(left, top, right, bottom);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void applyImmersiveFullscreen() {
+        Window window = getWindow();
+        if (window == null) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController controller = window.getInsetsController();
+            if (controller != null) {
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.systemBars());
+            }
+        } else {
+            window.getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        }
     }
 
     private void installDisplayInsetsListener() {
@@ -255,6 +273,7 @@ public class EditorActivity extends NativeActivity {
             attrs.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(attrs);
         }
+        applyImmersiveFullscreen();
         installDisplayInsetsListener();
 
         inputView = new View(this) {
@@ -275,7 +294,24 @@ public class EditorActivity extends NativeActivity {
     protected void onResume() {
         super.onResume();
         logStartup("EditorActivity.onResume");
+        applyImmersiveFullscreen();
         notifyStorageAccess();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            applyImmersiveFullscreen();
+            getWindow().getDecorView().requestApplyInsets();
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applyImmersiveFullscreen();
+        getWindow().getDecorView().requestApplyInsets();
     }
 
     @Override

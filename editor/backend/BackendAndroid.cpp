@@ -192,8 +192,8 @@ float androidWindowDpiScale(ImGuiViewport*){
 ImVec4 androidWorkAreaInsets(ImGuiViewport*){
     if (AppSettings::getUseNotchArea()) return ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
     const AndroidDisplaySnapshot display = readDisplaySnapshot();
-    const float margin = 8.0f * display.density;
-    return ImVec4(display.left + margin, display.top + margin, display.right + margin, display.bottom + margin);
+    return ImVec4(static_cast<float>(display.left), static_cast<float>(display.top),
+                  static_cast<float>(display.right), static_cast<float>(display.bottom));
 }
 
 struct MobileSceneLayout{
