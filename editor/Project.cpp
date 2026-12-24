@@ -1748,7 +1748,7 @@ int editor::Project::countModelReloadsWaitingForCook() {
     int waiting = 0;
     for (const fs::path& fbxPath : reloads) {
         if (isInsideAssetsPath(fbxPath) &&
-                cooks.isPending(normalizeToAssetsRelative(fbxPath.lexically_normal()).generic_string(), ModelFamily::Desktop)) {
+                cooks.isPending(normalizeToAssetsRelative(fbxPath.lexically_normal()).generic_string(), editorModelFamily())) {
             waiting++;
         }
     }

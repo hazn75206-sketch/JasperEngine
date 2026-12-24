@@ -43,6 +43,7 @@
 #include "resources/icons/audio-source-icon_png.h"
 #include "spline/SplineEditor.h"
 #include "profiler/Profile.h"
+#include "device/Device.h"
 
 #include "Backend.h"
 #include "App.h"
@@ -83,6 +84,15 @@
 using namespace jasperengine;
 
 namespace {
+
+    bool lowTierEditorScene(){
+#if defined(__ANDROID__)
+        const DeviceDetection& detection = Device::getDetection();
+        return detection.detected && detection.tier == DeviceTier::Low;
+#else
+        return false;
+#endif
+    }
 
     // a Text Mesh's box (a Text without a RectTransform drawn by its Text Mesh), null otherwise
     AABB sceneRenderTextMeshBox(Scene* target, Entity entity, Signature signature){
@@ -865,9 +875,11 @@ void editor::SceneRender::drawSceneView(int width, int height, const std::vector
     // camera covers the view as the Engine's native canvas would size it
     // after a game load replaced this scene, the level it runs now, through the editor camera
     const bool replaced = replacingBase && replacingCamera != NULL_ENTITY;
+    const bool lowTierScene = lowTierEditorScene();
     layers.push_back({replaced ? replacingBase : scene, replaced ? replacingCamera : viewCamera, full, !previewing, false,
                       displaySettings.disableFog, (float)width, (float)height,
-                      displaySettings.disableFaceCulling, displaySettings.showPostProcessing || previewing, displaySettings.disableClouds});
+                      displaySettings.disableFaceCulling, (displaySettings.showPostProcessing || previewing) && !lowTierScene, displaySettings.disableClouds});
+    layers.back().shadows = !lowTierScene;
     layers.back().drawMode = previewing ? 0 : (uint8_t)renderedDrawMode(displaySettings.drawMode);
     layers.back().vertexColorChannel = (uint8_t)displaySettings.vertexColorChannel;
     // S41 R21: Snap Preview, the drawables snapped on this view's own grid of art pixels (a scene
@@ -949,10 +961,11 @@ void editor::SceneRender::drawPaneView(uint32_t viewId, Entity paneCamera, Frame
     base.disableFog = displaySettings.disableFog;
     base.canvasWidth = (float)width;
     base.canvasHeight = (float)height;
+    const bool lowTierScene = lowTierEditorScene();
     base.disableFaceCulling = displaySettings.disableFaceCulling;
-    base.postProcessing = flags.postProcessing;
+    base.postProcessing = flags.postProcessing && !lowTierScene;
     base.disableClouds = displaySettings.disableClouds;
-    base.shadows = flags.shadows;
+    base.shadows = flags.shadows && !lowTierScene;
     base.drawMode = (uint8_t)renderedDrawMode(displaySettings.drawMode);
     base.vertexColorChannel = (uint8_t)displaySettings.vertexColorChannel;
     layers.push_back(base);

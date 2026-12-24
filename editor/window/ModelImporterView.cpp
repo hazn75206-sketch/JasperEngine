@@ -37,6 +37,7 @@ namespace fs = std::filesystem;
 namespace {
 
     constexpr int kPreviewSize = 320;
+    constexpr uint64_t kLargeModelBytes = 64ull << 20;
     // the reference view the "about" screen heights assume (Unity's percentages have none)
     constexpr float kReferenceViewHeight = 1080.0f;
 
@@ -74,12 +75,17 @@ ModelImporterView::ModelImporterView(Project* project): project(project){
 }
 
 ModelImporterView::~ModelImporterView(){
+    if (geometryJob && geometryJob->geometry.isValid()) geometryJob->geometry.cancel();
+    if (imageJob && imageJob->image.isValid()) imageJob->image.cancel();
+    geometryJob.reset();
+    imageJob.reset();
+    geometry.reset();
     ImporterPrompt::remove(this);
     previewTexture.destroy();
 }
 
 ModelFamily ModelImporterView::shownFamily() const{
-    return tab > 0 && tab <= (int)kModelFamilyCount ? (ModelFamily)(tab - 1) : ModelFamily::Desktop;
+    return tab > 0 && tab <= (int)kModelFamilyCount ? (ModelFamily)(tab - 1) : editorModelFamily();
 }
 
 ModelImportSettings ModelImporterView::workingSettings() const{
@@ -124,7 +130,14 @@ void ModelImporterView::select(const std::vector<fs::path>& selection){
         tab = 0;
         pageTab = 0;
         geometryKey.clear();
+        imageKey.clear();
         geometry.reset();
+        if (geometryJob && geometryJob->geometry.isValid()) geometryJob->geometry.cancel();
+        if (imageJob && imageJob->image.isValid()) imageJob->image.cancel();
+        geometryJob.reset();
+        imageJob.reset();
+        previewRequested = false;
+        previewError.clear();
     }
     selectionKey = key;
     assetPaths = assets;
@@ -140,9 +153,9 @@ void ModelImporterView::select(const std::vector<fs::path>& selection){
     // the numbers of every platform of the first one, the shown platform's of the others
     ModelCookQueue& queue = ModelCookQueue::get();
     if (queue.getProject() == project){
-        for (size_t i = 0; i < assetPaths.size(); i++)
-            for (size_t f = 0; f < (i == 0 ? kModelFamilyCount : 1); f++)
-                queue.request(assetPaths[i], (ModelFamily)f, ModelCookQueue::Selected);
+        const ModelFamily family = shownFamily();
+        for (const std::string& path : assetPaths)
+            queue.request(path, family, ModelCookQueue::Selected);
     }
     refreshRows(true);
 }
@@ -198,26 +211,39 @@ void ModelImporterView::drawPreview(){
     const auto written = fs::last_write_time(source, ec);
     const std::string gKey = cooked ? "cooked|" + row->state.record.key
                                     : "source|" + source.generic_string() + "|" + std::to_string(ec ? 0 : (long long)written.time_since_epoch().count());
+    const fs::path previewFile = cooked ? ModelCookQueue::get().getCache().artifactPath(row->state.record.key) : source;
+    std::error_code sizeEc;
+    const uint64_t previewBytes = fs::is_regular_file(previewFile, sizeEc) ? (uint64_t)fs::file_size(previewFile, sizeEc) : 0;
+    const bool previewTooLarge = !sizeEc && previewBytes >= kLargeModelBytes;
     if (gKey != geometryKey){
         geometryKey = gKey;
         imageKey.clear();
-        auto job = std::make_shared<PreviewJob>();
-        const fs::path file = cooked ? ModelCookQueue::get().getCache().artifactPath(row->state.record.key) : source;
-        const fs::path baseDir = absolute.parent_path();
-        jobs::SubmitOptions options;
-        options.lane = jobs::Lane::Background;
-        options.name = "model-preview";
-        job->geometry = jobs::submit([job, file, baseDir](){
-            auto out = std::make_shared<ModelPreviewGeometry>();
-            GltfDocument doc;
-            std::vector<uint8_t> bytes;
-            std::ifstream in(file, std::ios::binary);
-            bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-            if (!doc.loadMemory(bytes, baseDir, file.filename().string(), job->error) || !loadPreviewGeometry(doc, *out, job->error))
-                return std::shared_ptr<ModelPreviewGeometry>();
-            return out;
-        }, options);
-        geometryJob = job;
+        previewError.clear();
+        previewTexture.destroy();
+        geometry.reset();
+        if (geometryJob && geometryJob->geometry.isValid()) geometryJob->geometry.cancel();
+        geometryJob.reset();
+        if (imageJob && imageJob->image.isValid()) imageJob->image.cancel();
+        imageJob.reset();
+        if (!previewTooLarge || previewRequested){
+            auto job = std::make_shared<PreviewJob>();
+            const fs::path file = previewFile;
+            const fs::path baseDir = absolute.parent_path();
+            jobs::SubmitOptions options;
+            options.lane = jobs::Lane::Background;
+            options.name = "model-preview";
+            job->geometry = jobs::submit([job, file, baseDir](){
+                auto out = std::make_shared<ModelPreviewGeometry>();
+                GltfDocument doc;
+                std::vector<uint8_t> bytes;
+                std::ifstream in(file, std::ios::binary);
+                bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+                if (!doc.loadMemory(bytes, baseDir, file.filename().string(), job->error) || !loadPreviewGeometry(doc, *out, job->error))
+                    return std::shared_ptr<ModelPreviewGeometry>();
+                return out;
+            }, options);
+            geometryJob = job;
+        }
     }
     if (geometryJob && geometryJob->geometry.isReady()){
         try { geometry = geometryJob->geometry.get(); } catch (const std::exception& e) { geometry.reset(); geometryJob->error = e.what(); }
@@ -279,6 +305,12 @@ void ModelImporterView::drawPreview(){
             ImGui::SetTooltip("Drag to orbit. Drawn on the CPU from the %s file.", cooked ? "cooked" : "source");
     }else if (!previewError.empty()){
         ImGui::TextDisabled("%s", previewError.c_str());
+    }else if (previewTooLarge && !geometryJob){
+        ImGui::TextDisabled("Preview not loaded automatically for this large model.");
+        if (ImGui::Button("Load Preview")){
+            previewRequested = true;
+            geometryKey.clear();
+        }
     }else{
         ImGui::TextDisabled("Loading preview...");
     }
@@ -703,6 +735,18 @@ bool ModelImporterView::draw(const std::vector<fs::path>& selection, const std::
             }else{
                 ImGui::TextDisabled("%s", row.hasState && row.state.status == ModelCookStatus::Failed ? "The cook failed" : "Cooking...");
             }
+            std::error_code warningEc;
+            const fs::path modelFile = project->getAssetsPath() / FileUtils::pathFromUtf8(assetPaths[0]);
+            const uint64_t sourceBytes = fs::is_regular_file(modelFile, warningEc) ? (uint64_t)fs::file_size(modelFile, warningEc) : 0;
+            if (!warningEc && sourceBytes >= kLargeModelBytes){
+                std::string warning = "Large model: " + bytesText(sourceBytes) + " source";
+                if (row.hasState && row.state.status == ModelCookStatus::Cooked)
+                    warning += ", " + bytesText(row.state.record.after.memoryBytes()) + " cooked mesh memory";
+                warning += ". Loading it on a low-memory device can stall or close the editor.";
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s %s", ICON_FA_TRIANGLE_EXCLAMATION, warning.c_str());
+                ImGui::PopTextWrapPos();
+            }
         }
         if (ImGui::BeginTabBar("model_importer_pages")){
             if (ImGui::BeginTabItem("Model")){ pageTab = 0; ImGui::EndTabItem(); }
@@ -715,12 +759,22 @@ bool ModelImporterView::draw(const std::vector<fs::path>& selection, const std::
         }
     }
 
+    const int previousTab = tab;
     if (ImGui::BeginTabBar("model_importer_tabs")){
         if (ImGui::BeginTabItem("Default")){ tab = 0; ImGui::EndTabItem(); }
         for (size_t f = 0; f < kModelFamilyCount; f++){
             if (ImGui::BeginTabItem(modelFamilyLabel((ModelFamily)f))){ tab = (int)f + 1; ImGui::EndTabItem(); }
         }
         ImGui::EndTabBar();
+    }
+    if (tab != previousTab){
+        ModelCookQueue& queue = ModelCookQueue::get();
+        if (queue.getProject() == project){
+            const ModelFamily family = shownFamily();
+            for (const std::string& path : assetPaths)
+                queue.request(path, family, ModelCookQueue::Selected);
+        }
+        refreshRows(true);
     }
     const ModelImportSettings settings = workingSettings();
     const ResolvedModelSettings resolved = settings.resolve(shownFamily(), project->getModelSettings());

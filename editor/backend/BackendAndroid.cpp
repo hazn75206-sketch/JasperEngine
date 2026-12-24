@@ -1519,14 +1519,13 @@ void runAndroidEditor(struct android_app* app){
 // their own in BackendLinux.cpp / BackendWin.cpp / BackendMac.mm.
 namespace jasperengine::editor{
 
-App Backend::app;
-
 int Backend::init(int, char**){
     return -1;
 }
 
 App& Backend::getApp(){
-    return app;
+    static App* app = new App();
+    return *app;
 }
 
 void Backend::disableMouseCursor(){

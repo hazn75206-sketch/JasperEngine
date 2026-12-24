@@ -34,7 +34,11 @@ namespace {
     }
 
     // at most this many cooks at once: a model's working set is several times its geometry
+#if defined(__ANDROID__)
+    constexpr size_t kConcurrentCooks = 1;
+#else
     constexpr size_t kConcurrentCooks = 2;
+#endif
 
 }
 
@@ -207,8 +211,9 @@ std::string ModelCookQueue::assetPathOf(const fs::path& absolute) const{
 bool ModelCookQueue::cookedEntry(const std::string& assetPath, CookedModelEntry& out){
     if (!isModelSource(assetPath))
         return false;
+    const ModelFamily family = editorModelFamily();
     std::lock_guard<std::mutex> lock(mutex);
-    auto it = entries.find({assetPath, (int)ModelFamily::Desktop});
+    auto it = entries.find({assetPath, (int)family});
     if (it == entries.end() || it->second.state.status != ModelCookStatus::Cooked || it->second.state.stale)
         return false;
     const ModelCookState& state = it->second.state;
@@ -227,10 +232,11 @@ bool ModelCookQueue::cookedEntry(const std::string& assetPath, CookedModelEntry&
 bool ModelCookQueue::waitsForCook(const std::string& assetPath){
     if (!project || !isModelSource(assetPath))
         return false;
+    const ModelFamily family = editorModelFamily();
     bool recook = false;
     {
         std::lock_guard<std::mutex> lock(mutex);
-        auto it = entries.find({assetPath, (int)ModelFamily::Desktop});
+        auto it = entries.find({assetPath, (int)family});
         if (it != entries.end() && !it->second.queued && !it->second.job){
             const ModelCookState& state = it->second.state;
             // landed and current (its cooked file loads), failed or not cookable (the source loads, as
@@ -250,7 +256,7 @@ bool ModelCookQueue::waitsForCook(const std::string& assetPath){
         ModelImportSettings settings;
         bool changes = false;
         if (modelSettingsOf(*project, assetPath, settings, nullptr)){
-            const ResolvedModelSettings resolved = settings.resolve(ModelFamily::Desktop, project->getModelSettings());
+            const ResolvedModelSettings resolved = settings.resolve(family, project->getModelSettings());
             changes = resolved.scaleFactor != 1.0f || resolved.meshCompression == MeshCompression::Low ||
                       resolved.meshCompression == MeshCompression::Medium || resolved.meshCompression == MeshCompression::High;
         }
@@ -261,10 +267,10 @@ bool ModelCookQueue::waitsForCook(const std::string& assetPath){
     if (recook)
         invalidate(assetPath);
     // first in the queue: a cached cook comes back within its frame or two
-    request(assetPath, ModelFamily::Desktop, Selected);
+    request(assetPath, family, Selected);
     {
         std::lock_guard<std::mutex> lock(mutex);
-        auto it = entries.find({assetPath, (int)ModelFamily::Desktop});
+        auto it = entries.find({assetPath, (int)family});
         if (it == entries.end() || (!it->second.queued && !it->second.job))
             return false;
     }
@@ -359,8 +365,9 @@ void ModelCookQueue::sourceChanged(const std::string& assetPath){
         return;
     {
         // a reload of what was cooked (the queue's own reload of a landed cook): nothing changed
+        const ModelFamily family = editorModelFamily();
         std::lock_guard<std::mutex> lock(mutex);
-        auto it = entries.find({assetPath, (int)ModelFamily::Desktop});
+        auto it = entries.find({assetPath, (int)family});
         if (it != entries.end() && it->second.state.status == ModelCookStatus::Cooked && !it->second.state.stale){
             const ModelCookState& state = it->second.state;
             std::error_code ec;
@@ -427,7 +434,7 @@ bool ModelCookQueue::update(){
         return false;
     if (!scanned && project->getAssetIndex().isOpen() && project->getAssetIndex().isReady()){
         scanned = true;
-        requestAll({ModelFamily::Desktop}, Background);
+        requestAll({editorModelFamily()}, Background);
     }
     collectJobs();
     startJobs();
@@ -619,7 +626,7 @@ void ModelCookQueue::collectJobs(){
                 state.sourceFile = job->request.source;
                 state.sourceSize = job->sourceSize;
                 state.sourceTime = job->sourceTime;
-                landed = job->family == ModelFamily::Desktop;
+                landed = job->family == editorModelFamily();
             }else if (job->result.cancelled || gone){
                 state.status = ModelCookStatus::None;
             }else{

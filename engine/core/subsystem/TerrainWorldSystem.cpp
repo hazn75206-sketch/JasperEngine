@@ -37,13 +37,13 @@ namespace {
     // hold throughout: a system goes (its destructor) between walks, never under one. Recursive, and
     // walked by index, for a walk's own thread making a scene (a log listener's script)
     std::recursive_mutex& liveSystemsMutex() {
-        static std::recursive_mutex mutex;
-        return mutex;
+        static auto* mutex = new std::recursive_mutex();
+        return *mutex;
     }
 
     std::vector<TerrainWorldSystem*>& liveSystems() {
-        static std::vector<TerrainWorldSystem*> systems;
-        return systems;
+        static auto* systems = new std::vector<TerrainWorldSystem*>();
+        return *systems;
     }
 
     double& lastPumpAll() {

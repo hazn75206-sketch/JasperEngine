@@ -412,7 +412,7 @@ namespace jasperengine::editor {
             // the editor draws a model's Desktop cook once it is done (Generate Lightmap UVs lives there)
             if (project && ModelCookQueue::get().getProject() == project){
                 const std::string path = modelOf(scene, entity, *project);
-                if (!path.empty() && ModelCookQueue::get().isPending(path, ModelFamily::Desktop)) return "its model is cooking";
+                if (!path.empty() && ModelCookQueue::get().isPending(path, editorModelFamily())) return "its model is cooking";
             }
             break;
         }

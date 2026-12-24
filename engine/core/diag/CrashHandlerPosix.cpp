@@ -492,6 +492,7 @@ __attribute__((noinline)) void fatal(int sig, siginfo_t* info, void* context) {
         }
         // Do not add diagnostic I/O here: a full stderr pipe must not extend the wait.
         chain(sig, info, context);
+        if (sig == SIGABRT) defaultAction(sig);
         return;
     }
     s.reportingThread.store(threadId(), std::memory_order_relaxed);
@@ -628,6 +629,7 @@ __attribute__((noinline)) void fatal(int sig, siginfo_t* info, void* context) {
 #endif
     s.reportDone.store(true, std::memory_order_release);
     chain(sig, info, context);
+    if (sig == SIGABRT) defaultAction(sig);
 }
 void addModule(uintptr_t begin, uintptr_t end, uintptr_t base, const char* name) {
     // One entry per image, rather than copying its path for every load segment. Keep

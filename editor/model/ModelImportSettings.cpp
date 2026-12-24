@@ -237,6 +237,13 @@ bool ModelSettingValues::empty() const{
 
 const char* editor::modelFamilyName(ModelFamily family){ return entryOf(familyNames, family).name; }
 bool editor::modelFamilyFromName(const std::string& name, ModelFamily& family){ return valueOf(familyNames, name, family); }
+ModelFamily editor::editorModelFamily(){
+#if defined(__ANDROID__)
+    return ModelFamily::Mobile;
+#else
+    return ModelFamily::Desktop;
+#endif
+}
 const char* editor::modelFamilyLabel(ModelFamily family){ return entryOf(familyNames, family).label; }
 const char* editor::optimizeMeshName(OptimizeMesh value){ return entryOf(optimizeNames, value).name; }
 const char* editor::meshCompressionName(MeshCompression value){ return entryOf(compressionNames, value).name; }

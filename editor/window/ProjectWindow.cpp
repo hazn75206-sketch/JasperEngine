@@ -2866,7 +2866,7 @@ void editor::ProjectWindow::renderFileListing(bool showDirectories){
                         if (ModelCookQueue::get().getProject() == project && project->isInsideAssetsPath(currentPath / file.name)) {
                             const std::string assetPath = project->normalizeToAssetsRelative(currentPath / file.name).generic_string();
                             ModelCookQueue::get().invalidate(assetPath);
-                            ModelCookQueue::get().request(assetPath, ModelFamily::Desktop, ModelCookQueue::Selected);
+                            ModelCookQueue::get().request(assetPath, editorModelFamily(), ModelCookQueue::Selected);
                         }
                     }
                     ImGui::SetItemTooltip("Convert the FBX into its .glb again and cook it (it is reimported by itself when it or its textures change)");
@@ -2875,7 +2875,7 @@ void editor::ProjectWindow::renderFileListing(bool showDirectories){
                     // models: cook again (S53 R13); the selected ones, or every model
                     const bool reimport = ImGui::MenuItem(ICON_FA_ARROWS_ROTATE " Reimport");
                     uiBuilding.contextMenu.push_back({"Reimport", lastItemRect()});
-                    ImGui::SetItemTooltip("Cooks the selected models again for the desktop (the cache answers when nothing changed)");
+                    ImGui::SetItemTooltip("Cooks the selected models again for this device (the cache answers when nothing changed)");
                     const bool reimportAll = ImGui::MenuItem(ICON_FA_ARROWS_ROTATE " Reimport All Models");
                     uiBuilding.contextMenu.push_back({"Reimport All Models", lastItemRect()});
                     if (reimport) {
@@ -2886,14 +2886,14 @@ void editor::ProjectWindow::renderFileListing(bool showDirectories){
                             const std::string assetPath = project->normalizeToAssetsRelative(path).generic_string();
                             PoseRigProvider::adoptNameRules(project, path);
                             ModelCookQueue::get().invalidate(assetPath);
-                            ModelCookQueue::get().request(assetPath, ModelFamily::Desktop, ModelCookQueue::Selected);
+                            ModelCookQueue::get().request(assetPath, editorModelFamily(), ModelCookQueue::Selected);
                         }
                     }
                     if (reimportAll) {
                         for (const std::string& assetPath : projectModelSources(*project))
                             PoseRigProvider::adoptNameRules(project, project->getAssetsPath() / FileUtils::pathFromUtf8(assetPath));
                         ModelCookQueue::get().invalidateAll();
-                        ModelCookQueue::get().requestAll({ModelFamily::Desktop});
+                        ModelCookQueue::get().requestAll({editorModelFamily()});
                     }
                     ImGui::Separator();
                 }
@@ -6114,13 +6114,13 @@ void editor::ProjectWindow::drawTextureCookBadge(ImDrawList* drawList, const Fil
             case ModelCookStatus::Failed: icon = ICON_FA_TRIANGLE_EXCLAMATION; color = IM_COL32(255, 110, 90, 255); tooltip = "The model cook failed: the Inspector shows why"; break;
             case ModelCookStatus::Cooked: {
                 ModelCookState state;
-                if (!cooks.getState(assetPath, ModelFamily::Desktop, state) || state.stale) return;
+                if (!cooks.getState(assetPath, editorModelFamily(), state) || state.stale) return;
                 icon = ICON_FA_CHECK;
                 color = IM_COL32(130, 210, 140, 220);
                 const ModelCookRecord& record = state.record;
                 const double saved = record.sourceBytes > 0 ? 100.0 * (1.0 - (double)record.diskBytes / (double)record.sourceBytes) : 0.0;
                 char text[160];
-                std::snprintf(text, sizeof(text), "Cooked for desktop (%s): %.0f%% smaller download", meshCompressionLabel(state.resolved.meshCompression), saved);
+                std::snprintf(text, sizeof(text), "Cooked for %s (%s): %.0f%% smaller download", modelFamilyName(editorModelFamily()), meshCompressionLabel(state.resolved.meshCompression), saved);
                 tooltip = text;
                 // what the loader finds in the source (S53 R5): an error fails export
                 const GltfDiagnostic* worst = nullptr;

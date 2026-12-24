@@ -59,6 +59,7 @@ namespace jasperengine::editor {
 
     const char* modelFamilyName(ModelFamily family);              // "desktop"
     bool modelFamilyFromName(const std::string& name, ModelFamily& family);
+    ModelFamily editorModelFamily();
     const char* modelFamilyLabel(ModelFamily family);             // "Desktop"
     const char* optimizeMeshName(OptimizeMesh value);             // "polygon_order"
     const char* meshCompressionName(MeshCompression value);       // "lossless"

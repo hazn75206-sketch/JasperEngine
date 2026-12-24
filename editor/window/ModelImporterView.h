@@ -62,6 +62,7 @@ namespace jasperengine::editor {
         float yaw = 0.6f, pitch = 0.35f;
         bool wireframe = false;
         bool showCooked = true;
+        bool previewRequested = false;
         int forceLod = 0;
         std::string geometryKey, imageKey;
         std::shared_ptr<PreviewJob> geometryJob, imageJob;
