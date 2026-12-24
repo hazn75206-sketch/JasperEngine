@@ -18,6 +18,7 @@
 #include "hub/TemplateCatalog.h"
 
 #include "texture/Texture.h"
+#include "window/dialog/FileBrowserDialog.h"
 
 #include <array>
 #include <filesystem>
@@ -67,7 +68,7 @@ namespace jasperengine::editor {
 
         // ---- the parts the tests and MCP reach
         // the folder a new project goes to by default: the last parent used, else
-        // ~/JasperEngine Projects
+        // ~/JasperEngine Projects (Documents/JasperEngine Projects on Android)
         static std::filesystem::path defaultLocation();
         // why Create is disabled for <location>/<name> ("" when it is not)
         static std::string createProblem(const std::string& name, const std::filesystem::path& location);
@@ -111,6 +112,8 @@ namespace jasperengine::editor {
         // Open
         std::string openMessage;
 
+        FileBrowserDialog fileBrowser;
+
         // Import
         hub::ProjectImporter import;
         std::array<char, 1024> importSource{};
@@ -136,7 +139,6 @@ namespace jasperengine::editor {
         Texture* thumbnailFromBytes(const std::string& key, const std::vector<uint8_t>& png);
 
         void drawNavigation();
-        void drawCompactNavigation();
         void drawProjects();
         void drawNewProject();
         void drawOpen();

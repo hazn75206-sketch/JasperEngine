@@ -484,6 +484,30 @@ std::string queryExternalLogDirectoryFromJava(){
     return result;
 }
 
+std::string queryDocumentsDirectoryFromJava(){
+    if (!state.jniEnv || !state.app || !state.app->activity || !state.app->activity->clazz) return {};
+    JNIEnv* env = state.jniEnv;
+    jobject activity = state.app->activity->clazz;
+    jclass cls = env->GetObjectClass(activity);
+    if (!cls) return {};
+    std::string result;
+    jmethodID getDirectory = env->GetMethodID(cls, "getDocumentsDirectory", "()Ljava/lang/String;");
+    if (getDirectory){
+        auto value = static_cast<jstring>(env->CallObjectMethod(activity, getDirectory));
+        if (value){
+            const char* utf8 = env->GetStringUTFChars(value, nullptr);
+            if (utf8){
+                result = utf8;
+                env->ReleaseStringUTFChars(value, utf8);
+            }
+            env->DeleteLocalRef(value);
+        }
+    }
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(cls);
+    return result;
+}
+
 void appendJavaStartupLog(const char* message){
     if (!message || !state.jniEnv || !state.app || !state.app->activity || !state.app->activity->clazz) return;
     JNIEnv* env = state.jniEnv;
@@ -718,17 +742,18 @@ void androidOverlay(){
     if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f) return;
     ImDrawList* drawList = ImGui::GetForegroundDrawList();
     const MobileSceneLayout layout = getMobileSceneLayout();
+    if (!layout.active && (touch.joyForward || touch.joyBack || touch.joyLeft || touch.joyRight)){
+        setJoystickKeys(false, false, false, false);
+    }
     if (layout.active){
         const float radius = layout.joyRadius;
         float baseX = layout.joyX;
         float baseY = layout.joyY;
         float knobX = baseX;
         float knobY = baseY;
-        bool active = false;
         for (int i = 0; i < touch.pointCount; i++){
             const TouchPoint& p = touch.points[i];
             if (p.mode != TouchPoint::Mode::Joystick) continue;
-            active = true;
             baseX = p.startX;
             baseY = p.startY;
             const float dx = p.x - p.startX;
@@ -741,14 +766,11 @@ void androidOverlay(){
         }
         drawList->PushClipRect(ImVec2(layout.viewX, layout.viewY),
                                ImVec2(layout.viewX + layout.viewWidth, layout.viewY + layout.viewHeight), true);
-        const ImU32 baseColor = active ? IM_COL32(255, 255, 255, 90) : IM_COL32(255, 255, 255, 38);
-        const ImU32 ringColor = active ? IM_COL32(255, 255, 255, 150) : IM_COL32(255, 255, 255, 70);
-        const ImU32 knobColor = active ? IM_COL32(255, 255, 255, 210) : IM_COL32(255, 255, 255, 100);
-        drawList->AddCircleFilled(ImVec2(baseX, baseY), radius, baseColor, 48);
-        drawList->AddCircle(ImVec2(baseX, baseY), radius, ringColor, 48, 3.0f);
-        drawList->AddCircleFilled(ImVec2(knobX, knobY), radius * 0.36f, knobColor, 32);
-        drawList->AddText(ImVec2(baseX - Theme::dpi(16.0f), baseY - radius - Theme::dpi(24.0f)),
-                          IM_COL32(255, 255, 255, 180), "MOVE");
+        // Godot's default VirtualJoystick theme: a hollow light-grey ring and a dark translucent tip.
+        const ImU32 ringColor = IM_COL32(204, 204, 204, 255);
+        const ImU32 tipColor = IM_COL32(26, 26, 26, 153);
+        drawList->AddCircle(ImVec2(baseX, baseY), radius, ringColor, 48, std::max(2.0f, 4.0f * androidControlScale()));
+        drawList->AddCircleFilled(ImVec2(knobX, knobY), radius * 0.5f, tipColor, 32);
         const char* hint = "Joystick move  ·  Drag to look";
         const ImVec2 hintSize = ImGui::CalcTextSize(hint);
         drawList->AddText(ImVec2(layout.viewX + (layout.viewWidth - hintSize.x) * 0.5f,
@@ -1114,6 +1136,17 @@ extern "C" JNIEXPORT void JNICALL Java_com_jaspergameengine_editor_EditorActivit
     env->ReleaseStringUTFChars(directory, utf8);
 }
 
+extern "C" JNIEXPORT void JNICALL Java_com_jaspergameengine_editor_EditorActivity_nativeSetDocumentsDirectory(JNIEnv* env, jclass, jstring directory){
+    if (!env || !directory) return;
+    const char* utf8 = env->GetStringUTFChars(directory, nullptr);
+    if (!utf8) return;
+    if (*utf8){
+        setenv("JASPERENGINE_DOCUMENTS_DIR", utf8, 1);
+        logInfo("Documents directory: %s", utf8);
+    }
+    env->ReleaseStringUTFChars(directory, utf8);
+}
+
 extern "C" JNIEXPORT void JNICALL Java_com_jaspergameengine_editor_EditorActivity_nativeSetDisplayDensity(JNIEnv*, jclass, jfloat density){
     if (!std::isfinite(density) || density <= 0.0f) return;
     const float clamped = std::clamp(density, 1.0f, 2.0f);
@@ -1180,6 +1213,12 @@ void runAndroidEditor(struct android_app* app){
     } else {
         logInfo("All-files storage access not granted yet; logging internally and waiting for permission");
         appendJavaStartupLog("native: waiting for storage permission");
+    }
+
+    const std::string documentsDirectory = queryDocumentsDirectoryFromJava();
+    if (!documentsDirectory.empty()){
+        setenv("JASPERENGINE_DOCUMENTS_DIR", documentsDirectory.c_str(), 1);
+        appendJavaStartupLog("native: documents directory ready");
     }
 
     while (!state.shouldClose && app->destroyRequested == 0){

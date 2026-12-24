@@ -57,11 +57,13 @@ public class EditorActivity extends NativeActivity {
     private static native void nativeDeleteBackward(int count);
     private static native void nativeKeyEvent(int keyCode, boolean down);
     private static native void nativeSetExternalLogDirectory(String directory);
+    private static native void nativeSetDocumentsDirectory(String directory);
     private static native void nativeSetDisplayDensity(float density);
     private static native void nativeSetDisplayInsets(int left, int top, int right, int bottom);
 
     private View inputView;
     private String lastExternalLogDirectory = "";
+    private String lastDocumentsDirectory = "";
 
     public static void logStartup(String message) {
         if (message == null) {
@@ -315,6 +317,22 @@ public class EditorActivity extends NativeActivity {
         return directory.getAbsolutePath();
     }
 
+    @SuppressWarnings("deprecation")
+    public String getDocumentsDirectory() {
+        if (!hasAllFilesAccess()) {
+            return "";
+        }
+        File documents = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS);
+        if (documents == null) {
+            return "";
+        }
+        if (!documents.exists() && !documents.mkdirs()) {
+            Log.w(TAG, "Could not create Documents directory: " + documents);
+            return "";
+        }
+        return documents.getAbsolutePath();
+    }
+
     private void ensureStorageAccess() {
         if (hasAllFilesAccess()) {
             return;
@@ -349,15 +367,24 @@ public class EditorActivity extends NativeActivity {
             return;
         }
         String directory = getExternalLogDirectory();
-        if (directory.isEmpty() || directory.equals(lastExternalLogDirectory)) {
-            return;
+        if (!directory.isEmpty() && !directory.equals(lastExternalLogDirectory)) {
+            try {
+                nativeSetExternalLogDirectory(directory);
+                lastExternalLogDirectory = directory;
+                logStartup("External log directory: " + directory);
+            } catch (Throwable t) {
+                logStartup("Native external log directory bridge unavailable: " + t);
+            }
         }
-        try {
-            nativeSetExternalLogDirectory(directory);
-            lastExternalLogDirectory = directory;
-            logStartup("External log directory: " + directory);
-        } catch (Throwable t) {
-            logStartup("Native external log directory bridge unavailable: " + t);
+        String documentsDirectory = getDocumentsDirectory();
+        if (!documentsDirectory.isEmpty() && !documentsDirectory.equals(lastDocumentsDirectory)) {
+            try {
+                nativeSetDocumentsDirectory(documentsDirectory);
+                lastDocumentsDirectory = documentsDirectory;
+                logStartup("Documents directory: " + documentsDirectory);
+            } catch (Throwable t) {
+                logStartup("Native documents directory bridge unavailable: " + t);
+            }
         }
     }
 

@@ -2510,6 +2510,16 @@ void editor::SceneWindow::sceneEventHandler(SceneProject* sceneProject) {
         // Base movement rate is maintained at around distanceFromTarget = 10
         float distanceScaleFactor = std::max(0.1f, distanceFromTarget / 10.0f);
 
+        // On touch devices the joystick drives W/S/A/D without an RMB look drag.
+        // walkingMode stays tied to RMB so click handling, cursors and gizmos keep their behavior.
+        const bool touchFlightAllowed = Theme::touchMode() && sceneProject->playState == ScenePlayState::STOPPED &&
+                                        project->getSelectedSceneId() == sceneId && !project->isAnyScenePlaying() &&
+                                        !axisLocked && !io.WantTextInput && ImGui::GetTopMostPopupModal() == nullptr &&
+                                        !ImGui::IsAnyItemActive() && !ImGui::IsAnyItemFocused();
+        const bool touchFlying = touchFlightAllowed &&
+                                 (ImGui::IsKeyDown(ImGuiKey_W) || ImGui::IsKeyDown(ImGuiKey_S) || ImGui::IsKeyDown(ImGuiKey_A) ||
+                                  ImGui::IsKeyDown(ImGuiKey_D) || ImGui::IsKeyDown(ImGuiKey_E) || ImGui::IsKeyDown(ImGuiKey_Q));
+
         // Check for mouse clicks
         if (draggingMouse[sceneId] && (ImGui::IsMouseDown(ImGuiMouseButton_Middle) || ImGui::IsMouseDown(ImGuiMouseButton_Right))) {
             if (ImGui::IsMouseDown(ImGuiMouseButton_Right) && !axisLocked) {
@@ -2547,32 +2557,6 @@ void editor::SceneWindow::sceneEventHandler(SceneProject* sceneProject) {
                     cameraSettings.speedMin / DEFAULT_EDITOR_WALK_SPEED,
                     cameraSettings.speedMax / DEFAULT_EDITOR_WALK_SPEED);
 
-                const bool flying = ImGui::IsKeyDown(ImGuiKey_W) || ImGui::IsKeyDown(ImGuiKey_S) || ImGui::IsKeyDown(ImGuiKey_A) ||
-                                    ImGui::IsKeyDown(ImGuiKey_D) || ImGui::IsKeyDown(ImGuiKey_E) || ImGui::IsKeyDown(ImGuiKey_Q);
-                // Speed is per second, with the delta clamped so a stall cannot jump; Shift
-                // multiplies it and Camera Acceleration ramps it up
-                float finalSpeed = 1.2f * viewController->flySpeed(*sceneProject, flying, ImGui::IsKeyDown(ImGuiMod_Shift), io.DeltaTime) *
-                                   distanceScaleFactor * std::min(io.DeltaTime, 0.1f);
-
-                if (ImGui::IsKeyDown(ImGuiKey_W)) {
-                    camera->slideForward(finalSpeed);
-                }
-                if (ImGui::IsKeyDown(ImGuiKey_S)) {
-                    camera->slideForward(-finalSpeed);
-                }
-                if (ImGui::IsKeyDown(ImGuiKey_A)) {
-                    camera->slide(-finalSpeed);
-                }
-                if (ImGui::IsKeyDown(ImGuiKey_D)) {
-                    camera->slide(finalSpeed);
-                }
-                if (ImGui::IsKeyDown(ImGuiKey_E)) {
-                    camera->slideUp(finalSpeed);
-                }
-                if (ImGui::IsKeyDown(ImGuiKey_Q)) {
-                    camera->slideUp(-finalSpeed);
-                }
-
                 io.ConfigFlags |= ImGuiConfigFlags_NoMouse;
                 Backend::disableMouseCursor();
             }
@@ -2599,6 +2583,40 @@ void editor::SceneWindow::sceneEventHandler(SceneProject* sceneProject) {
                     }
                 }
             }
+        }
+
+        // Touch flight owns its camera translation: it never captures the cursor or hides the pointer.
+        // Reset the fly acceleration once no key is held so the next press ramps up from rest.
+        if (Theme::touchMode() && !walkingMode && !touchFlying) {
+            viewController->flySpeed(*sceneProject, false, false, io.DeltaTime);
+        }
+        if (walkingMode || touchFlying) {
+            const bool flying = ImGui::IsKeyDown(ImGuiKey_W) || ImGui::IsKeyDown(ImGuiKey_S) || ImGui::IsKeyDown(ImGuiKey_A) ||
+                                ImGui::IsKeyDown(ImGuiKey_D) || ImGui::IsKeyDown(ImGuiKey_E) || ImGui::IsKeyDown(ImGuiKey_Q);
+            // Speed is per second, with the delta clamped so a stall cannot jump; Shift
+            // multiplies it and Camera Acceleration ramps it up
+            float finalSpeed = 1.2f * viewController->flySpeed(*sceneProject, flying, ImGui::IsKeyDown(ImGuiMod_Shift), io.DeltaTime) *
+                               distanceScaleFactor * std::min(io.DeltaTime, 0.1f);
+
+            if (ImGui::IsKeyDown(ImGuiKey_W)) {
+                camera->slideForward(finalSpeed);
+            }
+            if (ImGui::IsKeyDown(ImGuiKey_S)) {
+                camera->slideForward(-finalSpeed);
+            }
+            if (ImGui::IsKeyDown(ImGuiKey_A)) {
+                camera->slide(-finalSpeed);
+            }
+            if (ImGui::IsKeyDown(ImGuiKey_D)) {
+                camera->slide(finalSpeed);
+            }
+            if (ImGui::IsKeyDown(ImGuiKey_E)) {
+                camera->slideUp(finalSpeed);
+            }
+            if (ImGui::IsKeyDown(ImGuiKey_Q)) {
+                camera->slideUp(-finalSpeed);
+            }
+            sceneProject->needUpdateRender = true;
         }
 
         // Alt+LMB orbit

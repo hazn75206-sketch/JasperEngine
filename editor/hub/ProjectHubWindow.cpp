@@ -14,7 +14,6 @@
 #include "hub/TemplateCardLayout.h"
 #include "pixelart/PixelArtSettings.h"
 #include "texture/TextureData.h"
-#include "util/FileDialogs.h"
 #include "util/FileUtils.h"
 #include "util/TextFit.h"
 #include "util/UIProbe.h"
@@ -83,7 +82,22 @@ hub::LaunchOptions& hub::launchOptions() {
 
 fs::path ProjectHubWindow::defaultLocation() {
     const fs::path last = AppSettings::getHubLastLocation();
+#ifdef __ANDROID__
+    if (!last.empty()) {
+        const std::string privatePrefix = homeDirectory().generic_string();
+        const std::string lastText = last.generic_string();
+        const bool underPrivate = !privatePrefix.empty() &&
+                                  (lastText == privatePrefix ||
+                                   (lastText.size() > privatePrefix.size() && lastText.compare(0, privatePrefix.size(), privatePrefix) == 0 &&
+                                    lastText[privatePrefix.size()] == '/'));
+        if (!underPrivate) return last;
+    }
+    if (const char* documents = std::getenv("JASPERENGINE_DOCUMENTS_DIR"); documents && *documents) {
+        return fs::path(documents) / "JasperEngine Projects";
+    }
+#else
     if (!last.empty()) return last;
+#endif
     return homeDirectory() / "JasperEngine Projects";
 }
 
@@ -96,6 +110,7 @@ std::string ProjectHubWindow::createProblem(const std::string& name, const fs::p
 }
 
 void ProjectHubWindow::open(Page which) {
+    fileBrowser.close();
     visible = true;
     page = which;
     templatesLoaded = false;
@@ -109,6 +124,7 @@ void ProjectHubWindow::open(Page which) {
 }
 
 void ProjectHubWindow::close() {
+    fileBrowser.close();
     visible = false;
 }
 
@@ -204,17 +220,12 @@ void ProjectHubWindow::show() {
                                    ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus;
     if (ImGui::Begin(WINDOW_NAME, nullptr, flags)) {
         // Esc: back to the project open behind the hub
-        if (ImGui::IsKeyPressed(ImGuiKey_Escape, false) && !ImGui::IsAnyItemActive() && actions.hasProject && actions.hasProject() &&
-            !import.running()) {
+        if (ImGui::IsKeyPressed(ImGuiKey_Escape, false) && !ImGui::IsAnyItemActive() && !fileBrowser.isOpen() && actions.hasProject &&
+            actions.hasProject() && !import.running()) {
             close();
         }
-        const bool compact = Theme::touchMode() && viewport->WorkSize.x < Theme::dpi(760.0f);
-        if (compact) {
-            drawCompactNavigation();
-        } else {
-            drawNavigation();
-            ImGui::SameLine();
-        }
+        drawNavigation();
+        ImGui::SameLine();
         ImGui::BeginChild("##hubPage", ImVec2(0, 0), ImGuiChildFlags_Borders);
         switch (page) {
             case Page::Projects: drawProjects(); break;
@@ -223,6 +234,7 @@ void ProjectHubWindow::show() {
             case Page::Import: drawImport(); break;
         }
         ImGui::EndChild();
+        fileBrowser.show();
     }
     ImGui::End();
 }
@@ -244,36 +256,6 @@ void ProjectHubWindow::drawNavigation() {
     if (actions.hasProject && actions.hasProject()) {
         ImGui::Separator();
         if (ImGui::Selectable(ICON_FA_ARROW_LEFT "  Back to Project (Esc)")) close();
-    }
-    ImGui::EndChild();
-}
-
-void ProjectHubWindow::drawCompactNavigation() {
-    const ImGuiStyle& style = ImGui::GetStyle();
-    const bool hasProject = actions.hasProject && actions.hasProject();
-    const float buttonHeight = ImGui::GetFrameHeight();
-    const int rows = 2 + (hasProject ? 1 : 0);
-    const float height = style.WindowPadding.y * 2.0f + ImGui::GetTextLineHeight() + style.ItemSpacing.y +
-                         rows * buttonHeight + (rows - 1) * style.ItemSpacing.y + Theme::dpi(2.0f);
-    ImGui::BeginChild("##hubNavigation", ImVec2(0, height), ImGuiChildFlags_Borders);
-    ImGui::TextUnformatted("JasperEngine Project Hub");
-    struct Item {
-        const char* label;
-        Page page;
-    };
-    const float gap = style.ItemSpacing.x;
-    const float width = std::max(Theme::dpi(72.0f), (ImGui::GetContentRegionAvail().x - gap) * 0.5f);
-    int column = 0;
-    for (const Item& item : {Item{ICON_FA_FOLDER_OPEN "  Projects", Page::Projects}, Item{ICON_FA_PLUS "  New Project", Page::NewProject},
-                             Item{ICON_FA_FOLDER "  Open", Page::Open}, Item{ICON_FA_DOWNLOAD "  Import", Page::Import}}) {
-        if (column == 1) ImGui::SameLine(0.0f, gap);
-        if (ImGui::Selectable(item.label, page == item.page, 0, ImVec2(width, buttonHeight))) page = item.page;
-        UIProbe::item("hub.page." + std::to_string((int)item.page));
-        column = (column + 1) % 2;
-    }
-    if (hasProject) {
-        if (column == 1) ImGui::SameLine(0.0f, gap);
-        if (ImGui::Selectable(ICON_FA_ARROW_LEFT "  Back to Project (Esc)", false, 0, ImVec2(ImGui::GetContentRegionAvail().x, buttonHeight))) close();
     }
     ImGui::EndChild();
 }
@@ -328,17 +310,12 @@ void ProjectHubWindow::drawLeftovers() {
 
 void ProjectHubWindow::drawProjects() {
     ImGui::TextUnformatted("Projects");
-    const float pageWidth = ImGui::GetContentRegionAvail().x;
-    const float gap = ImGui::GetStyle().ItemSpacing.x;
-    const bool stackSearch = pageWidth < Theme::dpi(460.0f);
-    const float sortWidth = std::min(Theme::dpi(130.0f), stackSearch ? pageWidth : pageWidth * 0.35f);
-    const float searchWidth = stackSearch ? pageWidth : std::min(Theme::dpi(260.0f), std::max(Theme::dpi(120.0f), pageWidth - sortWidth - gap));
-    ImGui::SetNextItemWidth(searchWidth);
+    ImGui::SetNextItemWidth(Theme::dpi(260.0f));
     ImGui::InputTextWithHint("##hubSearch", ICON_FA_MAGNIFYING_GLASS " Search", search.data(), search.size());
-    if (!stackSearch) ImGui::SameLine();
+    ImGui::SameLine();
     static const char* const kSorts[] = {"Last Opened", "Name"};
     int sortIndex = (int)sort;
-    ImGui::SetNextItemWidth(sortWidth);
+    ImGui::SetNextItemWidth(Theme::dpi(130.0f));
     if (ImGui::Combo("##hubSort", &sortIndex, kSorts, 2)) sort = (hub::recent::Sort)sortIndex;
     if (!projectsMessage.empty()) textfit::wrappedColored(ImVec4(1.0f, 0.7f, 0.3f, 1.0f), projectsMessage.c_str());
     ImGui::Separator();
@@ -351,8 +328,7 @@ void ProjectHubWindow::drawProjects() {
         return;
     }
     const auto now = std::chrono::system_clock::now();
-    const float thumbWidth = std::min(Theme::dpi(160.0f), ImGui::GetContentRegionAvail().x * 0.34f);
-    const float thumbHeight = thumbWidth * (9.0f / 16.0f);
+    const float thumbWidth = Theme::dpi(160.0f), thumbHeight = Theme::dpi(90.0f);
     const float pinWidth = ImGui::CalcTextSize(ICON_FA_THUMBTACK).x + 2.0f * ImGui::GetStyle().FramePadding.x;
     // the row holds the thumbnail and its three lines of text, whichever is taller
     const float rowHeight = std::max(thumbHeight, 3.0f * ImGui::GetTextLineHeightWithSpacing());
@@ -418,16 +394,18 @@ void ProjectHubWindow::drawProjects() {
             ImGui::EndDisabled();
             ImGui::SameLine();
             if (ImGui::SmallButton("Locate...")) {
-                const std::string picked = FileDialogs::openFileDialog(FileUtils::pathToUtf8(project.path.parent_path()), FILE_DIALOG_ALL, true);
-                if (!picked.empty()) {
-                    const fs::path dir = FileUtils::pathFromUtf8(picked);
-                    if (fs::exists(dir / "project.yaml", ec)) {
-                        hub::recent::relocate(records, project.path, dir);
-                        changed = true;
-                    } else {
-                        projectsMessage = "Not a JasperEngine project: " + picked;
+                fileBrowser.openFolder(project.path.parent_path(), "Locate Project Folder", [this, oldPath = project.path](const fs::path& dir) {
+                    std::error_code locateEc;
+                    projectsMessage.clear();
+                    if (!fs::exists(dir / "project.yaml", locateEc)) {
+                        projectsMessage = "Not a JasperEngine project: " + FileUtils::pathToUtf8(dir);
+                        return;
                     }
-                }
+                    if (dir == oldPath) return;
+                    std::vector<hub::RecentProject> records = AppSettings::getRecentProjectRecords();
+                    hub::recent::relocate(records, oldPath, dir);
+                    AppSettings::setRecentProjectRecords(records);
+                });
             }
             ImGui::SameLine();
             if (ImGui::SmallButton("Remove from List")) {
@@ -527,8 +505,11 @@ void ProjectHubWindow::drawNewProject() {
     ImGui::InputText("##hubLocation", location.data(), location.size());
     ImGui::SameLine();
     if (ImGui::Button("Browse...##location")) {
-        const std::string picked = FileDialogs::openFileDialog(location.data(), FILE_DIALOG_ALL, true);
-        if (!picked.empty()) copyPath(location, FileUtils::pathFromUtf8(picked));
+        const fs::path start = location[0] == '\0' ? defaultLocation() : FileUtils::pathFromUtf8(location.data());
+        fileBrowser.openFolder(start, "Choose Project Location", [this](const fs::path& dir) {
+            copyPath(location, dir);
+            createMessage.clear();
+        });
     }
     const fs::path parent = FileUtils::pathFromUtf8(location.data());
     const std::string problem = createProblem(projectName.data(), parent);
@@ -564,9 +545,7 @@ void ProjectHubWindow::drawNewProject() {
     if (!problem.empty()) textfit::wrappedColored(ImVec4(1.0f, 0.6f, 0.3f, 1.0f), problem.c_str());
     else textfit::wrappedDisabled(FileUtils::pathToUtf8(parent / hub::folderName(projectName.data())).c_str());
     ImGui::BeginDisabled(!problem.empty() || !chosen);
-    const ImVec2 createSize(Theme::touchMode() ? std::min(Theme::dpi(220.0f), ImGui::GetContentRegionAvail().x) : Theme::dpi(120.0f),
-                            Theme::touchMode() ? Theme::dpi(40.0f) : 0.0f);
-    if (ImGui::Button("Create", createSize) && chosen && actions.createProject) {
+    if (ImGui::Button("Create", ImVec2(Theme::dpi(120.0f), 0)) && chosen && actions.createProject) {
         std::error_code ec;
         fs::create_directories(parent, ec);
         AppSettings::setHubLastLocation(parent);
@@ -596,8 +575,9 @@ void ProjectHubWindow::drawOpen() {
     ImGui::Separator();
     ImGui::TextWrapped("A JasperEngine project is a folder with a project.yaml.");
     if (ImGui::Button("Open Folder...", ImVec2(Theme::dpi(160.0f), 0))) {
-        const std::string picked = FileDialogs::openFileDialog(FileUtils::pathToUtf8(defaultLocation()), FILE_DIALOG_ALL, true);
-        if (!picked.empty()) openFolder(FileUtils::pathFromUtf8(picked));
+        fileBrowser.openFolder(defaultLocation(), "Open Project", [this](const fs::path& dir) {
+            openFolder(dir);
+        });
     }
     if (!openMessage.empty()) textfit::wrappedColored(ImVec4(1.0f, 0.6f, 0.3f, 1.0f), openMessage.c_str());
 }
@@ -609,8 +589,10 @@ void ProjectHubWindow::drawImport() {
     const bool running = import.running();
     ImGui::BeginDisabled(running);
     if (ImGui::Button("From Zip...")) {
-        const std::string picked = FileDialogs::openFileDialogFiltered(FileUtils::pathToUtf8(defaultLocation()), "Zip archives", "zip");
-        if (!picked.empty()) std::snprintf(importSource.data(), importSource.size(), "%s", picked.c_str());
+        fileBrowser.openFile(defaultLocation(), "Import Zip Archive", {"zip"}, [this](const fs::path& file) {
+            copyPath(importSource, file);
+            openMessage.clear();
+        });
     }
     ImGui::SameLine();
     textfit::wrappedDisabled("or a Git URL (https://, ssh://, user@host:path):");
@@ -622,8 +604,10 @@ void ProjectHubWindow::drawImport() {
     ImGui::InputText("##importLocation", importLocation.data(), importLocation.size());
     ImGui::SameLine();
     if (ImGui::Button("Browse...##importLocation")) {
-        const std::string picked = FileDialogs::openFileDialog(importLocation.data(), FILE_DIALOG_ALL, true);
-        if (!picked.empty()) copyPath(importLocation, FileUtils::pathFromUtf8(picked));
+        const fs::path start = importLocation[0] == '\0' ? defaultLocation() : FileUtils::pathFromUtf8(importLocation.data());
+        fileBrowser.openFolder(start, "Choose Import Location", [this](const fs::path& dir) {
+            copyPath(importLocation, dir);
+        });
     }
     const std::string source = importSource.data();
     std::string why;
