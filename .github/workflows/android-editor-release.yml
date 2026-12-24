@@ -97,9 +97,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: build/.cache/ccache
-          key: android-editor-ccache-v3-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: android-editor-ccache-v4-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            android-editor-ccache-v3-${{ runner.os }}-
+            android-editor-ccache-v4-${{ runner.os }}-
 
       - name: "[PREPARE] Restore Gradle cache"
         id: gradle-restore
@@ -108,9 +108,9 @@ jobs:
           path: |
             build/.cache/gradle
             editor/android/.gradle
-          key: android-editor-gradle-v2-${{ hashFiles('editor/android/**/*.gradle*', 'editor/android/gradle/wrapper/gradle-wrapper.properties') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: android-editor-gradle-v3-${{ hashFiles('editor/android/build.gradle', 'editor/android/settings.gradle', 'editor/android/gradle.properties', 'editor/android/app/build.gradle', 'editor/android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
-            android-editor-gradle-v2-${{ hashFiles('editor/android/**/*.gradle*', 'editor/android/gradle/wrapper/gradle-wrapper.properties') }}-
+            android-editor-gradle-v3-
 
       - name: "[PREPARE] Configure signing and build environment"
         env:
@@ -171,13 +171,13 @@ jobs:
           echo "=== ccache ==="
           ccache --version | head -1
           echo "CCACHE_DIR=${CCACHE_DIR}"
-          echo "ccache cache: ${CCACHE_HIT:-miss}"
-          echo "ccache key: ${CCACHE_KEY:-unknown}"
+          echo "ccache exact hit: ${CCACHE_HIT:-false}"
+          echo "ccache restored key: ${CCACHE_KEY:-none}"
           ccache --show-config 2>/dev/null | grep -E 'compiler_check|cache_dir|max_size' || true
           ccache --show-stats || true
           echo "=== Gradle ==="
           (cd editor/android && ./gradlew --version 2>&1 | sed -n '1,25p')
-          echo "gradle cache: ${GRADLE_HIT:-miss}"
+          echo "gradle exact hit: ${GRADLE_HIT:-false}"
           echo "=== Parallelism ==="
           echo "nproc: $(nproc)"
           echo "JASPERENGINE_ANDROID_JOBS: ${JASPERENGINE_ANDROID_JOBS:-unset}"
@@ -340,16 +340,16 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: build/.cache/ccache
-          key: android-editor-ccache-v3-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: android-editor-ccache-v4-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: "[CACHE] Save Gradle cache"
-        if: always()
+        if: always() && steps.gradle-restore.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: |
             build/.cache/gradle
             editor/android/.gradle
-          key: android-editor-gradle-v2-${{ hashFiles('editor/android/**/*.gradle*', 'editor/android/gradle/wrapper/gradle-wrapper.properties') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: android-editor-gradle-v3-${{ hashFiles('editor/android/build.gradle', 'editor/android/settings.gradle', 'editor/android/gradle.properties', 'editor/android/app/build.gradle', 'editor/android/gradle/wrapper/gradle-wrapper.properties') }}
 
       - name: "[CACHE] Cache statistics"
         if: always()
@@ -363,9 +363,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for prefix in android-editor-ccache-v2- android-editor-ccache-v3- android-editor-gradle-v2-; do
+          for prefix in android-editor-ccache-v2- android-editor-ccache-v3- android-editor-ccache-v4-; do
             gh cache list --repo "$GITHUB_REPOSITORY" --key "$prefix" --limit 100 --json id,key,createdAt \
               --jq 'sort_by(.createdAt) | reverse | .[3:] | .[].id' |
+              while read -r id; do
+                [ -n "$id" ] && gh cache delete --repo "$GITHUB_REPOSITORY" "$id" || true
+              done
+          done
+          for prefix in android-editor-gradle-v2- android-editor-gradle-v3-; do
+            gh cache list --repo "$GITHUB_REPOSITORY" --key "$prefix" --limit 100 --json id,key,createdAt \
+              --jq 'sort_by(.createdAt) | reverse | .[2:] | .[].id' |
               while read -r id; do
                 [ -n "$id" ] && gh cache delete --repo "$GITHUB_REPOSITORY" "$id" || true
               done
@@ -410,7 +417,7 @@ jobs:
         if: always()
         env:
           JOB_STATUS: ${{ job.status }}
-          CCACHE_HIT: ${{ steps.ccache-restore.outputs.cache-hit }}
+          CCACHE_KEY: ${{ steps.ccache-restore.outputs.cache-matched-key || steps.ccache-restore.outputs.cache-primary-key }}
           GRADLE_HIT: ${{ steps.gradle-restore.outputs.cache-hit }}
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
           RELEASE_URL: ${{ steps.release.outputs.url }}
@@ -424,8 +431,8 @@ jobs:
             echo "- ABI: \`arm64-v8a\`"
             echo "- Native build: Gradle ExternalNativeBuild, CMake root \`CMakeLists.txt\`"
             echo "- Parallel jobs: \`${JASPERENGINE_ANDROID_JOBS:-unset}\`"
-            echo "- ccache restored: \`${CCACHE_HIT:-false}\`"
-            echo "- Gradle cache restored: \`${GRADLE_HIT:-false}\`"
+            echo "- ccache key: \`${CCACHE_KEY:-none}\`"
+            echo "- Gradle cache exact hit: \`${GRADLE_HIT:-false}\`"
             if [ -n "${RELEASE_URL:-}" ]; then
               echo "- Direct APK: ${RELEASE_URL}"
               echo "- Release tag: \`${RELEASE_TAG}\`"

@@ -23,7 +23,9 @@ android {
                 arguments '-DAPI_BACKEND=android',
                           '-DANDROID_STL=c++_shared',
                           '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON',
-                          '-DJASPERENGINE_UNITY_BUILD=ON'
+                          '-DJASPERENGINE_UNITY_BUILD=ON',
+                          '-DJASPERENGINE_PCH=OFF',
+                          '-DJASPERENGINE_DEBUG_INFO=lines'
                 def launcher = System.getenv('CMAKE_CXX_COMPILER_LAUNCHER')
                 if (launcher) {
                     arguments '-DCMAKE_C_COMPILER_LAUNCHER=' + launcher,
