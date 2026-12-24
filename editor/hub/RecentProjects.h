@@ -45,6 +45,10 @@ namespace jasperengine::editor::hub {
         void setPinned(std::vector<RecentProject>& projects, const std::filesystem::path& path, bool pinned);
         // a moved project found again (Locate...)
         void relocate(std::vector<RecentProject>& projects, const std::filesystem::path& from, const std::filesystem::path& to);
+        // read-merge-write of two editors: base is the load-time snapshot, ours this process,
+        // theirs the file on disk; removals win over unchanged records, ours come first
+        std::vector<RecentProject> merge(const std::vector<RecentProject>& base, const std::vector<RecentProject>& ours,
+                                         const std::vector<RecentProject>& theirs);
         // the cap: unpinned records past it go, the least recently opened first
         void enforceCap(std::vector<RecentProject>& projects);
 

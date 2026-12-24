@@ -454,8 +454,9 @@ public:
     static void setRecentProjectRecords(const std::vector<hub::RecentProject>& records);
     // `path` opened now (its name when known)
     static void addToRecentProjects(const std::filesystem::path& path, bool needSave = true, const std::string& name = std::string());
-    // forget a removed/deleted project from the recent list and last project
-    static void forgetProject(const std::filesystem::path& path);
+    // forget a removed/deleted project from the recent list and last project; false when the
+    // settings could not be written
+    static bool forgetProject(const std::filesystem::path& path);
     static void clearRecentProjects();
 
     // Last compiler kit (empty strings = Default toolchain)

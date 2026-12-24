@@ -104,6 +104,32 @@ void recent::relocate(std::vector<RecentProject>& projects, const fs::path& from
     }
 }
 
+std::vector<RecentProject> recent::merge(const std::vector<RecentProject>& base, const std::vector<RecentProject>& ours,
+                                         const std::vector<RecentProject>& theirs) {
+    auto findByPath = [](const std::vector<RecentProject>& list, const fs::path& path) -> const RecentProject* {
+        const auto it = std::find_if(list.begin(), list.end(), [&](const RecentProject& p) { return p.path == path; });
+        return it == list.end() ? nullptr : &*it;
+    };
+    std::vector<RecentProject> out;
+    for (const RecentProject& oursRecord : ours) {
+        const RecentProject* baseRecord = findByPath(base, oursRecord.path);
+        const RecentProject* theirsRecord = findByPath(theirs, oursRecord.path);
+        if (baseRecord && !theirsRecord && *baseRecord == oursRecord) continue;
+        if (baseRecord && theirsRecord && *baseRecord == oursRecord && !(*theirsRecord == *baseRecord)) {
+            out.push_back(*theirsRecord);
+        } else {
+            out.push_back(oursRecord);
+        }
+    }
+    for (const RecentProject& theirsRecord : theirs) {
+        if (findByPath(out, theirsRecord.path)) continue;
+        if (findByPath(base, theirsRecord.path)) continue;
+        out.push_back(theirsRecord);
+    }
+    enforceCap(out);
+    return out;
+}
+
 void recent::enforceCap(std::vector<RecentProject>& projects) {
     // the list is most recent first: unpinned ones are dropped from the back
     while (projects.size() > kCap) {

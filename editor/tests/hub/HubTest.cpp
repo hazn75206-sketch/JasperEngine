@@ -228,6 +228,46 @@ TEST(RecentProjects, MigrationCapAndPins) {
     EXPECT_FALSE(recent::parseIso("yesterday", t));
 }
 
+TEST(RecentProjects, MergeKeepsRemovalsAndConcurrentChanges) {
+    auto record = [](const char* path, bool pinned = false) {
+        RecentProject p;
+        p.path = path;
+        p.name = fs::path(path).filename().string();
+        p.pinned = pinned;
+        return p;
+    };
+    const RecentProject a = record("/p/A");
+    const RecentProject b = record("/p/B");
+    const RecentProject c = record("/p/C");
+    const RecentProject aPinned = record("/p/A", true);
+
+    // this process removed B; the file still has it from before the removal
+    auto merged = recent::merge({a, b}, {a}, {a, b});
+    ASSERT_EQ(merged.size(), 1u);
+    EXPECT_EQ(merged[0].path, fs::path("/p/A"));
+
+    // another editor removed B and this process did not touch it
+    merged = recent::merge({a, b}, {a, b}, {a});
+    ASSERT_EQ(merged.size(), 1u);
+    EXPECT_EQ(merged[0].path, fs::path("/p/A"));
+
+    // another editor added C: keep our order, append its addition
+    merged = recent::merge({a}, {a}, {c, a});
+    ASSERT_EQ(merged.size(), 2u);
+    EXPECT_EQ(merged[0].path, fs::path("/p/A"));
+    EXPECT_EQ(merged[1].path, fs::path("/p/C"));
+
+    // a concurrent pin from the other editor applies when this process did not edit the record
+    merged = recent::merge({a}, {a}, {aPinned});
+    ASSERT_EQ(merged.size(), 1u);
+    EXPECT_TRUE(merged[0].pinned);
+
+    // this process's own pin wins over the stale record on disk
+    merged = recent::merge({a}, {aPinned}, {a});
+    ASSERT_EQ(merged.size(), 1u);
+    EXPECT_TRUE(merged[0].pinned);
+}
+
 TEST(ZipImport, NestedProject) {
     TestTempDir dir("zip-import");
     const fs::path zip = dir.path() / "Game.zip";

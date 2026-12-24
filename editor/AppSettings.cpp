@@ -1074,14 +1074,11 @@ bool AppSettings::writeMerged() {
             }
         }
     }
-    // recent projects: an ordered union, this process's records first
-    std::vector<hub::RecentProject> recent = hub::recent::fromYaml(settingsData["recent_projects"]);
-    for (hub::RecentProject& other : hub::recent::fromYaml(current["recent_projects"])) {
-        const bool seen = std::any_of(recent.begin(), recent.end(), [&](const hub::RecentProject& p) { return p.path == other.path; });
-        if (!seen) recent.push_back(std::move(other));
-    }
-    hub::recent::enforceCap(recent);
-    merged["recent_projects"] = hub::recent::toYaml(recent);
+    // recent projects: three-way merge, this process's records first, removals win
+    merged["recent_projects"] = hub::recent::toYaml(hub::recent::merge(
+        hub::recent::fromYaml(loadedSettings["recent_projects"]),
+        hub::recent::fromYaml(settingsData["recent_projects"]),
+        hub::recent::fromYaml(current["recent_projects"])));
 
     io::AtomicWriteOptions options;
     options.durability = io::Durability::Document;
@@ -1203,7 +1200,7 @@ void AppSettings::addToRecentProjects(const std::filesystem::path& path, bool ne
         saveSettings();
 }
 
-void AppSettings::forgetProject(const std::filesystem::path& path) {
+bool AppSettings::forgetProject(const std::filesystem::path& path) {
     hub::recent::remove(recentProjects, path);
     auto normalized = [](const std::filesystem::path& value) {
         std::error_code ec;
@@ -1211,7 +1208,7 @@ void AppSettings::forgetProject(const std::filesystem::path& path) {
         return ec ? value.lexically_normal() : resolved;
     };
     if (!lastProjectPath.empty() && normalized(lastProjectPath) == normalized(path)) lastProjectPath.clear();
-    saveSettings();
+    return saveSettings();
 }
 
 void AppSettings::clearRecentProjects() {

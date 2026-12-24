@@ -158,6 +158,7 @@ namespace jasperengine::editor {
         void drawProjectRemovalModal();
         void startProjectRemoval(const std::filesystem::path& dir, const std::string& name);
         void pollProjectRemoval();
+        void removeProjectFromList(const hub::RecentProject& project);
         void eraseProjectThumbnails(const std::filesystem::path& dir);
         void openFolder(const std::filesystem::path& dir);
     };

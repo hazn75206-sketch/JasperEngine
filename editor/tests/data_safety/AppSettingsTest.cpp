@@ -102,6 +102,33 @@ TEST(AppSettings, MergeConcurrent) {
 }
 #endif
 
+TEST(AppSettings, ForgetProjectPersistsRemoval) {
+    TestTempDir dir("settings-forget");
+    const fs::path file = dir / "settings.yaml";
+    const fs::path projectA = dir / "ProjectA";
+    const fs::path projectB = dir / "ProjectB";
+    fs::create_directories(projectA);
+    fs::create_directories(projectB);
+    TestTempDir::write(file, "last_project_path: " + projectA.string() + "\nrecent_projects:\n  - " + projectA.string() + "\n  - " +
+                                  projectB.string() + "\n");
+    ASSERT_TRUE(AppSettings::initializeWithFile(file));
+
+    ASSERT_TRUE(AppSettings::forgetProject(projectA));
+
+    const YAML::Node saved = YAML::LoadFile(file.string());
+    EXPECT_FALSE(saved["last_project_path"]);
+    std::vector<std::string> recent;
+    for (const auto& entry : saved["recent_projects"]) recent.push_back(fs::path(entry["path"].as<std::string>()).string());
+    EXPECT_EQ(std::find(recent.begin(), recent.end(), projectA.string()), recent.end());
+    EXPECT_NE(std::find(recent.begin(), recent.end(), projectB.string()), recent.end());
+
+    ASSERT_TRUE(AppSettings::initializeWithFile(file));
+    const auto& loaded = AppSettings::getRecentProjectRecords();
+    ASSERT_EQ(loaded.size(), 1u);
+    EXPECT_EQ(loaded[0].path, projectB);
+    EXPECT_TRUE(AppSettings::getLastProjectPath().empty());
+}
+
 TEST(AppSettings, CorruptFileIsSetAside) {
     TestTempDir dir("settings");
     const fs::path file = dir / "settings.yaml";

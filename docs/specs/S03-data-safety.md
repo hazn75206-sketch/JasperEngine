@@ -183,9 +183,10 @@ Root: `/var/lib/orquester/workspaces/jaspersito/JasperEngine-2/external/OpenEngi
   releases the lock on crash, a stale lock never blocks.
 - **R11** Global editor settings (B1) are saved under `ScopedFileLock(<settings>.lock)` as
   read-merge-write. Only top-level keys whose value differs from this process's load-time snapshot
-  are applied. `recent_projects` merges as an ordered union, ours first. If the file cannot be
-  parsed, it is renamed to `<file>.corrupt-<YYYYmmdd-HHMMSS>` before the first save, with a
-  warning. B2 and B3 are protected by the project lock.
+  are applied. `recent_projects` merges three-way (load-time snapshot, ours, disk): ours come
+  first, explicit removals win over unchanged records, and another editor's additions are kept.
+  If the file cannot be parsed, it is renamed to `<file>.corrupt-<YYYYmmdd-HHMMSS>` before the
+  first save, with a warning. B2 and B3 are protected by the project lock.
 - **R12** Orphan sweep: when a project opens, the existing project file walk (no extra walk) and a
   scan of `.jasperengine/` collect `*.je-tmp` files whose pid is not running. Each one that is
   non-empty is moved to `.jasperengine/backup/orphans/<relative path>.<timestamp>`; empty ones are

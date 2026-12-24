@@ -296,8 +296,13 @@ The curve maths and graph references (`Mathematics/Curve.h`, `AnimationClip.h:34
   early return works (`App.cpp:1871-1878`). Its left navigation has:
   - **Projects.** Recent projects as rows with thumbnail, name, path and "Opened 3 days ago", plus a
     pin, a search box, and sort by Last Opened or Name.
-    - Missing projects are greyed, with Locate… and Remove from List.
+    - Action buttons sit at the right of each row: Locate… (with a folder icon), Remove from List,
+      Pin and Delete Project for normal projects; missing projects are greyed with only Remove from
+      List. Remove Project dialogs are centered in the work area.
     - Right-click offers Show in Explorer/Finder, Remove from List, and Open Without Last Scene.
+    - Delete Project removes the folder permanently (after confirmation) and only then its record;
+      Remove from List removes only the record. A project deleted outside the editor stays listed as
+      Missing.
   - **New Project.** A template grid (cards 240×135 with thumbnail, name, description, accent
     bar), sectioned into Built-in and My Templates.
     - The Project Name field defaults to "New Project", and Location defaults to the last used
