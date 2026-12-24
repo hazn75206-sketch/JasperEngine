@@ -231,7 +231,13 @@ MobileSceneLayout getMobileSceneLayout(){
     if (!state.editorCreated || state.shouldClose) return layout;
     App& app = Backend::getApp();
     if (app.isProjectHubOpen() || app.isProjectLoading()) return layout;
-    if (GImGui && ImGui::GetTopMostPopupModal() != nullptr) return layout;
+    if (GImGui) {
+        if (ImGui::GetTopMostPopupModal() != nullptr) return layout;
+        // Menus, combos and context menus are popups too: the touch overlay must not draw over them
+        // or take their touches while they are open.
+        if (ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)) return layout;
+    }
+    if (touch.consoleOpen) return layout;
     if (ImGui::GetCurrentContext() && ImGui::GetIO().WantTextInput) return layout;
     Project* project = app.getProject();
     if (!project || project->isAnyScenePlaying()) return layout;
@@ -314,6 +320,21 @@ void clearJoystickKeys(){
     touch.moveForward = touch.moveBack = touch.moveLeft = touch.moveRight = false;
     touch.flyForward = touch.flyBack = touch.flyUp = touch.flyDown = false;
     applyJoystickKeys();
+}
+
+void cancelJoystickTouches(){
+    bool hadTouch = false;
+    for (int i = touch.pointCount - 1; i >= 0; i--){
+        const TouchPoint::Mode mode = touch.points[i].mode;
+        if (mode == TouchPoint::Mode::MoveStick || mode == TouchPoint::Mode::FlyStick){
+            removeTouch(touch.points[i].id);
+            hadTouch = true;
+        }
+    }
+    if (hadTouch || touch.moveForward || touch.moveBack || touch.moveLeft || touch.moveRight ||
+        touch.flyForward || touch.flyBack || touch.flyUp || touch.flyDown){
+        clearJoystickKeys();
+    }
 }
 
 void updateMoveJoystick(const TouchPoint& p, float radius){
@@ -921,17 +942,13 @@ void androidOverlay(){
     if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f) return;
     ImDrawList* drawList = ImGui::GetForegroundDrawList();
     const MobileSceneLayout layout = getMobileSceneLayout();
-    const bool anyJoystick = touch.moveForward || touch.moveBack || touch.moveLeft || touch.moveRight ||
-                             touch.flyForward || touch.flyBack || touch.flyUp || touch.flyDown;
-    if (!layout.active && anyJoystick) clearJoystickKeys();
+    if (!layout.active) cancelJoystickTouches();
     if (layout.active){
         const float radius = layout.joyRadius;
         drawList->PushClipRect(ImVec2(layout.viewX, layout.viewY),
                                ImVec2(layout.viewX + layout.viewWidth, layout.viewY + layout.viewHeight), true);
-        // Godot's default VirtualJoystick theme: a hollow light-grey ring and a dark translucent tip.
-        const ImU32 ringColor = IM_COL32(204, 204, 204, 255);
+        // Only the translucent center knob is visible; the base ring and touch area stay invisible.
         const ImU32 tipColor = IM_COL32(26, 26, 26, 153);
-        const float ringWidth = std::max(2.0f, 4.0f * androidControlScale());
         auto drawStick = [&](float baseX, float baseY, TouchPoint::Mode mode){
             float knobX = baseX;
             float knobY = baseY;
@@ -948,16 +965,10 @@ void androidOverlay(){
                 knobY = baseY + dy * scale;
                 break;
             }
-            drawList->AddCircle(ImVec2(baseX, baseY), radius, ringColor, 48, ringWidth);
             drawList->AddCircleFilled(ImVec2(knobX, knobY), radius * 0.5f, tipColor, 32);
         };
         drawStick(layout.joyX, layout.joyY, TouchPoint::Mode::MoveStick);
         drawStick(layout.flyX, layout.flyY, TouchPoint::Mode::FlyStick);
-        const char* hint = "Move  ·  Fly  ·  Drag to look";
-        const ImVec2 hintSize = ImGui::CalcTextSize(hint);
-        drawList->AddText(ImVec2(layout.viewX + (layout.viewWidth - hintSize.x) * 0.5f,
-                                 layout.viewY + layout.viewHeight - hintSize.y - Theme::dpi(10.0f)),
-                          IM_COL32(255, 255, 255, 110), hint);
         drawList->PopClipRect();
     }
 
@@ -1216,12 +1227,14 @@ int32_t handleInput(struct android_app* app, AInputEvent* event){
             handled = true;
             p->x = x;
             p->y = y;
-            if (p->mode == TouchPoint::Mode::MoveStick){
-                const float radius = layout.active ? layout.joyRadius : std::max(40.0f, 0.10f * std::min(state.width, state.height));
-                updateMoveJoystick(*p, radius);
+            if ((p->mode == TouchPoint::Mode::MoveStick || p->mode == TouchPoint::Mode::FlyStick) && !layout.active){
+                removeTouch(id);
+                clearJoystickKeys();
+                continue;
+            }else if (p->mode == TouchPoint::Mode::MoveStick){
+                updateMoveJoystick(*p, layout.joyRadius);
             }else if (p->mode == TouchPoint::Mode::FlyStick){
-                const float radius = layout.active ? layout.joyRadius : std::max(40.0f, 0.10f * std::min(state.width, state.height));
-                updateFlyJoystick(*p, radius);
+                updateFlyJoystick(*p, layout.joyRadius);
             }else if (p->mode == TouchPoint::Mode::ScenePending){
                 // Wait for the hover frame that the touch-down position requested.
                 if (touch.frameSerial <= p->hoverFrame) continue;
