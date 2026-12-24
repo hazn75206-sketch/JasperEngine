@@ -329,14 +329,14 @@ void ProfilerWindow::drawToolbar(const std::vector<const profiler::Frame*>& list
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("Record the frames' CPU scopes, GPU pass times and monitors (the editor draws while it records)");
     ImGui::SameLine();
-    if (ImGui::Button("Clear")){
+    if (ImGui::Button(ICON_FA_XMARK " Clear")){
         profiler::clearHistory();
         target = 0;
         selectedFrame = 0;
     }
     // the kept frame whose Lua made the most garbage (docs/specs/profiler-attribution.md R18)
     ImGui::SameLine();
-    if (ImGui::Button("Worst GC Alloc")){
+    if (ImGui::Button(ICON_FA_ARROW_DOWN_WIDE_SHORT " Worst GC Alloc")){
         const profiler::Frame* worst = nullptr;
         for (const profiler::Frame* frame : list){
             if (frame->gcAllocBytes && (!worst || frame->gcAllocBytes > worst->gcAllocBytes))
@@ -419,7 +419,7 @@ void ProfilerWindow::drawToolbar(const std::vector<const profiler::Frame*>& list
     if (ImGui::SliderInt("##Frame", &slider, 0, std::max((int)list.size() - 1, 0), frameLabel) && !list.empty())
         selectedFrame = list[(size_t)slider]->index;
     ImGui::SameLine();
-    if (ImGui::Button("Current"))
+    if (ImGui::Button(ICON_FA_CROSSHAIRS " Current"))
         selectedFrame = 0;
     ImGui::SameLine();
     if (ImGui::Checkbox("Pause on frame >", &settings.pauseOnSpike))
@@ -694,7 +694,7 @@ void ProfilerWindow::drawModules(const std::vector<const profiler::Frame*>& list
     // the hidden modules come back from here
     if (!settings.showCpu || !settings.showGpu || !settings.showRendering || !settings.showMemory || !settings.showMonitors ||
         !settings.showAssetLoading){
-        if (ImGui::SmallButton("Add module"))
+        if (ImGui::SmallButton(ICON_FA_PLUS " Add module"))
             ImGui::OpenPopup("##AddModule");
         if (ImGui::BeginPopup("##AddModule")){
             auto item = [&](const char* name, bool& shown){
@@ -758,7 +758,7 @@ void ProfilerWindow::drawDetail(const std::vector<const profiler::Frame*>& list)
                 ImGui::TextDisabled("%zu asset reads in this frame (%.1f ms on the main thread%s)", reads.size(), blocked,
                                     late ? ", late" : "");
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Show##AssetReads")){
+                if (ImGui::SmallButton(ICON_FA_EYE " Show##AssetReads")){
                     selected = Module::AssetLoading;
                     assetView = 1;
                     readsFrameOnly = true;
@@ -983,7 +983,7 @@ void ProfilerWindow::drawCpuTimeline(const profiler::Frame& frame){
     const std::vector<profiler::ThreadInfo> threads = threadList();
     ImGui::TextDisabled("Wheel: zoom   Drag: pan   Click: select the scope in Hierarchy");
     ImGui::SameLine();
-    if (ImGui::SmallButton("Reset view")){
+    if (ImGui::SmallButton(ICON_FA_ROTATE_LEFT " Reset view")){
         timelineZoom = 1.0f;
         timelinePan = 0.0f;
     }
@@ -1393,7 +1393,7 @@ void ProfilerWindow::drawLoadsView(){
 void ProfilerWindow::drawAssetReadsView(const profiler::Frame* frame){
     ImGui::Checkbox("Selected Frame Only", &readsFrameOnly);
     ImGui::SameLine();
-    if (ImGui::SmallButton("Clear##AssetReads"))
+    if (ImGui::SmallButton(ICON_FA_XMARK " Clear##AssetReads"))
         loadtiming::clearReads();
     std::vector<loadtiming::AssetRead> reads = loadtiming::reads();
     if (readsFrameOnly && frame){
@@ -1474,7 +1474,7 @@ void ProfilerWindow::drawMemoryDetail(){
     ImGui::Text("Estimated: %s in %u resources (peak %s)", formatBytes((double)report.totalBytes).c_str(), report.count,
                 formatBytes((double)report.peakBytes).c_str());
     ImGui::SameLine();
-    if (ImGui::SmallButton("Reset peak"))
+    if (ImGui::SmallButton(ICON_FA_ROTATE_LEFT " Reset peak"))
         gpumem::resetPeak();
     if (report.driver.known){
         ImGui::TextDisabled("Driver (%s): %s used%s%s", report.driver.source,

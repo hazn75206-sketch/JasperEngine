@@ -427,7 +427,7 @@ editor::App::App(){
         }
         ImGui::SameLine();
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, 0.0f));
-        if (ImGui::SmallButton("Cancel##scene_cooks")) project.cancelCookPass();
+        if (ImGui::SmallButton(ICON_FA_XMARK " Cancel##scene_cooks")) project.cancelCookPass();
         ImGui::PopStyleVar();
         ImGui::SameLine();
     });
@@ -2269,19 +2269,19 @@ void editor::App::showCrashNotice(){
         float buttons = 0.0f;
         for (const char* label : labels) buttons += ImGui::CalcTextSize(label).x + style.FramePadding.x * 2.0f + style.ItemSpacing.x;
         ImGui::SameLine(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowContentRegionMax().x - buttons + style.ItemSpacing.x));
-        if (ImGui::Button("Open Report")) {
+        if (ImGui::Button(ICON_FA_FILE_LINES " Open Report")) {
             EditorSettingsWindow::openInFileManager(EditorDiagnostics::primaryFile(*notice));
         }
         ImGui::SameLine();
-        if (ImGui::Button("Show in Folder")) {
+        if (ImGui::Button(ICON_FA_FOLDER_OPEN " Show in Folder")) {
             EditorSettingsWindow::openInFileManager(notice->folder);
         }
         ImGui::SameLine();
-        if (ImGui::Button("Copy Report Path")) {
+        if (ImGui::Button(ICON_FA_COPY " Copy Report Path")) {
             ImGui::SetClipboardText(notice->folder.string().c_str());
         }
         ImGui::SameLine();
-        if (ImGui::Button("Dismiss")) {
+        if (ImGui::Button(ICON_FA_XMARK " Dismiss")) {
             EditorDiagnostics::dismiss(notice->id);
         }
     }
@@ -2315,13 +2315,13 @@ void editor::App::showUpdateNotice(){
                 registerAlert("Open in Browser", std::string("Could not open your browser. Visit:\n") + url);
             }
         };
-        if (ImGui::Button("Download")) openInBrowser(updates::DOWNLOAD_PAGE);
+        if (ImGui::Button(ICON_FA_DOWNLOAD " Download")) openInBrowser(updates::DOWNLOAD_PAGE);
         ImGui::SetItemTooltip("%s", updates::DOWNLOAD_PAGE);
         ImGui::SameLine();
-        if (ImGui::Button("Release Notes")) openInBrowser(notice->pageUrl);
+        if (ImGui::Button(ICON_FA_FILE_LINES " Release Notes")) openInBrowser(notice->pageUrl);
         ImGui::SetItemTooltip("%s", notice->pageUrl.c_str());
         ImGui::SameLine();
-        if (ImGui::Button("Dismiss")) updates::Checker::get().dismiss();
+        if (ImGui::Button(ICON_FA_XMARK " Dismiss")) updates::Checker::get().dismiss();
         ImGui::SetItemTooltip("Not shown again for %s (Preferences > General > Network > Check for Updates turns the check off)",
                               notice->latest.c_str());
     }
@@ -2349,7 +2349,7 @@ void editor::App::showHangToast(){
         ImGui::TextUnformatted(toast->text.c_str());
         if (!toast->file.empty()) {
             ImGui::SameLine();
-            if (ImGui::Button("Open")) {
+            if (ImGui::Button(ICON_FA_FOLDER_OPEN " Open")) {
                 EditorSettingsWindow::openInFileManager(toast->file);
             }
         }
@@ -2448,7 +2448,7 @@ void editor::App::showAlert(){
             if (alert.type == AlertType::Info) {
                 // For info alerts, just show OK button
                 ImGui::SetCursorPosX((ImGui::GetWindowSize().x - 120) * 0.5f);
-                if (ImGui::Button("OK", ImVec2(120, 0))) {
+                if (ImGui::Button(ICON_FA_CHECK " OK", ImVec2(120, 0))) {
                     alert.needShow = false;
                     ImGui::CloseCurrentPopup();
                 }
@@ -2458,7 +2458,7 @@ void editor::App::showAlert(){
                 float buttonsWidth = 250; // Total width for both buttons and spacing
                 ImGui::SetCursorPosX((windowWidth - buttonsWidth) * 0.5f);
 
-                if (ImGui::Button("Yes", ImVec2(120, 0))) {
+                if (ImGui::Button(ICON_FA_CHECK " Yes", ImVec2(120, 0))) {
                     alert.needShow = false;
                     ImGui::CloseCurrentPopup();
                     // a copy: the callback may open another alert, which replaces alert.onYes while it runs
@@ -2467,7 +2467,7 @@ void editor::App::showAlert(){
                     }
                 }
                 ImGui::SameLine();
-                if (ImGui::Button("No", ImVec2(120, 0))) {
+                if (ImGui::Button(ICON_FA_XMARK " No", ImVec2(120, 0))) {
                     alert.needShow = false;
                     ImGui::CloseCurrentPopup();
                     // a copy: the callback may open another alert, which replaces alert.onNo while it runs
@@ -2479,12 +2479,20 @@ void editor::App::showAlert(){
                 // For three-button alerts, show Yes, No and Cancel buttons (or their labels)
                 float windowWidth = ImGui::GetWindowSize().x;
                 const float padding = ImGui::GetStyle().FramePadding.x * 2.0f;
-                const float yesWidth = std::max(120.0f, ImGui::CalcTextSize(alert.yesLabel.c_str()).x + padding);
-                const float noWidth = std::max(120.0f, ImGui::CalcTextSize(alert.noLabel.c_str()).x + padding);
+                auto alertLabel = [](const std::string& text, bool yes) {
+                    const char* icon = yes ? ICON_FA_CHECK : ICON_FA_XMARK;
+                    if (text == "Save") icon = ICON_FA_FLOPPY_DISK;
+                    else if (text == "Discard Changes" || text == "Don't Save") icon = ICON_FA_TRASH_CAN;
+                    return std::string(icon) + " " + text;
+                };
+                const std::string yesDisplay = alertLabel(alert.yesLabel, true);
+                const std::string noDisplay = alertLabel(alert.noLabel, false);
+                const float yesWidth = std::max(120.0f, ImGui::CalcTextSize(yesDisplay.c_str()).x + padding);
+                const float noWidth = std::max(120.0f, ImGui::CalcTextSize(noDisplay.c_str()).x + padding);
                 float buttonsWidth = yesWidth + noWidth + 120.0f + ImGui::GetStyle().ItemSpacing.x * 2.0f;
                 ImGui::SetCursorPosX(std::max(0.0f, (windowWidth - buttonsWidth) * 0.5f));
 
-                if (ImGui::Button(alert.yesLabel.c_str(), ImVec2(yesWidth, 0))) {
+                if (ImGui::Button(yesDisplay.c_str(), ImVec2(yesWidth, 0))) {
                     alert.needShow = false;
                     ImGui::CloseCurrentPopup();
                     // a copy: the callback may open another alert, which replaces alert.onYes while it runs
@@ -2493,7 +2501,7 @@ void editor::App::showAlert(){
                     }
                 }
                 ImGui::SameLine();
-                if (ImGui::Button(alert.noLabel.c_str(), ImVec2(noWidth, 0))) {
+                if (ImGui::Button(noDisplay.c_str(), ImVec2(noWidth, 0))) {
                     alert.needShow = false;
                     ImGui::CloseCurrentPopup();
                     // a copy: the callback may open another alert, which replaces alert.onNo while it runs
@@ -2502,7 +2510,7 @@ void editor::App::showAlert(){
                     }
                 }
                 ImGui::SameLine();
-                if (ImGui::Button("Cancel", ImVec2(120, 0))) {
+                if (ImGui::Button(ICON_FA_XMARK " Cancel", ImVec2(120, 0))) {
                     alert.needShow = false;
                     ImGui::CloseCurrentPopup();
                     // a copy: the callback may open another alert, which replaces alert.onCancel while it runs
@@ -4517,7 +4525,7 @@ void editor::App::drawSaveProjectAsTemplate() {
     else ImGui::TextDisabled("%s", (userDir / id).string().c_str());
     if (!saveTemplateMessage.empty()) ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.3f, 1.0f), "%s", saveTemplateMessage.c_str());
     ImGui::BeginDisabled(!problem.empty());
-    if (EditorModal::button("Save", "ok", ImVec2(Theme::dpi(100.0f), 0))) {
+    if (EditorModal::button(ICON_FA_FLOPPY_DISK " Save", "ok", ImVec2(Theme::dpi(100.0f), 0))) {
         // the thumbnail is the Scene view (480 wide)
         std::vector<uint8_t> png;
         if (SceneProject* scene = project.getSelectedScene(); scene && scene->sceneRender) {
@@ -4536,7 +4544,7 @@ void editor::App::drawSaveProjectAsTemplate() {
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(Theme::dpi(100.0f), 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(Theme::dpi(100.0f), 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
 }
 

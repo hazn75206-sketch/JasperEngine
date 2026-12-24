@@ -128,7 +128,7 @@ namespace {
             EditorModal::pathField("source", s.source, sizeof(s.source));
             ImGui::InputText("##titleImportSource", s.source, sizeof(s.source));
             ImGui::SameLine();
-            if (ImGui::Button("Browse...")) {
+            if (ImGui::Button(ICON_FA_FOLDER_OPEN " Browse...")) {
                 const std::string file = FileDialogs::openFileDialogFiltered("", "Title Art sources", "json,psd,psb,svg");
                 if (!file.empty()) std::snprintf(s.source, sizeof(s.source), "%s", file.c_str());
             }
@@ -139,10 +139,10 @@ namespace {
             EditorModal::error(s.error);
             if (!s.error.empty()) ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.4f, 1.0f), "%s", s.error.c_str());
             ImGui::BeginDisabled(!s.source[0] || !project);
-            if (EditorModal::button("Import", "ok")) runImport(project);
+            if (EditorModal::button(ICON_FA_FILE_IMPORT " Import", "ok")) runImport(project);
             ImGui::EndDisabled();
             ImGui::SameLine();
-            if (EditorModal::button("Cancel", "cancel")) {
+            if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) {
                 s.dialog = false;
                 ImGui::CloseCurrentPopup();
             }
@@ -417,7 +417,7 @@ namespace {
         }
         if (!s.message.empty()) ImGui::TextWrapped("%s", s.message.c_str());
         if (!s.files.empty()) {
-            if (ImGui::Button("Show in Folder")) EditorSettingsWindow::openInFileManager(s.folder);
+            if (ImGui::Button(ICON_FA_FOLDER_OPEN " Show in Folder")) EditorSettingsWindow::openInFileManager(s.folder);
             for (const std::string& f : s.files) ImGui::BulletText("%s", f.c_str());
         }
         ImGui::End();
@@ -478,7 +478,7 @@ namespace {
                 ImGui::SetTooltip("%s", text.c_str());
             }
             ImGui::SameLine();
-            if (ImGui::SmallButton("Clear")) {
+            if (ImGui::SmallButton(ICON_FA_XMARK " Clear")) {
                 if (std::shared_ptr<TitleArtDocument> d = TitleArtDocument::open(project, document.string(), nullptr)) {
                     d->edit(ta::Json{{"op", "set"}, {"values", ta::Json{{"import_notes", ta::Json::array()}}}}, TitleArtEditOptions{"Clear Import Notes"});
                 }

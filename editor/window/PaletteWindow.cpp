@@ -955,10 +955,10 @@ void editor::PaletteWindow::show() {
                 ImGui::TextWrapped("%s", notice.c_str());
                 ImGui::PopStyleColor();
                 if (!tooManySource.empty()) {
-                    if (ImGui::Button("Import the First 256")) importFile(tooManySource);
+                    if (ImGui::Button(ICON_FA_FILE_IMPORT " Import the First 256")) importFile(tooManySource);
                     ImGui::SameLine();
                 }
-                if (ImGui::SmallButton("Dismiss##palette_notice")) {
+                if (ImGui::SmallButton(ICON_FA_XMARK " Dismiss##palette_notice")) {
                     notice.clear();
                     tooManySource.clear();
                 }
@@ -1355,9 +1355,9 @@ void editor::PaletteWindow::drawRenamePopup() {
     if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
     ImGui::SetNextItemWidth(Theme::dpi(220.0f));
     const bool entered = ImGui::InputText("##rename_text", renameBuffer, sizeof(renameBuffer), ImGuiInputTextFlags_EnterReturnsTrue);
-    const bool ok = ImGui::Button("OK##rename_ok") || entered;
+    const bool ok = ImGui::Button(ICON_FA_CHECK " OK##rename_ok") || entered;
     ImGui::SameLine();
-    const bool cancel = ImGui::Button("Cancel##rename_cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape, false);
+    const bool cancel = ImGui::Button(ICON_FA_XMARK " Cancel##rename_cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape, false);
     if (ok) {
         const pxc::Palette& p = base();
         const std::string name = renameBuffer;
@@ -1747,7 +1747,7 @@ void editor::PaletteWindow::drawRampDialog() {
         ImGui::SameLine();
         const bool haveSwatch = loaded && !selection.empty() && palette.validIndex(selection.front());
         ImGui::BeginDisabled(!haveSwatch);
-        if (ImGui::Button("Use Selected Swatch")) recipe.base = palette.colors[selection.front()];
+        if (ImGui::Button(ICON_FA_CHECK " Use Selected Swatch")) recipe.base = palette.colors[selection.front()];
         ImGui::EndDisabled();
 
         ImGui::SliderInt("Darker", &recipe.darker, 0, pixelart::RampRecipe::kMaxSteps, "%d", ImGuiSliderFlags_AlwaysClamp);
@@ -1810,7 +1810,7 @@ void editor::PaletteWindow::drawRampDialog() {
             return op;
         };
         ImGui::BeginDisabled(!canEdit || rampName[0] == 0);
-        if (ImGui::Button("Add to Palette##generate_ramp_add")) {
+        if (ImGui::Button(ICON_FA_PALETTE " Add to Palette##generate_ramp_add")) {
             const pxc::Palette& p = base();
             const int ramps = (int)p.ramps.size();
             if (editOps(nlohmann::json::array({generateOp("")}), "Generate Ramp")) {
@@ -1825,7 +1825,7 @@ void editor::PaletteWindow::drawRampDialog() {
         ImGui::SameLine();
         const bool haveRamp = loaded && selectedRamp >= 0 && selectedRamp < (int)palette.ramps.size();
         ImGui::BeginDisabled(!canEdit || !haveRamp);
-        if (ImGui::Button("Replace Ramp##generate_ramp_replace") && haveRamp) {
+        if (ImGui::Button(ICON_FA_PALETTE " Replace Ramp##generate_ramp_replace") && haveRamp) {
             editOps(nlohmann::json::array({generateOp(palette.ramps[selectedRamp].name)}), "Replace Ramp");
         }
         ImGui::EndDisabled();
@@ -1902,12 +1902,12 @@ void editor::PaletteWindow::drawLospecDialog() {
             ImGui::TextWrapped("Offline: the editor has no network access here (no curl, or network access is off in Preferences).");
             ImGui::PopStyleColor();
             ImGui::TextWrapped("Download the palette's .hex from its Lospec page and import it, or drop it on the Palette window.");
-            if (ImGui::Button("Import File...##lospec_import")) {
+            if (ImGui::Button(ICON_FA_FILE_IMPORT " Import File...##lospec_import")) {
                 const std::string chosen = FileDialogs::openFileDialog(project ? FileUtils::pathToUtf8(project->getAssetsPath()) : std::string());
                 if (!chosen.empty()) importFile(FileUtils::pathFromUtf8(chosen));
             }
             ImGui::SameLine();
-            if (ImGui::Button("Check Again##lospec_retry")) lospecOffline = paletteNetworkOffline();
+            if (ImGui::Button(ICON_FA_MAGNIFYING_GLASS " Check Again##lospec_retry")) lospecOffline = paletteNetworkOffline();
         } else {
             ImGui::BeginDisabled(running);
             ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - Theme::dpi(80.0f));
@@ -1916,11 +1916,11 @@ void editor::PaletteWindow::drawLospecDialog() {
             ImGui::EndDisabled();
             ImGui::SameLine();
             if (running) {
-                if (ImGui::Button("Cancel##lospec_cancel", ImVec2(-1.0f, 0.0f))) {
+                if (ImGui::Button(ICON_FA_XMARK " Cancel##lospec_cancel", ImVec2(-1.0f, 0.0f))) {
                     lospec->cancelled = true;
                     lospec->client.cancel();
                 }
-            } else if ((ImGui::Button("Fetch##lospec_fetch", ImVec2(-1.0f, 0.0f)) || entered) && lospecInput[0]) {
+            } else if ((ImGui::Button(ICON_FA_DOWNLOAD " Fetch##lospec_fetch", ImVec2(-1.0f, 0.0f)) || entered) && lospecInput[0]) {
                 startLospecFetch();
             }
             if (running) {
@@ -1932,7 +1932,7 @@ void editor::PaletteWindow::drawLospecDialog() {
                 ImGui::TextWrapped("%s", lospecError.message.c_str());
                 ImGui::PopStyleColor();
                 if (!lospecError.fix.empty()) ImGui::TextWrapped("%s", lospecError.fix.c_str());
-                if (lospecError.kind == "network_unavailable" && ImGui::Button("Import File...##lospec_error_import")) {
+                if (lospecError.kind == "network_unavailable" && ImGui::Button(ICON_FA_FILE_IMPORT " Import File...##lospec_error_import")) {
                     const std::string chosen = FileDialogs::openFileDialog(project ? FileUtils::pathToUtf8(project->getAssetsPath()) : std::string());
                     if (!chosen.empty()) importFile(FileUtils::pathFromUtf8(chosen));
                 }
@@ -1953,7 +1953,7 @@ void editor::PaletteWindow::drawLospecDialog() {
                     pwh::drawColor(drawList, min, ImVec2(min.x + cell, min.y + cell), found.colors[i]);
                 }
                 ImGui::BeginDisabled(!project);
-                if (ImGui::Button("Create##lospec_create")) {
+                if (ImGui::Button(ICON_FA_PLUS " Create##lospec_create")) {
                     const std::string slug = found.source.id.empty() ? lospecSlug : found.source.id;
                     if (!createPaletteFile(found, palettesFolder(), slug).empty()) {
                         lospecResult.reset();
@@ -2008,7 +2008,7 @@ void editor::PaletteWindow::drawTextureImportDialog() {
             ImGui::EndDragDropTarget();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Browse...##from_texture_browse", ImVec2(-1.0f, 0.0f))) {
+        if (ImGui::Button(ICON_FA_FOLDER_OPEN " Browse...##from_texture_browse", ImVec2(-1.0f, 0.0f))) {
             const std::string chosen =
                 FileDialogs::openFileDialog(project ? FileUtils::pathToUtf8(project->getAssetsPath()) : std::string(), FILE_DIALOG_IMAGE);
             if (!chosen.empty()) std::snprintf(textureImportPath, sizeof(textureImportPath), "%s", chosen.c_str());
@@ -2026,7 +2026,7 @@ void editor::PaletteWindow::drawTextureImportDialog() {
             ImGui::Text("%c Reading the texture...", spinner[(int)(ImGui::GetTime() * 8.0) % 4]);
         } else {
             ImGui::BeginDisabled(textureImportPath[0] == 0 || !project);
-            if (ImGui::Button("Create##from_texture_create")) {
+            if (ImGui::Button(ICON_FA_PLUS " Create##from_texture_create")) {
                 textureImportError.clear();
                 textureImportSource = FileUtils::pathFromUtf8(textureImportPath);
                 if (textureImportSource.is_relative() && project) textureImportSource = project->getProjectPath() / textureImportSource;
@@ -2321,7 +2321,7 @@ void editor::PaletteWindow::drawUsage() {
         }
     }
     ImGui::BeginDisabled(!applyDialog || !loaded);
-    if (ImGui::Button("Apply Palette...##usage_apply")) {
+    if (ImGui::Button(ICON_FA_PALETTE " Apply Palette...##usage_apply")) {
         applyDialog->open(usageTexture, FileUtils::pathToGenericUtf8(project->normalizeToProjectRelative(file)), false);
     }
     ImGui::EndDisabled();

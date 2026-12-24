@@ -159,21 +159,21 @@ void TestRunnerWindow::drawToolbar(Project* project) {
     gametests::TestRun& run = gametests::TestRun::get();
     const bool running = run.running();
     ImGui::BeginDisabled(running || root.empty() || project->isAnyScenePlaying());
-    if (ImGui::Button("Run All")) startRun("", false, nullptr);
+    if (ImGui::Button(ICON_FA_PLAY " Run All")) startRun("", false, nullptr);
     ImGui::SameLine();
     std::string selection;
     for (const auto& [id, on] : checked)
         if (on) selection += (selection.empty() ? "" : ",") + id;
     if (selection.empty() && !selected.empty()) selection = selected;
     ImGui::BeginDisabled(selection.empty());
-    if (ImGui::Button("Run Selected")) startRun(selection, false, nullptr);
+    if (ImGui::Button(ICON_FA_PLAY " Run Selected")) startRun(selection, false, nullptr);
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (ImGui::Button("Rerun Failed")) startRun("", true, nullptr);
+    if (ImGui::Button(ICON_FA_PLAY " Rerun Failed")) startRun("", true, nullptr);
     ImGui::EndDisabled();
     if (running) {
         ImGui::SameLine();
-        if (ImGui::Button("Cancel")) run.cancel();
+        if (ImGui::Button(ICON_FA_XMARK " Cancel")) run.cancel();
     }
     ImGui::SameLine();
     ImGui::SetNextItemWidth(Theme::dpi(130.0f));
@@ -188,7 +188,7 @@ void TestRunnerWindow::drawToolbar(Project* project) {
     const char* statuses[] = {"All", "Failed", "Skipped", "Unverified On..."};
     ImGui::Combo("##TestRunnerStatus", &statusFilter, statuses, 4);
     ImGui::SameLine();
-    if (ImGui::Button("Create")) ImGui::OpenPopup("##TestRunnerCreate");
+    if (ImGui::Button(ICON_FA_PLUS " Create")) ImGui::OpenPopup("##TestRunnerCreate");
     drawCreateMenu(project);
 }
 
@@ -361,13 +361,13 @@ void TestRunnerWindow::drawDetail(Project* project) {
             ImGui::PushID(name.c_str());
             std::vector<std::string> written;
             std::string error;
-            if (ImGui::Button("Accept Image")) {
+            if (ImGui::Button(ICON_FA_CHECK " Accept Image")) {
                 if (gametests::acceptCaptures(project, {r->spec.id + "/" + name}, false, written, error)) message = "Accepted " + written[0];
                 else message = error;
                 releasePreviews();
             }
             ImGui::SameLine();
-            if (ImGui::Button("Accept For This Target Only")) {
+            if (ImGui::Button(ICON_FA_CHECK " Accept For This Target Only")) {
                 if (gametests::acceptCaptures(project, {r->spec.id + "/" + name}, true, written, error)) message = "Accepted " + written[0];
                 else message = error;
                 releasePreviews();
@@ -391,7 +391,7 @@ void TestRunnerWindow::show(App&, Project* project) {
         ImGui::Spacing();
         ImGui::TextUnformatted("No tests yet:");
         ImGui::SameLine();
-        if (ImGui::Button("Create Test Folder")) {
+        if (ImGui::Button(ICON_FA_FOLDER_PLUS " Create Test Folder")) {
             std::vector<std::string> blocking;
             const std::string folder = gametests::folderToCreate(projectDir, blocking);
             std::string error;
@@ -441,7 +441,7 @@ void TestRunnerWindow::show(App&, Project* project) {
     if (EditorModal::begin("Create Test Script##TestRunner", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         EditorModal::message("A new Tests/<name>.test.lua from the template.");
         EditorModal::inputText("Name", "name", scriptName, sizeof(scriptName));
-        if (EditorModal::button("Create", "ok")) {
+        if (EditorModal::button(ICON_FA_PLUS " Create", "ok")) {
             std::string start;
             if (const SceneProject* sp = project->getScene(project->getStartSceneId()))
                 start = FileUtils::pathToGenericUtf8(project->normalizeToProjectRelative(sp->filepath));
@@ -455,7 +455,7 @@ void TestRunnerWindow::show(App&, Project* project) {
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel")) ImGui::CloseCurrentPopup();
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }
     ImGui::End();

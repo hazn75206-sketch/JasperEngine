@@ -28,6 +28,7 @@
 #include "window/HeightImportFields.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 #include "util/FileUtils.h"
 
 #include <algorithm>
@@ -365,7 +366,7 @@ void editor::CreateTerrainDialog::show(){
     }
     if (settings.shape == StartShape::ImportRaw){
         // R61's fields and preview; the file's size becomes Heightmap Resolution
-        if (EditorModal::button("Choose File...", "choose_import")) chooseImportFile();
+        if (EditorModal::button(ICON_FA_FOLDER_OPEN " Choose File...", "choose_import")) chooseImportFile();
         if (drawHeightImportFields(importPath, importBytes, importOptions, settings.imported, settings.height, &importSetsHeight)) useImportedSize();
         if (importSetsHeight && importOptions.range == HeightRange::Source && importOptions.sourceMax > importOptions.sourceMin){
             settings.height = importOptions.sourceMax - importOptions.sourceMin;
@@ -376,7 +377,7 @@ void editor::CreateTerrainDialog::show(){
     ImGui::SameLine();
     ImGui::TextDisabled("%s", settings.baseLayer.empty() ? "None" : settings.baseLayer.c_str());
     ImGui::SameLine();
-    if (EditorModal::button("Browse...", "base_layer")){
+    if (EditorModal::button(ICON_FA_FOLDER_OPEN " Browse...", "base_layer")){
         const std::string chosen = FileDialogs::openFileDialog(project->getAssetsPath().string(), FILE_DIALOG_IMAGE);
         if (!chosen.empty()){
             if (project->isInsideAssetsPath(chosen)){
@@ -388,7 +389,7 @@ void editor::CreateTerrainDialog::show(){
     }
     if (!settings.baseLayer.empty()){
         ImGui::SameLine();
-        if (EditorModal::button("Clear", "base_layer_clear")) settings.baseLayer.clear();
+        if (EditorModal::button(ICON_FA_XMARK " Clear", "base_layer_clear")) settings.baseLayer.clear();
     }
     // T2 R61: generated after Create, from a preset; its recommended size and height fill the fields above.
     // An imported file is the start shape instead.
@@ -420,7 +421,7 @@ void editor::CreateTerrainDialog::show(){
     ImGui::TextDisabled("%s", memoryLine(settings).c_str());
 
     ImGui::Separator();
-    if (EditorModal::button("Create", "ok", ImVec2(8.0f * ImGui::GetFontSize(), 0))){
+    if (EditorModal::button(ICON_FA_PLUS " Create", "ok", ImVec2(8.0f * ImGui::GetFontSize(), 0))){
         error.clear();
         // with a preset, Create waits for its heights (one step, made when they are ready)
         const bool made = settings.noisePreset.empty()
@@ -434,7 +435,7 @@ void editor::CreateTerrainDialog::show(){
         }
     }
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(8.0f * ImGui::GetFontSize(), 0))){
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(8.0f * ImGui::GetFontSize(), 0))){
         isOpen = false;
         ImGui::CloseCurrentPopup();
     }

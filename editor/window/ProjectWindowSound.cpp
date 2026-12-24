@@ -23,6 +23,7 @@
 #include "util/Util.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <fstream>
 #include <map>
@@ -147,7 +148,7 @@ void editor::ProjectWindow::drawPlaceholderSoundDialog() {
         ImGui::SliderFloat("##target", &dialog.loudness, -40.0f, -6.0f, "%.1f LUFS");
     }
     if (!dialog.error.empty()) ImGui::TextWrapped("%s", dialog.error.c_str());
-    if (ImGui::Button("Create")) {
+    if (ImGui::Button(ICON_FA_PLUS " Create")) {
         const fs::path relative = uniqueRelativePath(placeholderSoundDirectory, std::string(presets[(size_t)dialog.preset].name), ".wav");
         if (writePlaceholder(project, (project->getProjectPath() / relative).parent_path(), relative.stem().string(), dialog, dialog.error)) {
             scanDirectory(currentPath);
@@ -155,7 +156,7 @@ void editor::ProjectWindow::drawPlaceholderSoundDialog() {
         }
     }
     ImGui::SameLine();
-    if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+    if (ImGui::Button(ICON_FA_XMARK " Cancel")) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
 }
 

@@ -242,7 +242,7 @@ void AudioMixerWindow::drawToolbar() {
     ImGui::Text("%s%s", shown.c_str(), isProjectMixer() ? "  (project mixer)" : "");
     if (!chosenFile.empty() && !isProjectMixer()) {
         ImGui::SameLine();
-        if (ImGui::SmallButton("Show Project Mixer")) open();
+        if (ImGui::SmallButton(ICON_FA_SLIDERS " Show Project Mixer")) open();
     }
 
     ImGui::SameLine();
@@ -857,7 +857,7 @@ void AudioMixerWindow::drawPopups() {
         EditorModal::error(taken ? "'" + name + "' is exposed already" : name.empty() ? "The name is empty." : std::string());
         ImGui::TextDisabled("Lua: AudioMixer.setFloat(\"%s\", value)", name.c_str());
         ImGui::BeginDisabled(name.empty() || taken);
-        if (EditorModal::button("Expose", "ok") || (enter && !name.empty() && !taken)) {
+        if (EditorModal::button(ICON_FA_EYE " Expose", "ok") || (enter && !name.empty() && !taken)) {
             AudioMixerDef next = def;
             next.exposed.push_back({name, exposeTarget, false});
             commit(next);
@@ -865,7 +865,7 @@ void AudioMixerWindow::drawPopups() {
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel")) ImGui::CloseCurrentPopup();
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }
 
@@ -883,14 +883,14 @@ void AudioMixerWindow::drawPopups() {
             textfit::wrappedDisabled("Its Audio Sources play through Master until a group of that name exists again.");
             EditorModal::message("Delete '" + group->name + "'" + (count > 1 ? " and its " + std::to_string(count - 1) + " subgroup(s)" : std::string()) +
                                  "? Its Audio Sources play through Master until a group of that name exists again.");
-            if (EditorModal::button("Delete", "yes")) {
+            if (EditorModal::button(ICON_FA_TRASH_CAN " Delete", "yes")) {
                 AudioMixerDef next = def;
                 AudioMixerDocument::removeGroup(next, group->id);
                 if (commit(next) && selectedGroup == pendingDeleteGroup) selectedGroup.clear();
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
-            if (EditorModal::button("Cancel", "cancel")) ImGui::CloseCurrentPopup();
+            if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
     }

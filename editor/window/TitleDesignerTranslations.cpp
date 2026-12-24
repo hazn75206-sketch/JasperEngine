@@ -140,10 +140,10 @@ namespace {
         }
         ImGui::SameLine(0.0f, 24.0f);
         ImGui::BeginDisabled(!state.editable());
-        if (ImGui::Button("Import...")) importStrings(state);
+        if (ImGui::Button(ICON_FA_FILE_IMPORT " Import...")) importStrings(state);
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Export...")) ImGui::OpenPopup("##stringsExport");
+        if (ImGui::Button(ICON_FA_FILE_EXPORT " Export...")) ImGui::OpenPopup("##stringsExport");
         if (ImGui::BeginPopup("##stringsExport")) {
             if (ImGui::MenuItem("CSV...")) exportStrings(state, false);
             if (ImGui::MenuItem("XLIFF 1.2 (one per language)...")) exportStrings(state, true);

@@ -188,7 +188,7 @@ void VoxelCreateDialog::draw() {
     }
 
     ImGui::BeginDisabled(!problem.empty());
-    if (EditorModal::button("Create", "ok", ImVec2(ImGui::GetFontSize() * 7.0f, 0.0f))) {
+    if (EditorModal::button(ICON_FA_PLUS " Create", "ok", ImVec2(ImGui::GetFontSize() * 7.0f, 0.0f))) {
         const Entity entity = createVoxelVolume(project, sceneId, options, &error);
         if (entity != NULL_ENTITY) {
             // the slow bases run as a job the panel shows; the rest resolved already
@@ -205,7 +205,7 @@ void VoxelCreateDialog::draw() {
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(ImGui::GetFontSize() * 7.0f, 0.0f))) {
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(ImGui::GetFontSize() * 7.0f, 0.0f))) {
         isOpen = false;
         ImGui::CloseCurrentPopup();
     }

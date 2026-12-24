@@ -307,7 +307,7 @@ void ExportWindow::drawPlayerRows() {
         for (const std::string& r : m_methodChoice.reasons) all += "- " + r + "\n";
         ImGui::SetItemTooltip("%s", all.c_str());
         ImGui::SameLine();
-        if (ImGui::SmallButton("Export as project")) selectPlatform(m_platform, false);
+        if (ImGui::SmallButton(ICON_FA_FILE_EXPORT " Export as project")) selectPlatform(m_platform, false);
         ImGui::SetItemTooltip("Writes the Android Studio project instead (Build Type: C++ Source Project).");
     } else {
         const std::string reason = m_methodChoice.reasons.empty() ? std::string("Compile chosen") : m_methodChoice.reasons.front();
@@ -410,7 +410,7 @@ void ExportWindow::drawPlayerRows() {
         if (android.keystorePath.empty()) ImGui::TextDisabled("Debug keystore (testing only)");
         else ImGui::Text("%s (%s)", android.keystorePath.string().c_str(), android.keystoreAlias.c_str());
         ImGui::SameLine();
-        if (ImGui::SmallButton("Keystore...")) {
+        if (ImGui::SmallButton(ICON_FA_KEY " Keystore...")) {
             m_playerSettingsRequested = true;
             m_isOpen = false;
             ImGui::CloseCurrentPopup();
@@ -431,7 +431,7 @@ void ExportWindow::drawPlayerRows() {
                 } else {
                     ImGui::TextColored(warningColor, ICON_FA_CIRCLE_XMARK " %s", probe.displayName.c_str());
                     ImGui::SameLine();
-                    const std::string label = probe.downloadBytes ? "Install (" + megabytes(probe.downloadBytes) + ")" : std::string("Install");
+                    const std::string label = std::string(ICON_FA_DOWNLOAD " ") + (probe.downloadBytes ? "Install (" + megabytes(probe.downloadBytes) + ")" : std::string("Install"));
                     ImGui::BeginDisabled(toolchains::ToolchainInstallTask::get().running());
                     if (ImGui::SmallButton(label.c_str())) {
                         // the editor's one install (its licence dialog and progress), then the checklist again
@@ -487,7 +487,7 @@ void ExportWindow::drawRuntimeDownload() {
         const std::string overlay = megabytes(received) + (m_download->size ? " / " + megabytes(m_download->size) : std::string());
         ImGui::ProgressBar(m_download->size ? fraction : -1.0f * float(ImGui::GetTime()), ImVec2(-Theme::dpi(80.0f), 0), overlay.c_str());
         ImGui::SameLine();
-        if (ImGui::Button("Cancel##RuntimeDownload")) m_download->cancel.store(true);
+        if (ImGui::Button(ICON_FA_XMARK " Cancel##RuntimeDownload")) m_download->cancel.store(true);
         Backend::getApp().requestRedraw();
         return;
     }
@@ -507,7 +507,7 @@ void ExportWindow::drawRuntimeDownload() {
     }
     if (PlayerRuntimes::isReleaseEditor()) {
         const uint64_t size = PlayerRuntimes::archiveSize(m_playerRuntimeId);
-        const std::string label = "Download (" + megabytes(size) + ")##RuntimeDownload";
+        const std::string label = std::string(ICON_FA_DOWNLOAD " Download (") + megabytes(size) + ")##RuntimeDownload";
         if (ImGui::Button(label.c_str())) startRuntimeDownload(m_playerRuntimeId);
         ImGui::SameLine();
         ImGui::TextDisabled("%s", m_playerRuntimeId.c_str());
@@ -563,7 +563,7 @@ void ExportWindow::drawEngineLibraryRow() {
                            ImVec2(m_engineLibraryTask->cancellable ? -Theme::dpi(80.0f) : -1.0f, 0), overlay.c_str());
         if (m_engineLibraryTask->cancellable) {
             ImGui::SameLine();
-            if (ImGui::Button("Cancel##EngineLibraryTask")) m_engineLibraryTask->cancel.store(true);
+            if (ImGui::Button(ICON_FA_XMARK " Cancel##EngineLibraryTask")) m_engineLibraryTask->cancel.store(true);
         }
         Backend::getApp().requestRedraw();
         return;
@@ -611,7 +611,7 @@ void ExportWindow::drawEngineLibraryRow() {
     }
     if (chosen.use == EngineLibraryUse::Prebuilt && chosen.downloadBytes > 0 && !chosen.installed() && chosen.archive.empty()) {
         ImGui::SameLine();
-        if (ImGui::SmallButton("Download##EngineLibrary")) {
+        if (ImGui::SmallButton(ICON_FA_DOWNLOAD " Download##EngineLibrary")) {
             const std::string id = chosen.id;
             const uint64_t size = chosen.downloadBytes;
             startEngineLibraryTask("Downloading " + id, true, [id, size](EngineLibraryTask& task, std::string& message) {
@@ -639,7 +639,7 @@ void ExportWindow::drawEngineLibraryRow() {
             ImGui::AlignTextToFramePadding();
             ImGui::TextDisabled("%s (App Store)", block.fixLabel.c_str());
         } else if (block.fix != toolchains::Action::None) {
-            clicked = ImGui::Button((block.fixLabel + "##EngineLibraryFix").c_str());
+            clicked = ImGui::Button((std::string(ICON_FA_WRENCH " ") + block.fixLabel + "##EngineLibraryFix").c_str());
         }
         if (clicked && (block.fix == toolchains::Action::Install || block.fix == toolchains::Action::AcceptLicences)) {
             // the editor's one toolchain install (its progress and the SDK licence the user answers)
@@ -689,7 +689,7 @@ void ExportWindow::drawEngineLibraryRow() {
             });
         }
         ImGui::SameLine();
-        if (ImGui::Button("Compile Locally##EngineLibrary")) setEngineLibraryMode("local");
+        if (ImGui::Button(ICON_FA_HAMMER " Compile Locally##EngineLibrary")) setEngineLibraryMode("local");
         ImGui::SetItemTooltip("Compile the engine on this computer instead (minutes the first time): Engine Library > Compile Locally.");
     }
     if (m_engineLibraryTask) {
@@ -752,13 +752,13 @@ void ExportWindow::drawKeystorePasswordDialog() {
     const float width = Theme::dpi(120.0f);
     ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - width * 2.0f - ImGui::GetStyle().ItemSpacing.x);
     ImGui::BeginDisabled(m_keystorePassword[0] == '\0');
-    if (EditorModal::button("Build", "ok", ImVec2(width, 0))) {
+    if (EditorModal::button(ICON_FA_HAMMER " Build", "ok", ImVec2(width, 0))) {
         ImGui::CloseCurrentPopup();
         startConfiguredExport(m_pendingOverwrite);
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(width, 0))) {
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(width, 0))) {
         std::fill(std::begin(m_keystorePassword), std::end(m_keystorePassword), '\0');
         std::fill(std::begin(m_keyPassword), std::end(m_keyPassword), '\0');
         ImGui::CloseCurrentPopup();
@@ -852,7 +852,7 @@ void ExportWindow::drawWindowsSigningSection() {
             if (ImGui::IsItemDeactivatedAfterEdit() || (edited && !ImGui::IsItemActive()))
                 setSigningValue("windows.signing.certificate", std::string(buffer.data()));
             ImGui::SameLine();
-            if (ImGui::Button("Browse...##SignCertificate")) {
+            if (ImGui::Button(ICON_FA_FOLDER_OPEN " Browse...##SignCertificate")) {
                 const std::string picked = FileDialogs::openFileDialogFiltered(FileUtils::pathToUtf8(signing.certificate.parent_path()),
                                                                                "Certificates", "pfx,p12");
                 if (!picked.empty()) setSigningValue("windows.signing.certificate", picked);
@@ -964,13 +964,13 @@ void ExportWindow::drawSigningPasswordDialog() {
     ImGui::Spacing();
     const float width = Theme::dpi(120.0f);
     ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - width * 2.0f - ImGui::GetStyle().ItemSpacing.x);
-    if (EditorModal::button("Build", "ok", ImVec2(width, 0))) {
+    if (EditorModal::button(ICON_FA_HAMMER " Build", "ok", ImVec2(width, 0))) {
         ImGui::CloseCurrentPopup();
         m_signingPasswordEntered = true;
         startConfiguredExport(m_pendingOverwrite);
     }
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(width, 0))) {
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(width, 0))) {
         std::fill(std::begin(m_signingPassword), std::end(m_signingPassword), '\0');
         ImGui::CloseCurrentPopup();
     }
@@ -1104,7 +1104,7 @@ void ExportWindow::drawPublishTargets() {
     ImGui::InputTextWithHint("##NewTarget", "new target name", m_newTargetName, sizeof(m_newTargetName));
     ImGui::SameLine();
     ImGui::BeginDisabled(!publish::isIdentifier(m_newTargetName) || m_publishing.targets.count(m_newTargetName));
-    if (ImGui::Button("Add Target")) {
+    if (ImGui::Button(ICON_FA_PLUS " Add Target")) {
         publish::PublishTarget target;
         // this platform's build folder as Build Settings remembers it
         const ShipPlatform platform = shipPlatform();
@@ -1134,7 +1134,7 @@ void ExportWindow::drawPublishActions() {
     ImGui::SameLine();
     const bool named = publish::isIdentifier(release);
     ImGui::BeginDisabled(!named);
-    if (ImGui::Button("Prepare")) {
+    if (ImGui::Button(ICON_FA_LIST_CHECK " Prepare")) {
         publish::PrepareRequest request;
         request.projectDir = projectDir;
         request.projectName = m_project->getName();
@@ -1154,7 +1154,7 @@ void ExportWindow::drawPublishActions() {
     }
     ImGui::SetItemTooltip("Validate every target's build, copy it into the release, split the debug symbols, write release.json");
     ImGui::SameLine();
-    if (ImGui::Button("Verify")) {
+    if (ImGui::Button(ICON_FA_LIST_CHECK " Verify")) {
         startPublishJob("Verify " + release, [releaseDir](const publish::PublishTools&, std::string& message) {
             std::vector<std::string> problems;
             publish::ReleaseInfo info;
@@ -1182,7 +1182,7 @@ void ExportWindow::drawPublishActions() {
     const std::string branch = m_steamBranch;
     const bool preview = m_steamPreview;
     ImGui::BeginDisabled(!named);
-    if (ImGui::Button("Steam VDF")) {
+    if (ImGui::Button(ICON_FA_FILE_CODE " Steam VDF")) {
         startPublishJob("SteamPipe scripts of " + release, [releaseDir, preview, branch](const publish::PublishTools&, std::string& message) {
             fs::path app;
             std::vector<fs::path> depots;
@@ -1192,7 +1192,7 @@ void ExportWindow::drawPublishActions() {
         });
     }
     ImGui::SameLine();
-    if (ImGui::Button("Upload...")) m_confirmUpload = true;
+    if (ImGui::Button(ICON_FA_UPLOAD " Upload...")) m_confirmUpload = true;
     ImGui::EndDisabled();
 
     // ---- Steam Deck
@@ -1227,7 +1227,7 @@ void ExportWindow::drawPublishActions() {
     const publish::DeckSettings deck = m_publishing.deck;
     const std::string deckTarget = m_deckTarget;
     ImGui::BeginDisabled(!named || deckTarget.empty() || deck.host.empty());
-    if (ImGui::Button("Deploy to Deck")) {
+    if (ImGui::Button(ICON_FA_UPLOAD " Deploy to Deck")) {
         startPublishJob("Deploy " + release + " to " + deck.host, [releaseDir, deckTarget, deck](const publish::PublishTools& tools, std::string& message) {
             std::string output;
             const bool ok = publish::deckDeploy(releaseDir, deckTarget, deck, tools, output, message);
@@ -1238,7 +1238,7 @@ void ExportWindow::drawPublishActions() {
     ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::BeginDisabled(deck.host.empty());
-    if (ImGui::Button("Rollback")) {
+    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Rollback")) {
         startPublishJob("Rollback on " + deck.host, [deck](const publish::PublishTools& tools, std::string& message) {
             std::string output;
             const bool ok = publish::deckRollback(deck, tools, output, message);
@@ -1256,7 +1256,7 @@ void ExportWindow::drawPublishActions() {
             ImGui::AlignTextToFramePadding();
             ImGui::Text("%s...", m_publishJob->title.c_str());
             ImGui::SameLine();
-            if (ImGui::SmallButton("Cancel##PublishJob")) m_publishJob->cancel.store(true);
+            if (ImGui::SmallButton(ICON_FA_XMARK " Cancel##PublishJob")) m_publishJob->cancel.store(true);
             Backend::getApp().requestRedraw();
         } else {
             std::lock_guard<std::mutex> lock(m_publishJob->mutex);
@@ -1287,7 +1287,7 @@ void ExportWindow::drawPublishActions() {
         EditorModal::inputTextWithHint("##SteamUser", "steam_user", "Steam build account", m_steamUser, sizeof(m_steamUser));
         const std::string user = m_steamUser;
         ImGui::BeginDisabled(user.empty());
-        if (EditorModal::button("Upload", "ok", ImVec2(Theme::dpi(120.0f), 0))) {
+        if (EditorModal::button(ICON_FA_UPLOAD " Upload", "ok", ImVec2(Theme::dpi(120.0f), 0))) {
             const fs::path steamcmd = platform::ExternalTools::steamcmd().path;
             startPublishJob("Upload " + release + " to Steam", [releaseDir, user, branch, steamcmd](const publish::PublishTools& tools, std::string& message) {
                 if (!publish::steamUpload(releaseDir, user, branch, steamcmd, tools, message)) return false;
@@ -1298,7 +1298,7 @@ void ExportWindow::drawPublishActions() {
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel", ImVec2(Theme::dpi(120.0f), 0))) ImGui::CloseCurrentPopup();
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(Theme::dpi(120.0f), 0))) ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }
 }
@@ -1314,7 +1314,7 @@ void ExportWindow::drawPublishTab() {
     if (!m_publishingError.empty()) ImGui::TextColored(warningColor, ICON_FA_TRIANGLE_EXCLAMATION " %s", m_publishingError.c_str());
 
     if (!m_publishingExists && m_publishing.targets.empty()) {
-        if (ImGui::Button("Create publishing.json")) {
+        if (ImGui::Button(ICON_FA_FILE_CIRCLE_PLUS " Create publishing.json")) {
             m_publishing = publish::defaultPublishingConfig({{buildPlatformName(shipPlatform()), m_targetDir.generic_string()}});
             savePublishing();
         }
@@ -1342,13 +1342,13 @@ void ExportWindow::drawPublishTab() {
     }
     ImGui::SameLine();
     ImGui::BeginDisabled(!m_publishingDirty);
-    if (ImGui::Button("Save")) {
+    if (ImGui::Button(ICON_FA_FLOPPY_DISK " Save")) {
         const std::vector<std::string> problems = m_publishing.check();
         if (problems.empty()) savePublishing();
         else m_publishingError = problems.front();
     }
     ImGui::SameLine();
-    if (ImGui::Button("Revert")) loadPublishing();
+    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Revert")) loadPublishing();
     ImGui::EndDisabled();
     if (m_publishingDirty) {
         ImGui::SameLine();
@@ -1378,7 +1378,7 @@ void ExportWindow::drawAndroidTemplateRow() {
     }
     ImGui::SameLine();
     ImGui::BeginDisabled(m_rebuildAndroidTemplate);
-    if (ImGui::SmallButton("Rebuild Android Template")) m_rebuildAndroidTemplate = true;
+    if (ImGui::SmallButton(ICON_FA_HAMMER " Rebuild Android Template")) m_rebuildAndroidTemplate = true;
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("The next build runs Gradle again for this project's Android template, even when the cached one is up to date.");
     // R10: a per-build setting an SDK's merge rule acts on rebuilds the template when it changes, and says why

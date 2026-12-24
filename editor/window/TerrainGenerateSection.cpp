@@ -329,10 +329,10 @@ namespace {
 
         const bool canRun = loadError.empty() && !project->isAnyScenePlaying();
         ImGui::BeginDisabled(!canRun);
-        if (ImGui::Button("Preview##generate")) start(project, sceneId, entity, true, *terrain);
+        if (ImGui::Button(ICON_FA_EYE " Preview##generate")) start(project, sceneId, entity, true, *terrain);
         UIProbe::item("terrain.generate.preview");
         ImGui::SameLine();
-        if (ImGui::Button("Apply##generate")) start(project, sceneId, entity, false, *terrain);
+        if (ImGui::Button(ICON_FA_CHECK " Apply##generate")) start(project, sceneId, entity, false, *terrain);
         UIProbe::item("terrain.generate.apply");
         ImGui::EndDisabled();
         ImGui::EndDisabled();
@@ -341,7 +341,7 @@ namespace {
             ImGui::ProgressBar(run->progress(), ImVec2(ImGui::GetContentRegionAvail().x * 0.6f, 0.0f), runIsPreview ? "Previewing" : "Generating");
             UIProbe::item("terrain.generate.progress");
             ImGui::SameLine();
-            if (ImGui::Button("Cancel##generate")) run->cancel();
+            if (ImGui::Button(ICON_FA_XMARK " Cancel##generate")) run->cancel();
             UIProbe::item("terrain.generate.cancel");
             if (UIProbe::enabled() && run->progress() >= 0.9f) UIProbe::item("terrain.generate.cancel.evaluated");
         }

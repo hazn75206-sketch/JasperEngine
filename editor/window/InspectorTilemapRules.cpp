@@ -20,6 +20,7 @@
 #include "tilemap/TileRulesWindow.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <string>
 #include <utility>
@@ -126,10 +127,10 @@ void editor::InspectorWindow::drawTilemapLayerRulesButtons(SceneProject* scenePr
     const TilemapLayerComponent& layer = scene->getComponent<TilemapLayerComponent>(layerEntity);
     if (layer.tileRules.empty()) return;
     const bool ruleLayer = tilemapvalues::isRuleLayer(layer);
-    if (ImGui::Button("Edit Rules")) inspectortilemaprules::editRules(project, layer.tileRules, layer.ruleLayer);
+    if (ImGui::Button(ICON_FA_PEN " Edit Rules")) inspectortilemaprules::editRules(project, layer.tileRules, layer.ruleLayer);
     ImGui::SetItemTooltip("Open the Tile Rules%s", ruleLayer ? " at this layer's rule layer" : "");
     ImGui::SameLine();
-    if (ImGui::Button("Refresh##tileRulesRefresh")) {
+    if (ImGui::Button(ICON_FA_ROTATE " Refresh##tileRulesRefresh")) {
         // the asset read again from its file, then every Rule layer reading it solves again
         const std::string path = TileRulesPool::pathOf(layer.tileRules);
         TileRulesPool::invalidate(path);

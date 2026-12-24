@@ -153,7 +153,7 @@ void editor::RagdollWizardDialog::show(){
         ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "%s", error.c_str());
     }
 
-    if (EditorModal::button("Create", "ok", ImVec2(8.0f * ImGui::GetFontSize(), 0))){
+    if (EditorModal::button(ICON_FA_PLUS " Create", "ok", ImVec2(8.0f * ImGui::GetFontSize(), 0))){
         RagdollBuildResult result;
         if (applyRagdollWizard(project, sceneId, root, bones, settings, result, error)){
             isOpen = false;
@@ -161,7 +161,7 @@ void editor::RagdollWizardDialog::show(){
         }
     }
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(8.0f * ImGui::GetFontSize(), 0))){
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(8.0f * ImGui::GetFontSize(), 0))){
         isOpen = false;
         ImGui::CloseCurrentPopup();
     }

@@ -380,7 +380,7 @@ void BitmapFontInspector::drawSource(){
             write();
         }
         // D8: detection fills the file once
-        if (ImGui::Button("Detect##bfDetectCell")){
+        if (ImGui::Button(ICON_FA_MAGNIFYING_GLASS " Detect##bfDetectCell")){
             int w = 0, h = 0, gx = 0, gy = 0;
             if (bfi::cellFromFileName(settings.file, w, h) ||
                     (!sheet.rgba.empty() && bfi::detectGridCell(sheet.rgba.data(), sheet.width, sheet.height, w, h, gx, gy))){
@@ -412,7 +412,7 @@ void BitmapFontInspector::drawSource(){
             source["pixel_size"] = std::clamp(size, 0, 64);
             write();
         }
-        if (ImGui::Button("Detect##bfDetectSize")){
+        if (ImGui::Button(ICON_FA_MAGNIFYING_GLASS " Detect##bfDetectSize")){
             const int detected = editor::pixelart::detectedPixelFontSize(asset.parent_path() / FileUtils::pathFromUtf8(settings.file), project->getAssetsPath());
             if (detected > 0){
                 source["pixel_size"] = detected;
@@ -694,7 +694,7 @@ void BitmapFontInspector::drawKerning(){
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 4);
     ImGui::DragInt("##bfKernNew", &kernAmount, 0.1f, -32, 32);
     ImGui::SameLine();
-    if (ImGui::Button("Add Pair##bfKernAdd") && bfiFirst(kernLeft) && bfiFirst(kernRight)){
+    if (ImGui::Button(ICON_FA_PLUS " Add Pair##bfKernAdd") && bfiFirst(kernLeft) && bfiFirst(kernRight)){
         const std::string l = bfiUtf8(bfiFirst(kernLeft)), r = bfiUtf8(bfiFirst(kernRight));
         bool replaced = false;
         if (doc.contains("kerning"))
@@ -831,7 +831,7 @@ bool BitmapFontInspector::drawFontSheetBanner(Project* project, const fs::path& 
         return false;
     ImGui::TextColored(ImVec4(0.55f, 0.8f, 1.0f, 1.0f), ICON_FA_FONT " This looks like a font sheet (%dx%d cells):", w, h);
     ImGui::SameLine();
-    if (ImGui::SmallButton("Create Bitmap Font##bfBanner")){
+    if (ImGui::SmallButton(ICON_FA_FONT " Create Bitmap Font##bfBanner")){
         std::string error;
         if (editor::pixelart::createBitmapFont(project, image, error).empty())
             ImGui::SetTooltip("%s", error.c_str());

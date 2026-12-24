@@ -399,7 +399,7 @@ void editor::ApplyPaletteDialog::drawButtons() {
     const bool ready = resultCurrent() && !applyTask.isValid();
     const bool png = apd::lowerExtension(texture) == ".png";
     ImGui::BeginDisabled(!ready || !png);
-    if (ImGui::Button("Apply##apply_write")) {
+    if (ImGui::Button(ICON_FA_CHECK " Apply##apply_write")) {
         if (writeResult(texture, reduce ? "Reduce Colours" : "Apply Palette")) {
             Out::info("%s: %s.", reduce ? "Reduce Colours" : "Apply Palette", FileUtils::pathToUtf8(texture.filename()).c_str());
             windowOpen = false;
@@ -410,7 +410,7 @@ void editor::ApplyPaletteDialog::drawButtons() {
     else ImGui::SetItemTooltip("Rewrite the texture (one undo step; its .meta and GUID stay)");
     ImGui::SameLine();
     ImGui::BeginDisabled(!ready);
-    if (ImGui::Button("Save As...##apply_save_as")) {
+    if (ImGui::Button(ICON_FA_FLOPPY_DISK " Save As...##apply_save_as")) {
         const std::string chosen = FileDialogs::saveFileDialog(FileUtils::pathToUtf8(texture.parent_path()),
                                                                FileUtils::pathToUtf8(texture.stem()) + (reduce ? " Reduced.png" : " Palette.png"),
                                                                "PNG image", "png");
@@ -422,7 +422,7 @@ void editor::ApplyPaletteDialog::drawButtons() {
     }
     if (reduce) {
         ImGui::SameLine();
-        if (ImGui::Button("Save Palette As...##apply_save_palette")) savePaletteAs();
+        if (ImGui::Button(ICON_FA_FLOPPY_DISK " Save Palette As...##apply_save_palette")) savePaletteAs();
         ImGui::SetItemTooltip("Write the colours Reduce Colours found as a .palette");
     }
     ImGui::EndDisabled();

@@ -181,7 +181,7 @@ void editor::InspectorWindow::drawTextComponent(ComponentType cpType, SceneProje
         ipfCommit<unsigned int>(project, sceneProject, entities, "fontSize", (unsigned int)((k + 1) * native));
     if ((int)text.fontSize != k * native){
         ImGui::SameLine();
-        if (ImGui::SmallButton("Snap##textPixelSizeSnap"))
+        if (ImGui::SmallButton(ICON_FA_MAGNET " Snap##textPixelSizeSnap"))
             ipfCommit<unsigned int>(project, sceneProject, entities, "fontSize", (unsigned int)(k * native));
         if (ImGui::IsItemHovered())
             ImGui::SetTooltip("Font Size %u is not a multiple of %d: it draws at %d", text.fontSize, native, k * native);

@@ -117,10 +117,10 @@ bool InputRecordingInspector::draw(const std::vector<fs::path>& selection) {
     }
     if (playing && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("A replay starts its own session: stop Play first");
     ImGui::SameLine();
-    if (ImGui::Button("Capture Screenshots...##InputRecordingCapture")) CaptureScreenshotsDialog::get().open(relative);
+    if (ImGui::Button(ICON_FA_CAMERA " Capture Screenshots...##InputRecordingCapture")) CaptureScreenshotsDialog::get().open(relative);
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (ImGui::Button("Open As Text##InputRecordingText")) {
+    if (ImGui::Button(ICON_FA_FILE_CODE " Open As Text##InputRecordingText")) {
         if (CodeEditor* editor = Backend::getApp().getCodeEditor()) editor->openFile(FileUtils::pathToUtf8(file));
     }
     if (!message.empty()) {

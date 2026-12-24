@@ -3835,7 +3835,7 @@ void editor::HierarchyWindow::showPartialLoadBanner(const SceneProject& scenePro
                        dropped, dropped == 1 ? "" : "s", kept);
     ImGui::PopStyleColor();
     ImGui::SameLine();
-    if (ImGui::SmallButton("Details##PartialLoad")) {
+    if (ImGui::SmallButton(ICON_FA_CIRCLE_INFO " Details##PartialLoad")) {
         for (const LoadIssue& issue : sceneProject.loadReport.issues) {
             if (issue.fate == LoadIssueFate::Dropped) {
                 Out::error(issue.consoleLine());

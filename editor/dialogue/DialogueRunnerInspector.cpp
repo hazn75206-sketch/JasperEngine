@@ -82,9 +82,9 @@ void editor::InspectorWindow::drawDialogueRunnerComponent(ComponentType cpType, 
             ImGui::EndDisabled();
             ImGui::PopID();
         }
-        if (!anyEnabled && ImGui::Button("Advance")) runner.advance();
+        if (!anyEnabled && ImGui::Button(ICON_FA_PLAY " Advance")) runner.advance();
         UIProbe::item("inspector.dialoguerunner.advance");
     } else if (component->state == "waiting") {
-        if (ImGui::Button("Resume")) runner.resume();
+        if (ImGui::Button(ICON_FA_PLAY " Resume")) runner.resume();
     }
 }

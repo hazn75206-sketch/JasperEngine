@@ -289,7 +289,7 @@ void editor::InspectorWindow::drawStochasticRotationWarning(ComponentType cpType
     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.6f, 0.2f, 1.0f));
     ImGui::TextWrapped("%s: rotated tiles will look tilted. Keep Rotation at 0.", NormalMapTilt::describe(file, tilt.degrees).c_str());
     ImGui::PopStyleColor();
-    if (ImGui::SmallButton(("Set Rotation to 0##" + rotationProperty).c_str())){
+    if (ImGui::SmallButton((std::string(ICON_FA_ROTATE_LEFT " Set Rotation to 0##") + rotationProperty).c_str())){
         MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
         for (const Entity& entity : entities){
             multiCmd->addPropertyCmd<float>(project, sceneProject->id, entity, cpType, rotationProperty, 0.0f, onValueChanged);
@@ -654,7 +654,7 @@ void editor::InspectorWindow::drawSceneDefaultShader(SceneProject* sceneProject,
             ImGui::AlignTextToFramePadding();
             ImGui::TextDisabled("Unused values (%zu)", unused);
             ImGui::TableSetColumnIndex(1);
-            if (ImGui::SmallButton("Remove##unused_values"))
+            if (ImGui::SmallButton(ICON_FA_MINUS " Remove##unused_values"))
                 setValues(used, false);
             ImGui::SetItemTooltip("Values this shader does not declare (kept from another shader)");
         }

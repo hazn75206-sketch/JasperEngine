@@ -1034,7 +1034,7 @@ void editor::GameWindow::drawToolbar() {
         const uint32_t shownId = getTargetSceneId();
         const std::vector<Entity> selected = project->getSelectedEntities(shownId);
         ImGui::BeginDisabled(selected.size() != 1);
-        if (ImGui::Button("Contact Sheet...##GameContactSheet")) {
+        if (ImGui::Button(ICON_FA_IMAGE " Contact Sheet...##GameContactSheet")) {
             if (!contactSheet) contactSheet = std::make_unique<ContactSheetWindow>(project);
             contactSheet->open(shownId, selected.front());
         }
@@ -1324,7 +1324,7 @@ void editor::GameWindow::drawPlayDataMenu() {
             ImGui::TextColored(Theme::Colors::ErrorText, "%s", snapshotError.c_str());
             EditorModal::error(snapshotError);
         }
-        if (EditorModal::button(exists ? "Replace" : "Save", "ok")) {
+        if (EditorModal::button(exists ? ICON_FA_ARROWS_ROTATE " Replace" : ICON_FA_FLOPPY_DISK " Save", "ok")) {
             std::string error, warning;
             if (gametests::PlayData::get().saveSnapshot(project, name, error, warning)) {
                 if (!warning.empty()) Out::warning("%s", warning.c_str());
@@ -1335,7 +1335,7 @@ void editor::GameWindow::drawPlayDataMenu() {
             }
         }
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel")) ImGui::CloseCurrentPopup();
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }
 }
@@ -1370,7 +1370,7 @@ void editor::GameWindow::drawCustomResolutionPopup() {
     resolution.dpi = customDpi;
     std::string error;
     ImGui::BeginDisabled(resolution.name.empty());
-    if (EditorModal::button("Add", "ok")) {
+    if (EditorModal::button(ICON_FA_PLUS " Add", "ok")) {
         if (addCustomResolution(resolution, &error)) {
             setResolution(resolution.name);
             ImGui::CloseCurrentPopup();
@@ -1378,7 +1378,7 @@ void editor::GameWindow::drawCustomResolutionPopup() {
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel")) ImGui::CloseCurrentPopup();
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) ImGui::CloseCurrentPopup();
     EditorModal::error(error);
     if (!error.empty()) ImGui::TextColored(Theme::Colors::WarningText, "%s", error.c_str());
     ImGui::EndPopup();
@@ -1530,7 +1530,7 @@ void editor::GameWindow::drawDeviceMenu() {
         for (float* value : {&edit.top, &edit.bottom, &edit.left, &edit.right, &edit.cornerRadius, &edit.dpi}) {
             if (!std::isfinite(*value) || *value < 0.0f) *value = 0.0f;
         }
-        if (ImGui::Button("Apply##CustomDevice")) {
+        if (ImGui::Button(ICON_FA_CHECK " Apply##CustomDevice")) {
             settings.custom = edit;
             settings.device = "custom";
             applySimulation();
@@ -1538,7 +1538,7 @@ void editor::GameWindow::drawDeviceMenu() {
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Cancel##CustomDevice")) ImGui::CloseCurrentPopup();
+        if (ImGui::Button(ICON_FA_XMARK " Cancel##CustomDevice")) ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }
 
@@ -1553,7 +1553,7 @@ void editor::GameWindow::drawDeviceMenu() {
         const bool entered = ImGui::InputText("##CustomLanguage", customLanguage, sizeof(customLanguage),
                                               ImGuiInputTextFlags_EnterReturnsTrue);
         ImGui::SameLine();
-        if (ImGui::Button("Apply") || entered) {
+        if (ImGui::Button(ICON_FA_CHECK " Apply") || entered) {
             settings.language = LocaleRules::normalize(customLanguage);
             applySimulation();
             saveSettings();
@@ -1577,12 +1577,12 @@ void editor::GameWindow::drawDeviceMenu() {
         changed |= ImGui::SliderFloat("Y##GameTilt", &acceleration.y, -1.0f, 1.0f, "%.2f");
         ImGui::SetNextItemWidth(Theme::dpi(220.0f));
         changed |= ImGui::SliderFloat("Z##GameTilt", &acceleration.z, -1.0f, 1.0f, "%.2f");
-        if (ImGui::Button("Face Up##GameTilt")) {
+        if (ImGui::Button(ICON_FA_CUBE " Face Up##GameTilt")) {
             acceleration = Vector3(0.0f, 0.0f, -1.0f);
             changed = true;
         }
         ImGui::SameLine();
-        if (ImGui::Button("Upright##GameTilt")) {
+        if (ImGui::Button(ICON_FA_ARROW_UP " Upright##GameTilt")) {
             acceleration = Vector3(0.0f, -1.0f, 0.0f);
             changed = true;
         }
@@ -1969,7 +1969,7 @@ void editor::GameWindow::drawReplayBar(ImVec2 areaMin, ImVec2 areaSize) {
             }
         }
         ImGui::SameLine();
-        if (ImGui::Button("Run To Frame##ReplayBar") || entered) {
+        if (ImGui::Button(ICON_FA_PLAY " Run To Frame##ReplayBar") || entered) {
             std::string error;
             replayBarMessage = replay.runTo(replayRunTo, error) ? std::string() : error;
         }

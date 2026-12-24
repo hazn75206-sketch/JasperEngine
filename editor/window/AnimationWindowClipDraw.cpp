@@ -148,7 +148,7 @@ void AnimationWindowClip::drawToolbar(SceneProject* sceneProject){
         const bool on = c.isPreviewing();
         ImGui::BeginDisabled(!on && !blocker.empty());
         if (on) ImGui::PushStyleColor(ImGuiCol_Button, Theme::Colors::ButtonActivated);
-        if (ImGui::Button("Preview##clip_preview")) togglePreview(sceneProject);
+        if (ImGui::Button(ICON_FA_EYE " Preview##clip_preview")) togglePreview(sceneProject);
         // UI tests: the toggle and whether it is on (its highlight)
         UIProbe::item(on ? "clip.preview.on" : "clip.preview.off");
         if (on) ImGui::PopStyleColor();
@@ -486,7 +486,7 @@ void AnimationWindowClip::drawEmptyState(SceneProject* sceneProject){
         centered("The clip of state '" + c.getStateName() + "' can't be opened (missing or not a clip).", &Theme::Colors::WarningText, 1.0f);
     }
     centered("To begin animating " + name + ", create an Animation Clip.", nullptr, 1.0f);
-    const char* button = "Create...";
+    const char* button = ICON_FA_FILE_CIRCLE_PLUS " Create...";
     const float bw = ImGui::CalcTextSize(button).x + ImGui::GetStyle().FramePadding.x * 2.0f;
     ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), (avail.x - bw) * 0.5f));
     const bool canCreate = sceneProject && sceneProject->id == bound->id && sceneProject->playState == ScenePlayState::STOPPED;
@@ -576,7 +576,7 @@ void AnimationWindowClip::drawBanners(SceneProject* sceneProject){
             ImGui::SameLine();
             const bool canFix = sceneProject && sceneProject->id == c.getSceneId() && sceneProject->playState == ScenePlayState::STOPPED;
             ImGui::BeginDisabled(!canFix);
-            if (ImGui::SmallButton("Reload Models in Node Hierarchy")){
+            if (ImGui::SmallButton(ICON_FA_ROTATE " Reload Models in Node Hierarchy")){
                 ClipActionResult result;
                 std::string error;
                 c.stopPreview();
@@ -1289,7 +1289,7 @@ void AnimationWindowClip::drawSheet(SceneProject* sceneProject, bool focused){
     const ImVec2 bottom = ImGui::GetCursorScreenPos();
     ImGui::SetCursorScreenPos(ImVec2(origin.x + 2.0f * m.s, bottom.y));
     ImGui::PushStyleColor(ImGuiCol_Button, view == View::Dopesheet ? Theme::Colors::ButtonActivated : ImGui::GetStyleColorVec4(ImGuiCol_Button));
-    if (ImGui::SmallButton("Dopesheet") && view != View::Dopesheet){
+    if (ImGui::SmallButton(ICON_FA_TABLE_CELLS " Dopesheet") && view != View::Dopesheet){
         view = View::Dopesheet;
         saveSettings();
     }
@@ -1297,7 +1297,7 @@ void AnimationWindowClip::drawSheet(SceneProject* sceneProject, bool focused){
     ImGui::SetItemTooltip("The keys of every property in rows");
     ImGui::SameLine(0.0f, 2.0f * m.s);
     ImGui::PushStyleColor(ImGuiCol_Button, view == View::Curves ? Theme::Colors::ButtonActivated : ImGui::GetStyleColorVec4(ImGuiCol_Button));
-    if (ImGui::SmallButton("Curves") && view != View::Curves){
+    if (ImGui::SmallButton(ICON_FA_CHART_LINE " Curves") && view != View::Curves){
         view = View::Curves;
         saveSettings();
     }
@@ -1713,7 +1713,7 @@ void AnimationWindowClip::drawRebindPopup(){
                        users, users == 1 ? "Player" : "Players", rebindSceneUsers, rebindPrefabUsers);
     if (rebindCandidates.empty()){
         ImGui::TextColored(Theme::Colors::SubtleText, "Bind a GameObject (or preview on the clip's model) to pick the new path.");
-        if (ImGui::Button("Close")) ImGui::CloseCurrentPopup();
+        if (ImGui::Button(ICON_FA_XMARK " Close")) ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
         return;
     }
@@ -1744,7 +1744,7 @@ void AnimationWindowClip::drawRebindPopup(){
         ImGui::PopID();
     }
     ImGui::EndChild();
-    if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+    if (ImGui::Button(ICON_FA_XMARK " Cancel")) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
 }
 

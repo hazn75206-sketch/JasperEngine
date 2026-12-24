@@ -786,7 +786,8 @@ static void drawDirectorySetting(
     }
 
     const ImGuiStyle& style = ImGui::GetStyle();
-    float browseWidth = ImGui::CalcTextSize("Browse").x + style.FramePadding.x * 2.0f;
+    const std::string browseLabel = std::string(ICON_FA_FOLDER_OPEN " ") + buttonId;
+    float browseWidth = ImGui::CalcTextSize(browseLabel.c_str()).x + style.FramePadding.x * 2.0f;
     float pathWidth = std::max(1.0f, ImGui::GetContentRegionAvail().x - browseWidth - style.ItemSpacing.x - (tooltip ? helpMarkerWidth() : 0.0f));
 
     fs::path displayPath = directory.empty() ? defaultDirectory : directory;
@@ -796,10 +797,10 @@ static void drawDirectorySetting(
     ImGui::SameLine();
     bool browse = false;
     if (project) {
-        browse = ImGui::Button(buttonId);
+        browse = ImGui::Button(browseLabel.c_str());
     } else {
         ImGui::BeginDisabled();
-        ImGui::Button(buttonId);
+        ImGui::Button(browseLabel.c_str());
         ImGui::EndDisabled();
     }
     endSettingsRow(tooltip);
@@ -908,15 +909,17 @@ static void drawProjectFilePathSetting(
     projectBeginSettingsRow(label);
 
     const ImGuiStyle& style = ImGui::GetStyle();
-    float browseWidth = ImGui::CalcTextSize("Browse").x + style.FramePadding.x * 2.0f;
-    float clearWidth = ImGui::CalcTextSize("Clear").x + style.FramePadding.x * 2.0f;
+    const std::string browseLabel = std::string(ICON_FA_FOLDER_OPEN " ") + browseId;
+    const std::string clearLabel = std::string(ICON_FA_XMARK " ") + clearId;
+    float browseWidth = ImGui::CalcTextSize(browseLabel.c_str()).x + style.FramePadding.x * 2.0f;
+    float clearWidth = ImGui::CalcTextSize(clearLabel.c_str()).x + style.FramePadding.x * 2.0f;
     float pathWidth = std::max(1.0f, ImGui::GetContentRegionAvail().x - browseWidth - clearWidth - style.ItemSpacing.x * 2.0f);
 
     fs::path displayPath = imagePath.empty() ? fs::path("<None>") : imagePath;
     Widgets::pathDisplay(pathId, displayPath, Vector2(pathWidth, ImGui::GetFrameHeight()));
 
     ImGui::SameLine();
-    if (ImGui::Button(browseId)) {
+    if (ImGui::Button(browseLabel.c_str())) {
         std::string defaultPath = project ? project->getProjectPath().string() : std::string();
         std::string selectedPath = FileDialogs::openFileDialog(defaultPath, filter, false);
         if (!selectedPath.empty()) {
@@ -932,7 +935,7 @@ static void drawProjectFilePathSetting(
 
     ImGui::SameLine();
     ImGui::BeginDisabled(imagePath.empty());
-    if (ImGui::Button(clearId)) {
+    if (ImGui::Button(clearLabel.c_str())) {
         imagePath.clear();
     }
     ImGui::EndDisabled();
@@ -1502,7 +1505,7 @@ void ProjectSettingsWindow::drawSettings() {
         ImGui::SetCursorPos(ImVec2(std::max(style.WindowPadding.x, ImGui::GetWindowContentRegionMax().x - buttonsWidth), footerY));
     }
     ImGui::BeginDisabled(!canSave);
-    if (EditorModal::button("OK", "ok", ImVec2(buttonWidth, 0))) {
+    if (EditorModal::button(ICON_FA_CHECK " OK", "ok", ImVec2(buttonWidth, 0))) {
         if (m_assetsDir != m_project->getAssetsDir() || m_luaDir != m_project->getLuaDir()) {
             m_rootsPlan = m_project->planAssetRootChange(m_assetsDir, m_luaDir, false);
             m_rootsConfirmRequested = true;
@@ -1534,7 +1537,7 @@ void ProjectSettingsWindow::drawSettings() {
 
     ImGui::SameLine();
     // Escape cancels a Listen of the Input page first
-    if (EditorModal::button("Cancel", "cancel", ImVec2(buttonWidth, 0)) ||
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(buttonWidth, 0)) ||
         (!listening && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Escape, false))) {
         m_isOpen = false;
         ImGui::CloseCurrentPopup();
@@ -1600,7 +1603,7 @@ void ProjectSettingsWindow::drawRootsConfirmation() {
     ImGui::Separator();
     const float buttonWidth = Theme::dpi(projectSettingsButtonWidth);
     if (plan.blocker.empty()) {
-        if (EditorModal::button("Move and Apply", "yes", ImVec2(buttonWidth * 1.4f, 0))) {
+        if (EditorModal::button(ICON_FA_CHECK " Move and Apply", "yes", ImVec2(buttonWidth * 1.4f, 0))) {
             const AssetRootChange done = m_project->changeAssetRoots(m_assetsDir, m_luaDir, false);
             ImGui::CloseCurrentPopup();
             if (!done.ok()) {
@@ -1621,7 +1624,7 @@ void ProjectSettingsWindow::drawRootsConfirmation() {
         }
         ImGui::SameLine();
     }
-    if (EditorModal::button("Cancel", "cancel", ImVec2(buttonWidth, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(buttonWidth, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
         if (!plan.blocker.empty()) m_rootsError = plan.blocker;
         ImGui::CloseCurrentPopup();
     }
@@ -1711,7 +1714,7 @@ void ProjectSettingsWindow::drawPlayerSettings() {
                     Widgets::pathDisplay("##WindowIconPath", iconDisplay, Vector2(pathWidth, ImGui::GetFrameHeight()));
 
                     ImGui::SameLine();
-                    if (ImGui::Button("Browse##windowicon")) {
+                    if (ImGui::Button(ICON_FA_FOLDER_OPEN " Browse##windowicon")) {
                         std::string defaultPath = m_project->getProjectPath().string();
                         std::string selectedPath = FileDialogs::openFileDialog(defaultPath, FILE_DIALOG_IMAGE, false);
                         if (!selectedPath.empty()) {
@@ -1729,7 +1732,7 @@ void ProjectSettingsWindow::drawPlayerSettings() {
 
                     ImGui::SameLine();
                     ImGui::BeginDisabled(m_windowIcon.empty());
-                    if (ImGui::Button("Clear##windowicon")) {
+                    if (ImGui::Button(ICON_FA_XMARK " Clear##windowicon")) {
                         m_windowIcon.clear();
                     }
                     ImGui::EndDisabled();
@@ -2237,7 +2240,7 @@ void ProjectSettingsWindow::drawAssetStrippingSettings() {
             ImGui::PushID((std::string(id) + std::to_string(i)).c_str());
             ImGui::TextUnformatted(globs[i].c_str());
             ImGui::SameLine();
-            if (ImGui::SmallButton("Remove")) remove = (int)i;
+            if (ImGui::SmallButton(ICON_FA_MINUS " Remove")) remove = (int)i;
             ImGui::PopID();
         }
         if (remove >= 0) globs.erase(globs.begin() + remove);
@@ -2247,7 +2250,7 @@ void ProjectSettingsWindow::drawAssetStrippingSettings() {
         std::string error;
         const bool valid = buildglob::isValid(input, error);
         ImGui::BeginDisabled(!valid);
-        if (ImGui::Button((std::string("Add##") + id).c_str())) {
+        if (ImGui::Button((std::string(ICON_FA_PLUS " Add##") + id).c_str())) {
             if (std::find(globs.begin(), globs.end(), std::string(input)) == globs.end()) globs.push_back(input);
             input[0] = '\0';
         }
@@ -2835,7 +2838,7 @@ void ProjectSettingsWindow::drawShaderCreationSettings() {
                 // the editor's own cache directory (a game's: ShaderPool.clearShaderCache)
                 if (std::string(field.name) == "cacheCompiledShaders") {
                     ImGui::SameLine();
-                    if (ImGui::SmallButton("Clear##CompiledShaderCache")) {
+                    if (ImGui::SmallButton(ICON_FA_XMARK " Clear##CompiledShaderCache")) {
                         const CommandDef* clear = CommandCatalog::editor().find("assets.clearCompiledShaderCache");
                         if (clear && clear->run) clear->run(CommandArgs{});
                     }
@@ -2856,7 +2859,7 @@ void ProjectSettingsWindow::drawShaderCreationSettings() {
             projectBeginSettingsRow("Warm-up List");
             ImGui::Text("%d shaders, %d pipelines", counts.value("shaders", 0), counts.value("pipelines", 0));
             ImGui::SameLine();
-            if (ImGui::SmallButton("Clear##ShaderWarmup")) {
+            if (ImGui::SmallButton(ICON_FA_XMARK " Clear##ShaderWarmup")) {
                 const CommandDef* clear = CommandCatalog::editor().find("assets.clearShaderWarmup");
                 if (clear && clear->run) clear->run(CommandArgs{});
             }
@@ -3119,7 +3122,7 @@ void ProjectSettingsWindow::drawMeshSettings() {
         ModelCookQueue& cooks = ModelCookQueue::get();
         const bool attached = cooks.getProject() == m_project;
         ImGui::BeginDisabled(!attached);
-        if (ImGui::Button("Clear Mesh Cache")) {
+        if (ImGui::Button(ICON_FA_XMARK " Clear Mesh Cache")) {
             cooks.cancelAll();
             cooks.getCache().clear();
             cooks.invalidateAll();
@@ -3130,7 +3133,7 @@ void ProjectSettingsWindow::drawMeshSettings() {
             ImGui::TextDisabled("%s", TextureCookReport::formatBytes(cooks.getCache().totalBytes()).c_str());
         }
         ImGui::SameLine();
-        if (ImGui::Button("Open Mesh Optimization Audit")) editor::getEditorHost().openMeshAudit();
+        if (ImGui::Button(ICON_FA_LIST_CHECK " Open Mesh Optimization Audit")) editor::getEditorHost().openMeshAudit();
     });
 }
 
@@ -3496,7 +3499,7 @@ void ProjectSettingsWindow::drawTextureSettings() {
         TextureCookQueue& cooks = TextureCookQueue::get();
         const bool attached = cooks.getProject() == m_project;
         ImGui::BeginDisabled(!attached);
-        if (ImGui::Button("Clear Texture Cache")) {
+        if (ImGui::Button(ICON_FA_XMARK " Clear Texture Cache")) {
             cooks.cancelAll();
             cooks.getCache().clear();
             cooks.invalidateAll();
@@ -4051,7 +4054,7 @@ void ProjectSettingsWindow::drawInputSettings() {
             if (settingsui::beginRow("input.rebinding_overrides")) {
                 projectBeginSettingsRow("Rebinding Overrides");
                 ImGui::BeginDisabled(m_inputActionsAsset.empty());
-                if (ImGui::Button("Reset rebinding overrides")) {
+                if (ImGui::Button(ICON_FA_ROTATE_LEFT " Reset rebinding overrides")) {
                     // the key the game keeps them under (InputActions::getOverridesKey), in the editor's settings
                     std::error_code ec;
                     const fs::path relative = fs::relative(m_project->getProjectPath() / m_inputActionsAsset, m_project->getAssetsPath(), ec);
@@ -4336,7 +4339,7 @@ void ProjectSettingsWindow::drawUISettings() {
                 Widgets::pathDisplay("##UIDefaultFontPath", m_uiDefaultFont.empty() ? fs::path("<Engine font>") : fs::path(m_uiDefaultFont),
                                      Vector2(pathWidth, ImGui::GetFrameHeight()));
                 ImGui::SameLine();
-                if (ImGui::Button("Browse##uidefaultfont")) {
+                if (ImGui::Button(ICON_FA_FOLDER_OPEN " Browse##uidefaultfont")) {
                     const std::string selected = FileDialogs::openFileDialog(m_project->getAssetsPath().string(), FILE_DIALOG_FONT, false);
                     if (!selected.empty()) {
                         std::string path, error;
@@ -4346,7 +4349,7 @@ void ProjectSettingsWindow::drawUISettings() {
                 }
                 ImGui::SameLine();
                 ImGui::BeginDisabled(m_uiDefaultFont.empty());
-                if (ImGui::Button("Clear##uidefaultfont")) m_uiDefaultFont.clear();
+                if (ImGui::Button(ICON_FA_XMARK " Clear##uidefaultfont")) m_uiDefaultFont.clear();
                 ImGui::EndDisabled();
                 endSettingsRow("The font of every Text that names none (TextMesh Pro's Default Font Asset): a Text's own font comes first, "
                     "then the game language's font (Localization), then this, then the engine font. Every open scene follows a change; "
@@ -4368,9 +4371,9 @@ void ProjectSettingsWindow::drawLocalizationSettings() {
                     ImGui::PushID((int)i);
                     ImGui::TextUnformatted(titleLanguageLabel(m_localization.languages[i]).c_str());
                     ImGui::SameLine();
-                    if (i > 0 && ImGui::SmallButton("Up")) up = (int)i;
+                    if (i > 0 && ImGui::SmallButton(ICON_FA_ARROW_UP " Up")) up = (int)i;
                     ImGui::SameLine();
-                    if (ImGui::SmallButton("Remove")) remove = (int)i;
+                    if (ImGui::SmallButton(ICON_FA_MINUS " Remove")) remove = (int)i;
                     ImGui::PopID();
                 }
                 if (remove >= 0) m_localization.languages.erase(m_localization.languages.begin() + remove);
@@ -4381,7 +4384,7 @@ void ProjectSettingsWindow::drawLocalizationSettings() {
                 std::string error;
                 const bool valid = TitleArtLanguage::isValid(m_localizationInput, &error);
                 ImGui::BeginDisabled(!valid);
-                if (ImGui::Button("Add")) {
+                if (ImGui::Button(ICON_FA_PLUS " Add")) {
                     const std::string code = TitleArtLanguage::canonicalize(m_localizationInput);
                     if (std::find(m_localization.languages.begin(), m_localization.languages.end(), code) == m_localization.languages.end()) {
                         m_localization.languages.push_back(code);
@@ -4445,7 +4448,7 @@ void ProjectSettingsWindow::drawLocalizationSettings() {
                     for (const std::string& path : list) paths += (paths.empty() ? "" : ", ") + path;
                     ImGui::Text("%s: %s", titleLanguageLabel(code).c_str(), paths.c_str());
                     ImGui::SameLine();
-                    if (ImGui::SmallButton("Remove")) removeLanguage = code;
+                    if (ImGui::SmallButton(ICON_FA_MINUS " Remove")) removeLanguage = code;
                     ImGui::PopID();
                 }
                 if (!removeLanguage.empty()) m_localization.fonts.erase(removeLanguage);
@@ -4457,7 +4460,7 @@ void ProjectSettingsWindow::drawLocalizationSettings() {
                 ImGui::SameLine();
                 const bool fontValid = TitleArtLanguage::isValid(m_localizationFontLanguage) && m_localizationFontPath[0];
                 ImGui::BeginDisabled(!fontValid);
-                if (ImGui::Button("Add Font")) {
+                if (ImGui::Button(ICON_FA_FONT " Add Font")) {
                     m_localization.fonts[TitleArtLanguage::canonicalize(m_localizationFontLanguage)].push_back(m_localizationFontPath);
                     m_localizationFontPath[0] = '\0';
                 }
@@ -4497,11 +4500,11 @@ namespace {
             ImGui::SameLine();
             dialogueTextField("##hint", list[i].hint, 110.0f, "arguments");
             ImGui::SameLine();
-            if (ImGui::SmallButton("Remove")) remove = static_cast<int>(i);
+            if (ImGui::SmallButton(ICON_FA_MINUS " Remove")) remove = static_cast<int>(i);
             ImGui::PopID();
         }
         if (remove >= 0) list.erase(list.begin() + remove);
-        if (ImGui::SmallButton("Add Prefix")) list.push_back({});
+        if (ImGui::SmallButton(ICON_FA_PLUS " Add Prefix")) list.push_back({});
         ImGui::PopID();
     }
 
@@ -4542,11 +4545,11 @@ void ProjectSettingsWindow::drawDialogueSettings() {
                     ImGui::SameLine();
                     dialogueTextField("##description", variable.description, 130.0f, "description");
                     ImGui::SameLine();
-                    if (ImGui::SmallButton("Remove")) remove = static_cast<int>(i);
+                    if (ImGui::SmallButton(ICON_FA_MINUS " Remove")) remove = static_cast<int>(i);
                     ImGui::PopID();
                 }
                 if (remove >= 0) m_dialogue.variables.erase(m_dialogue.variables.begin() + remove);
-                if (ImGui::SmallButton("Add Variable")) m_dialogue.variables.push_back({});
+                if (ImGui::SmallButton(ICON_FA_PLUS " Add Variable")) m_dialogue.variables.push_back({});
                 endSettingsRow("Game-wide variables ($gold): their default is what a dialogue reads first in Play and in games; the "
                                "lint warns on a variable no dialogue or this list declares.");
             }
@@ -4559,11 +4562,11 @@ void ProjectSettingsWindow::drawDialogueSettings() {
                     ImGui::SameLine();
                     dialogueTextField("##key", m_dialogue.speakers[i].displayKey, 170.0f, ("speakers." + m_dialogue.speakers[i].id).c_str());
                     ImGui::SameLine();
-                    if (ImGui::SmallButton("Remove")) remove = static_cast<int>(i);
+                    if (ImGui::SmallButton(ICON_FA_MINUS " Remove")) remove = static_cast<int>(i);
                     ImGui::PopID();
                 }
                 if (remove >= 0) m_dialogue.speakers.erase(m_dialogue.speakers.begin() + remove);
-                if (ImGui::SmallButton("Add Speaker")) m_dialogue.speakers.push_back({});
+                if (ImGui::SmallButton(ICON_FA_PLUS " Add Speaker")) m_dialogue.speakers.push_back({});
                 endSettingsRow("The speakers lines name, for the Dialogue window's Speaker field. A line shows the text of "
                                "speakers.<id> when a String Table has it, else the id.");
             }
@@ -4693,7 +4696,7 @@ void ProjectSettingsWindow::drawPixelArtSettings() {
                 for (size_t i = 0; i < m_pixelArt.checkScreens.size(); i++) {
                     ImGui::TextUnformatted(m_pixelArt.checkScreens[i].c_str());
                     ImGui::SameLine();
-                    if (ImGui::SmallButton(("x##screen" + std::to_string(i)).c_str())) removed = (int)i;
+                    if (ImGui::SmallButton((std::string(ICON_FA_XMARK "##screen") + std::to_string(i)).c_str())) removed = (int)i;
                 }
                 if (removed >= 0) m_pixelArt.checkScreens.erase(m_pixelArt.checkScreens.begin() + removed);
                 ImGui::SetNextItemWidth(Theme::dpi(100.0f));
@@ -4702,7 +4705,7 @@ void ProjectSettingsWindow::drawPixelArtSettings() {
                 pixelart::PixelArtScreen parsed;
                 const bool valid = pixelart::parsePixelArtScreen(m_newCheckScreen, parsed);
                 ImGui::BeginDisabled(!valid);
-                if (ImGui::SmallButton("Add##CheckScreen")) {
+                if (ImGui::SmallButton(ICON_FA_PLUS " Add##CheckScreen")) {
                     m_pixelArt.checkScreens.push_back(m_newCheckScreen);
                     m_newCheckScreen[0] = '\0';
                 }
@@ -4711,7 +4714,7 @@ void ProjectSettingsWindow::drawPixelArtSettings() {
             }
             if (settingsui::beginRow("pixel_art.apply_preset")) {
                 projectBeginSettingsRow("Pixel Art Preset", false);
-                if (ImGui::Button("Apply Pixel Art Preset...")) {
+                if (ImGui::Button(ICON_FA_CHECK " Apply Pixel Art Preset...")) {
                     if (!m_presetDialog) {
                         m_presetDialog = std::make_unique<PixelArtPresetDialog>(m_project);
                     }
@@ -4749,11 +4752,11 @@ void ProjectSettingsWindow::drawLayerCollisionMatrix(const char* id, LayerCollis
     ImGui::PushID(id);
 
     // every layer, named or not, like Unity's buttons
-    if (ImGui::Button("Disable All")) {
+    if (ImGui::Button(ICON_FA_BAN " Disable All")) {
         rows.fill(LAYER_MASK_NOTHING);
     }
     ImGui::SameLine();
-    if (ImGui::Button("Enable All")) {
+    if (ImGui::Button(ICON_FA_CHECK " Enable All")) {
         rows.fill(LAYER_MASK_EVERYTHING);
     }
     ImGui::Spacing();
@@ -5225,7 +5228,7 @@ void ProjectSettingsWindow::drawSortingLayersSettings() {
         if (m_sortingLayerRemoving == layer.id) {
             ImGui::TextColored(errorColor, "%zu renderer(s) in open scenes use \"%s\"; they will draw on Default.", m_sortingLayerRemovingUses,
                                layer.name.c_str());
-            if (ImGui::Button("Remove")) {
+            if (ImGui::Button(ICON_FA_MINUS " Remove")) {
                 std::vector<SortingLayerInfo> changed = layers;
                 changed.erase(changed.begin() + (long)i);
                 applyLayers(changed, "Remove Sorting Layer");
@@ -5233,7 +5236,7 @@ void ProjectSettingsWindow::drawSortingLayersSettings() {
             }
             UIProbe::item("sorting_layers.confirm_remove");
             ImGui::SameLine();
-            if (ImGui::Button("Cancel")) m_sortingLayerRemoving = -1;
+            if (ImGui::Button(ICON_FA_XMARK " Cancel")) m_sortingLayerRemoving = -1;
         }
         ImGui::PopID();
     }
@@ -5335,7 +5338,7 @@ void ProjectSettingsWindow::drawEditorSettings() {
                 ImGui::PushID(("ExcludedFolder" + std::to_string(i)).c_str());
                 ImGui::TextUnformatted(m_excludedFolders[i].c_str());
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Remove")) remove = (int)i;
+                if (ImGui::SmallButton(ICON_FA_MINUS " Remove")) remove = (int)i;
                 ImGui::PopID();
             }
             if (remove >= 0) m_excludedFolders.erase(m_excludedFolders.begin() + remove);
@@ -5345,7 +5348,7 @@ void ProjectSettingsWindow::drawEditorSettings() {
             std::string error;
             const bool valid = buildglob::isValid(m_excludedFolderInput, error);
             ImGui::BeginDisabled(!valid);
-            if (ImGui::Button("Add##ExcludedFolder")) {
+            if (ImGui::Button(ICON_FA_PLUS " Add##ExcludedFolder")) {
                 const std::string entry = m_excludedFolderInput;
                 if (std::find(m_excludedFolders.begin(), m_excludedFolders.end(), entry) == m_excludedFolders.end()) m_excludedFolders.push_back(entry);
                 m_excludedFolderInput[0] = '\0';
@@ -5411,21 +5414,21 @@ void ProjectSettingsWindow::drawAssetLabelsSettings() {
             ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.0f);
             const bool enter = ImGui::InputText("##LabelName", m_labelNameBuffer, sizeof(m_labelNameBuffer), ImGuiInputTextFlags_EnterReturnsTrue);
             ImGui::SameLine();
-            if (ImGui::Button("Rename") || enter) {
+            if (ImGui::Button(ICON_FA_PEN " Rename") || enter) {
                 const LabelOperations::Result result = LabelOperations::rename(m_project, label.name, m_labelNameBuffer);
                 if (!result.ok) Out::warning("Asset Labels: %s", result.error.c_str());
                 m_renamingLabel.clear();
             }
             ImGui::SameLine();
-            if (ImGui::Button("Cancel")) m_renamingLabel.clear();
+            if (ImGui::Button(ICON_FA_XMARK " Cancel")) m_renamingLabel.clear();
         } else {
-            if (ImGui::Button("Rename...")) {
+            if (ImGui::Button(ICON_FA_PEN " Rename...")) {
                 m_renamingLabel = label.name;
                 std::snprintf(m_labelNameBuffer, sizeof(m_labelNameBuffer), "%s", label.name.c_str());
             }
             ImGui::SetItemTooltip("Rename it on every asset");
             ImGui::SameLine();
-            if (ImGui::Button("Delete")) {
+            if (ImGui::Button(ICON_FA_TRASH_CAN " Delete")) {
                 const LabelOperations::Result result = LabelOperations::remove(m_project, label.name);
                 if (!result.ok) Out::warning("Asset Labels: %s", result.error.c_str());
             }
@@ -5801,11 +5804,11 @@ void ProjectSettingsWindow::drawAndroidSettings() {
 
     if (settingsui::beginRow("android.permissions")) {
         projectBeginSettingsRow("Permissions");
-        if (ImGui::SmallButton("None##AndroidPermissionsNone")) {
+        if (ImGui::SmallButton(ICON_FA_XMARK " None##AndroidPermissionsNone")) {
             m_androidPermissions.clear();
         }
         ImGui::SameLine();
-        if (ImGui::SmallButton("Game Defaults##AndroidPermissionsGameDefaults")) {
+        if (ImGui::SmallButton(ICON_FA_CHECK " Game Defaults##AndroidPermissionsGameDefaults")) {
             m_androidPermissions.clear();
             m_androidPermissions.insert("internet");
             m_androidPermissions.insert("access_network_state");
@@ -5905,7 +5908,7 @@ void ProjectSettingsWindow::drawAndroidSettings() {
             ImGui::PushID(static_cast<int>(i));
             ImGui::TextUnformatted(certificates[i].c_str());
             ImGui::SameLine();
-            if (ImGui::SmallButton("Remove")) remove = static_cast<int>(i);
+            if (ImGui::SmallButton(ICON_FA_MINUS " Remove")) remove = static_cast<int>(i);
             ImGui::PopID();
         }
         if (remove >= 0) certificates.erase(certificates.begin() + remove);
@@ -5918,7 +5921,7 @@ void ProjectSettingsWindow::drawAndroidSettings() {
             if (c != ':' && c != ' ') digest.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
         const bool valid = digest.size() == 64 && std::all_of(digest.begin(), digest.end(), [](char c) { return std::isxdigit(static_cast<unsigned char>(c)) != 0; });
         ImGui::BeginDisabled(!valid);
-        if (ImGui::Button("Add##AllowedCertificate")) {
+        if (ImGui::Button(ICON_FA_PLUS " Add##AllowedCertificate")) {
             if (std::find(certificates.begin(), certificates.end(), digest) == certificates.end()) certificates.push_back(digest);
             certificateInput[0] = '\0';
         }
@@ -6370,7 +6373,7 @@ void ProjectSettingsWindow::drawApplePrivacySection(const char* platform) {
                                   ImVec2(-1.0f, -ImGui::GetFrameHeightWithSpacing()), ImGuiInputTextFlags_ReadOnly);
         if (ImGui::Button(ICON_FA_COPY " Copy")) ImGui::SetClipboardText(m_privacyPreview.c_str());
         ImGui::SameLine();
-        if (EditorModal::button("Close", "ok")) ImGui::CloseCurrentPopup();
+        if (EditorModal::button(ICON_FA_XMARK " Close", "ok")) ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }
     ImGui::PopID();
@@ -6433,7 +6436,7 @@ void ProjectSettingsWindow::drawNativePluginFolders() {
         ImGui::NewLine();
         EditorModal::error(m_newPluginFolderError);
         if (!m_newPluginFolderError.empty()) ImGui::TextColored(red, "%s", m_newPluginFolderError.c_str());
-        if (EditorModal::button("Create", "ok")) {
+        if (EditorModal::button(ICON_FA_PLUS " Create", "ok")) {
             std::vector<NativePlugins::CreatedFile> written;
             std::vector<std::string> platforms;
             for (const std::string& platform : NativePlugins::platformNames()) {
@@ -6448,7 +6451,7 @@ void ProjectSettingsWindow::drawNativePluginFolders() {
             }
         }
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel")) {
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) {
             m_newPluginFolderOpen = false;
             ImGui::CloseCurrentPopup();
         }
@@ -6528,7 +6531,7 @@ void ProjectSettingsWindow::drawNativePluginFolders() {
             ImGui::PushID((plugin + "." + name).c_str());
             ImGui::TextDisabled("%s.%s = %s (no plugins/native/%s: not applied)", plugin.c_str(), name.c_str(), value.c_str(), plugin.c_str());
             ImGui::SameLine();
-            if (ImGui::SmallButton("Remove")) setNativePluginValue(plugin, name, std::string());
+            if (ImGui::SmallButton(ICON_FA_MINUS " Remove")) setNativePluginValue(plugin, name, std::string());
             ImGui::PopID();
         }
     }
@@ -6927,7 +6930,7 @@ void ProjectSettingsWindow::drawInputManagerSection() {
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("Redo (Ctrl+Y)");
     ImGui::SameLine();
-    if (ImGui::Button("Reset to Unity Defaults")) {
+    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Reset to Unity Defaults")) {
         m_inputActions = InputManagerFormat::defaults();
         m_inputSelected = 0;
         m_inputListen = InputListen();
@@ -7841,7 +7844,7 @@ bool ProjectSettingsWindow::drawShaderGlobalValue(const char* id, ShaderGlobalTy
                             changed = true;
                         }
                     }
-                    if (ImGui::Button("Identity")) {
+                    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Identity")) {
                         values = {Vector4(1, 0, 0, 0), Vector4(0, 1, 0, 0), Vector4(0, 0, 1, 0), Vector4(0, 0, 0, 1)};
                         changed = true;
                     }
@@ -7952,7 +7955,7 @@ void ProjectSettingsWindow::drawShaderGlobals() {
     ImGui::SetItemTooltip("Scan the open scenes again for what uses the globals (Used by)");
     if (playing) {
         ImGui::SameLine();
-        if (ImGui::Button("Copy Live Values to Defaults")) {
+        if (ImGui::Button(ICON_FA_COPY " Copy Live Values to Defaults")) {
             for (ShaderGlobalsEdit::Row& row : shaderGlobalRows) {
                 ShaderGlobalValue live;
                 if (ShaderGlobals::isTexture(row.decl.type) || !ShaderGlobals::get(ShaderGlobals::findID(row.decl.name), live)) continue;
@@ -8096,12 +8099,12 @@ void ProjectSettingsWindow::drawShaderGlobals() {
                         ImGui::BulletText("%s", ShaderGlobalsUsage::describe(use).c_str());
                 }
                 textfit::wrappedDisabled("They stay, reading 0 until a script sets the global (check_shader reports them).");
-                if (ImGui::Button("Remove")) {
+                if (ImGui::Button(ICON_FA_MINUS " Remove")) {
                     removeRow = m_shaderGlobalRemove;
                     ImGui::CloseCurrentPopup();
                 }
                 ImGui::SameLine();
-                if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+                if (ImGui::Button(ICON_FA_XMARK " Cancel")) ImGui::CloseCurrentPopup();
                 ImGui::EndPopup();
             }
             ImGui::PopID();

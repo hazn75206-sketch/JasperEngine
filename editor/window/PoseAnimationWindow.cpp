@@ -1098,12 +1098,12 @@ void editor::PoseAnimationWindow::drawRigChip(){
     ImGui::SetItemTooltip("%s", status.tooltip.c_str());
     if (info){
         ImGui::SameLine();
-        if (ImGui::SmallButton("Map Bones...")){
+        if (ImGui::SmallButton(ICON_FA_LINK " Map Bones...")){
             openMappingPopup(session.bound() ? session.sceneId() : candidateScene, session.bound() ? session.model() : candidateEntity);
         }
         ImGui::SetItemTooltip("Choose which skeleton bone drives each humanoid slot (writes the model's .humanoid file)");
         ImGui::SameLine();
-        if (ImGui::SmallButton("Avatar...")){
+        if (ImGui::SmallButton(ICON_FA_PERSON " Avatar...")){
             Backend::getApp().openAvatarWindow(session.bound() ? session.sceneId() : candidateScene, session.bound() ? session.model() : candidateEntity);
         }
         ImGui::SetItemTooltip("Configure Avatar: the bone map, fingers, eyes and jaw, twist corrections and a retargeted test clip");
@@ -1202,7 +1202,7 @@ bool editor::PoseAnimationWindow::drawEmptyState(){
     if (emptyState == "no_character"){
         if (centredButton(ICON_FA_CROSSHAIRS " Use Selection", width)) useSelection();
     }else if (emptyState == "not_humanoid"){
-        if (candidateInfo && centredButton("Map Bones...", width)) openMappingPopup(candidateScene, candidateEntity);
+        if (candidateInfo && centredButton(ICON_FA_LINK " Map Bones...", width)) openMappingPopup(candidateScene, candidateEntity);
     }else if (emptyState == "no_animation"){
         const float pair = width * 2 + ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), (avail.x - pair) * 0.5f + ImGui::GetStyle().WindowPadding.x));
@@ -1426,7 +1426,7 @@ void editor::PoseAnimationWindow::drawGlobalEditBar(){
     ImGui::SameLine();
     rightAlign(buttons);
     ImGui::BeginDisabled(changed == 0);
-    if (ImGui::Button("Apply to All")){
+    if (ImGui::Button(ICON_FA_CHECK " Apply to All")){
         if (!session.applyGlobalEdit({})) setStatus("Global Edit: nothing to apply", true);
     }
     ImGui::SameLine();
@@ -1435,14 +1435,14 @@ void editor::PoseAnimationWindow::drawGlobalEditBar(){
         if (i != session.primary()) others.push_back(i);
     }
     ImGui::BeginDisabled(others.empty());
-    if (ImGui::Button("Apply to Selected")){
+    if (ImGui::Button(ICON_FA_CHECK " Apply to Selected")){
         if (!session.applyGlobalEdit(others)) setStatus("Global Edit: nothing to apply", true);
     }
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("Ctrl/Cmd-click other poses in the strip to pick them");
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (ImGui::Button("Cancel")) session.cancelGlobalEdit();
+    if (ImGui::Button(ICON_FA_XMARK " Cancel")) session.cancelGlobalEdit();
     ImGui::SetCursorScreenPos(ImVec2(start.x, start.y + height + ImGui::GetStyle().ItemSpacing.y));
     ImGui::Dummy(ImVec2(0, 0));
 }
@@ -1802,10 +1802,10 @@ void editor::PoseAnimationWindow::drawClipPopup(){
         ImGui::SliderFloat("End", &clipEnd, 0.0f, top, "%.2f s", ImGuiSliderFlags_AlwaysClamp);
         ImGui::Checkbox("Append (keep the current poses and feel)", &clipAppend);
     }
-    const bool apply = ImGui::Button(clipDialog == 2 ? "Import" : "Add Pose");
+    const bool apply = ImGui::Button(clipDialog == 2 ? ICON_FA_FILE_IMPORT " Import" : ICON_FA_PLUS " Add Pose");
     ImGui::EndDisabled();
     ImGui::SameLine();
-    const bool cancel = ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape);
+    const bool cancel = ImGui::Button(ICON_FA_XMARK " Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape);
     if (apply){
         const pose::PoseAnimationData* animation = data();
         poseclip::ClipPoses clip;
@@ -1870,7 +1870,7 @@ void editor::PoseAnimationWindow::drawRenamePopup(){
     ImGui::SetNextItemWidth(Theme::dpi(200.0f));
     const bool enter = ImGui::InputText("##PoseRenameInput", renameBuffer, sizeof(renameBuffer), ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
     ImGui::SameLine();
-    const bool ok = ImGui::Button("OK");
+    const bool ok = ImGui::Button(ICON_FA_CHECK " OK");
     if (enter || ok){
         const pose::PoseAnimationData* animation = data();
         if (animation && renameIndex >= 0 && renameIndex < static_cast<int>(animation->poses.size()) &&
@@ -1906,10 +1906,10 @@ void editor::PoseAnimationWindow::drawTimingBar(){
     ImGui::SameLine();
     const float buttons = ImGui::CalcTextSize("Auto TimingReset Custom").x + ImGui::GetStyle().FramePadding.x * 4 + ImGui::GetStyle().ItemSpacing.x;
     rightAlign(buttons);
-    if (ImGui::Button("Auto Timing")) actionAutoTiming();
+    if (ImGui::Button(ICON_FA_WAND_MAGIC_SPARKLES " Auto Timing")) actionAutoTiming();
     ImGui::SetItemTooltip("Holds and snaps from how much each pose moves, keeping the length");
     ImGui::SameLine();
-    if (ImGui::Button("Reset Custom")) actionResetCustom();
+    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Reset Custom")) actionResetCustom();
     ImGui::SetItemTooltip("Every pose uses the animation's transition again (Feel tab)");
 
     const float barHeight = Theme::dpi(TIMING_HEIGHT);
@@ -2287,16 +2287,16 @@ void editor::PoseAnimationWindow::drawPoseTab(){
 
     // tools
     ImGui::Spacing();
-    if (ImGui::Button("Mirror")) actionMirror();
+    if (ImGui::Button(ICON_FA_ARROWS_LEFT_RIGHT " Mirror")) actionMirror();
     ImGui::SetItemTooltip("Swap left and right (M)");
     ImGui::SameLine();
-    if (ImGui::Button("Reset to Neutral")) actionResetNeutral();
+    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Reset to Neutral")) actionResetNeutral();
     ImGui::SetItemTooltip("Every joint angle to 0: the neutral standing pose");
     ImGui::SameLine();
-    if (ImGui::Button("Ground")) actionGround();
+    if (ImGui::Button(ICON_FA_ARROW_DOWN " Ground")) actionGround();
     ImGui::SetItemTooltip("Put the pose on the floor (G)");
     ImGui::SameLine();
-    if (ImGui::Button("Center")) actionCenter();
+    if (ImGui::Button(ICON_FA_CROSSHAIRS " Center")) actionCenter();
     ImGui::SetItemTooltip("Hips offset back to 0");
     ImGui::SameLine();
     if (ImGui::Button(ICON_FA_COPY "###PoseCopy")) actionCopy();
@@ -2738,7 +2738,7 @@ void editor::PoseAnimationWindow::drawMappingPopup(){
     if (!mappingInfo){
         ImGui::TextUnformatted("The model is gone.");
         EditorModal::message("The model is gone.");
-        if (EditorModal::button("Close", "ok")){
+        if (EditorModal::button(ICON_FA_XMARK " Close", "ok")){
             mappingOpen = false;
             ImGui::CloseCurrentPopup();
         }
@@ -2797,7 +2797,7 @@ void editor::PoseAnimationWindow::drawMappingPopup(){
                 }
                 ImGui::SameLine();
                 ImGui::BeginDisabled(!override.has_value());
-                if (ImGui::SmallButton("Auto")) mappingOverrides[b].reset();
+                if (ImGui::SmallButton(ICON_FA_WAND_MAGIC_SPARKLES " Auto")) mappingOverrides[b].reset();
                 ImGui::EndDisabled();
                 ImGui::SetItemTooltip("Back to the name-based detection");
                 ImGui::TableSetColumnIndex(2);
@@ -2827,10 +2827,10 @@ void editor::PoseAnimationWindow::drawMappingPopup(){
         ImGui::NewLine();
     }
     ImGui::BeginDisabled(unreadable);
-    if (EditorModal::button("Apply", "ok")) applyMapping();
+    if (EditorModal::button(ICON_FA_CHECK " Apply", "ok")) applyMapping();
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel")){
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")){
         mappingOpen = false;
         ImGui::CloseCurrentPopup();
     }

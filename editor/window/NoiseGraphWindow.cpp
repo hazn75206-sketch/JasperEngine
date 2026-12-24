@@ -307,11 +307,11 @@ void NoiseGraphWindow::drawToolbar() {
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (ImGui::Button("Frame")) frameRequest = true;
+    if (ImGui::Button(ICON_FA_EXPAND " Frame")) frameRequest = true;
     UIProbe::item("noisegraph.frame");
     ImGui::SameLine();
     // Previews run by themselves; this shows the graph's own in the panel, whatever was selected
-    if (ImGui::Button("Preview")) document.setSelection({}, {});
+    if (ImGui::Button(ICON_FA_EYE " Preview")) document.setSelection({}, {});
     UIProbe::item("noisegraph.preview");
     ImGui::SameLine();
     const bool hasTerrain = [this]() {
@@ -325,7 +325,7 @@ void NoiseGraphWindow::drawToolbar() {
     }();
     const bool canApply = document.isOpen() && !document.hasErrors() && hasTerrain && !applyRun;
     ImGui::BeginDisabled(!canApply);
-    if (ImGui::Button("Apply")) applyToSelectedTerrain();
+    if (ImGui::Button(ICON_FA_CHECK " Apply")) applyToSelectedTerrain();
     ImGui::EndDisabled();
     UIProbe::item("noisegraph.apply");
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
@@ -336,7 +336,7 @@ void NoiseGraphWindow::drawToolbar() {
         ImGui::SameLine();
         ImGui::ProgressBar(applyRun->progress(), ImVec2(ImGui::GetFontSize() * 6.0f, 0.0f));
         ImGui::SameLine();
-        if (ImGui::Button("Cancel##noisegraph_apply")) applyRun->cancel();
+        if (ImGui::Button(ICON_FA_XMARK " Cancel##noisegraph_apply")) applyRun->cancel();
     }
     if (!applyStatus.empty()) {
         ImGui::SameLine();

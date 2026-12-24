@@ -445,7 +445,7 @@ void editor::InspectorWindow::drawRigidbody2DComponent(ComponentType cpType, Sce
         ImGui::EndCombo();
     }
     ImGui::SameLine();
-    if (ImGui::Button("Add Collider##rigidbody2d")){
+    if (ImGui::Button(ICON_FA_PLUS " Add Collider##rigidbody2d")){
         MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
 
         for (Entity entity : entities){
@@ -525,7 +525,7 @@ void editor::InspectorWindow::drawRigidbody2DComponent(ComponentType cpType, Sce
         // point list... of collider 2 are not collider 1's), popped however the iteration ends
         ImGui::PushID((int)s);
         struct PopIdAtEnd{ ~PopIdAtEnd(){ ImGui::PopID(); } } popColliderId;
-        if (ImGui::Button("Remove Collider")){
+        if (ImGui::Button(ICON_FA_TRASH_CAN " Remove Collider")){
             MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
 
             for (Entity entity : entities){
@@ -601,7 +601,7 @@ void editor::InspectorWindow::drawRigidbody2DComponent(ComponentType cpType, Sce
                 propertyRow(RowPropertyType::Bool, cpType, shapeKey + ".loop", "Loop", sceneProject, entities, loopSettings);
 
                 propertyHeader("Collision Side");
-                if (ImGui::Button("Reverse")){
+                if (ImGui::Button(ICON_FA_ARROWS_LEFT_RIGHT " Reverse")){
                     editCollider([](Collider2D& value, Entity){ std::reverse(value.points.begin(), value.points.end()); return true; });
                 }
                 if (ImGui::IsItemHovered()){
@@ -643,7 +643,7 @@ void editor::InspectorWindow::drawRigidbody2DComponent(ComponentType cpType, Sce
             propertyHeader("Points");
             ImGui::Text("%zu", shape.points.size());
             ImGui::SameLine();
-            const bool addPoint = ImGui::Button("Add Point");
+            const bool addPoint = ImGui::Button(ICON_FA_PLUS " Add Point");
             UIProbe::item("physics2d.collider." + std::to_string(s) + ".add_point");
             if (addPoint){
                 editCollider([](Collider2D& value, Entity){
@@ -800,7 +800,7 @@ void editor::InspectorWindow::drawRigidbody2DComponent(ComponentType cpType, Sce
             ImGui::PushStyleColor(ImGuiCol_Text, Theme::Colors::SubtleText);
             propertyHeader("Reset Collider");
             ImGui::PopStyleColor();
-            if (ImGui::SmallButton(("Box##shape_preset_box_" + std::to_string(s)).c_str())){
+            if (ImGui::SmallButton((std::string(ICON_FA_SQUARE " Box##shape_preset_box_") + std::to_string(s)).c_str())){
                 editCollider([&](Collider2D& value, Entity entity){
                     const Vector2 layoutSize = getSizeForShape(entity);
                     value.radius = 0.0f;
@@ -810,7 +810,7 @@ void editor::InspectorWindow::drawRigidbody2DComponent(ComponentType cpType, Sce
                     return true;
                 });
             }
-            if (ImGui::SmallButton(("Centered Box##shape_preset_centered_box_" + std::to_string(s)).c_str())){
+            if (ImGui::SmallButton((std::string(ICON_FA_VECTOR_SQUARE " Centered Box##shape_preset_centered_box_") + std::to_string(s)).c_str())){
                 editCollider([&](Collider2D& value, Entity entity){
                     const Vector2 layoutSize = getSizeForShape(entity);
                     const float halfW = layoutSize.x * 0.5f;
@@ -822,7 +822,7 @@ void editor::InspectorWindow::drawRigidbody2DComponent(ComponentType cpType, Sce
                     return true;
                 });
             }
-            if (ImGui::SmallButton(("Rounded Box##shape_preset_rounded_box_" + std::to_string(s)).c_str())){
+            if (ImGui::SmallButton((std::string(ICON_FA_SQUARE_FULL " Rounded Box##shape_preset_rounded_box_") + std::to_string(s)).c_str())){
                 editCollider([&](Collider2D& value, Entity entity){
                     const Vector2 layoutSize = getSizeForShape(entity);
                     const float halfW = layoutSize.x * 0.5f;
@@ -920,7 +920,7 @@ void editor::InspectorWindow::drawJoint2DComponent(ComponentType cpType, ScenePr
         if (!local){
             propertyHeader("");
             ImGui::BeginDisabled(playing);
-            if (ImGui::Button("Convert to Local")){
+            if (ImGui::Button(ICON_FA_ARROWS_ROTATE " Convert to Local")){
                 // the same world points, now in each body's space (from the poses the bodies have)
                 MultiPropertyCmd* multi = new MultiPropertyCmd();
                 for (Entity entity : entities){

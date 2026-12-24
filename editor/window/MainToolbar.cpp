@@ -29,7 +29,7 @@ namespace {
     // Unity's play mode tint for the Play/Pause buttons
     const ImVec4 PLAY_ACTIVE = ImVec4(0.24f, 0.45f, 0.70f, 1.00f);
     const ImVec4 PLAY_ACTIVE_HOVERED = ImVec4(0.30f, 0.52f, 0.78f, 1.00f);
-    constexpr const char* LAYOUT_BUTTON_LABEL = "Layout " ICON_FA_CARET_DOWN "##MainLayout";
+    constexpr const char* LAYOUT_BUTTON_LABEL = ICON_FA_TABLE_CELLS_LARGE " Layout " ICON_FA_CARET_DOWN "##MainLayout";
 
     bool isRunningState(editor::ScenePlayState state) {
         return state == editor::ScenePlayState::PLAYING || state == editor::ScenePlayState::PAUSED;

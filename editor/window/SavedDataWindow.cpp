@@ -14,6 +14,7 @@
 #include "window/dialog/EditorSettingsWindow.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <chrono>
 #include <cstdio>
@@ -250,16 +251,16 @@ void SavedDataWindow::show() {
 void SavedDataWindow::drawSlots() {
     savegame::SaveGameStore& store = savegame::SaveGameStore::instance();
     bool force = false;
-    if (ImGui::Button("Refresh")) force = true;
+    if (ImGui::Button(ICON_FA_ROTATE " Refresh")) force = true;
     ImGui::SameLine();
-    if (ImGui::Button("Open Folder")) {
+    if (ImGui::Button(ICON_FA_FOLDER_OPEN " Open Folder")) {
         std::error_code ec;
         std::filesystem::create_directories(store.folder(), ec);
         EditorSettingsWindow::openInFileManager(store.folder());
     }
     ImGui::SameLine();
     ImGui::BeginDisabled(slots.empty());
-    if (ImGui::Button("Clear All Saves...")) {
+    if (ImGui::Button(ICON_FA_XMARK " Clear All Saves...")) {
         Backend::getApp().registerConfirmAlert("Clear All Saves",
             "Delete every SaveGame slot of this project (" + std::to_string(slots.size()) + ")?\n" + store.folder().string() +
             "\nEdit > Undo brings them back.",
@@ -312,9 +313,9 @@ void SavedDataWindow::drawSelected() {
     ImGui::Separator();
     ImGui::Text("Slot \"%s\"", selected.c_str());
     ImGui::SameLine();
-    if (ImGui::Button("Copy as JSON")) ImGui::SetClipboardText(selectedJson.dump(2).c_str());
+    if (ImGui::Button(ICON_FA_COPY " Copy as JSON")) ImGui::SetClipboardText(selectedJson.dump(2).c_str());
     ImGui::SameLine();
-    if (ImGui::Button("Delete Slot")) {
+    if (ImGui::Button(ICON_FA_TRASH_CAN " Delete Slot")) {
         const std::string slot = selected;
         if (run(SaveSlotCmd::Action::Delete, slot)) selected.clear();
         return;
@@ -367,7 +368,7 @@ void SavedDataWindow::drawSelected() {
                 if (!backup.valid && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", backup.problem.c_str());
                 ImGui::TableSetColumnIndex(5);
                 ImGui::PushID(static_cast<int>(backup.generation));
-                if (ImGui::SmallButton("Restore Backup")) {
+                if (ImGui::SmallButton(ICON_FA_ROTATE_LEFT " Restore Backup")) {
                     std::string error;
                     run(SaveSlotCmd::Action::Restore, selected, backup.generation, savegame::CorruptMode::Flip, &error);
                 }
@@ -380,7 +381,7 @@ void SavedDataWindow::drawSelected() {
 }
 
 void SavedDataWindow::drawPrefs() {
-    if (ImGui::Button("Clear User Settings...")) {
+    if (ImGui::Button(ICON_FA_XMARK " Clear User Settings...")) {
         const size_t count = UserSettingsStore::instance().entries().size();
         Backend::getApp().registerConfirmAlert("Clear User Settings",
             "Delete every UserSettings / PlayerPrefs key of this project (" + std::to_string(count) + ")?\n" +
@@ -404,7 +405,7 @@ void SavedDataWindow::drawPrefs() {
             ImGui::TextUnformatted(shown.c_str());
             ImGui::TableSetColumnIndex(2);
             ImGui::PushID(entry.first.c_str());
-            if (ImGui::SmallButton("Delete Key")) {
+            if (ImGui::SmallButton(ICON_FA_TRASH_CAN " Delete Key")) {
                 UserSettings::deleteKey(entry.first.c_str());
                 UserSettings::save();
             }

@@ -15,6 +15,7 @@
 #include "util/UIProbe.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <cstdio>
 #include <string>
@@ -60,7 +61,7 @@ void editor::InspectorWindow::drawLevelWorldComponent(ComponentType cpType, Scen
     // R65: a Level of the last one's size beside it, by the layout's rule (the Scene view's "+" too)
     const bool playing = sceneProject->playState != ScenePlayState::STOPPED;
     if (playing) ImGui::BeginDisabled();
-    if (ImGui::Button("Create Level")) leveledit::createLevelFromMenu(project, sceneProject->id, world, false);
+    if (ImGui::Button(ICON_FA_MAP " Create Level")) leveledit::createLevelFromMenu(project, sceneProject->id, world, false);
     if (UIProbe::enabled()) UIProbe::item("levelWorld.createLevel");
     if (playing) ImGui::EndDisabled();
     ImGui::SetItemTooltip("A Level of the last Level's size beside it (the Cell Size in a Grid World); one undo step");

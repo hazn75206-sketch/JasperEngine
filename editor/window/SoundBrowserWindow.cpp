@@ -369,7 +369,7 @@ void SoundBrowserWindow::drawToolbar() {
     UIProbe::item("soundBrowser.search");
     ImGui::SameLine();
     ImGui::BeginDisabled(!selectedEntry() || !selectedEntry()->analysed);
-    if (ImGui::Button("Similar to Selected")) {
+    if (ImGui::Button(ICON_FA_ARROW_POINTER " Similar to Selected")) {
         similarTo = selectedEntry()->path;
         resultsStale = true;
     }

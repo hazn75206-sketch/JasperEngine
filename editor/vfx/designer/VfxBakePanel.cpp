@@ -21,6 +21,7 @@
 #include "vfx/VfxDocument.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -309,7 +310,7 @@ void VfxBakePanel::Impl::drawRun(const VfxDesignerContext& c) {
     const VfxBakeRun& run = *current->run;
     if (!run.finished()) {
         ImGui::ProgressBar((float)run.progress(), ImVec2(-FLT_MIN, 0.0f), run.phase().c_str());
-        if (ImGui::Button("Cancel")) current->run->cancel();
+        if (ImGui::Button(ICON_FA_XMARK " Cancel")) current->run->cancel();
         return;
     }
     if (run.state() == VfxBakeRun::State::Failed) {
@@ -355,7 +356,7 @@ void VfxBakePanel::Impl::drawRun(const VfxDesignerContext& c) {
     ImGui::Checkbox("Overwrite", &overwrite);
     ImGui::SameLine();
     ImGui::BeginDisabled(made.files.empty() || !c.project);
-    if (ImGui::Button("Write Files")) {
+    if (ImGui::Button(ICON_FA_FLOPPY_DISK " Write Files")) {
         if (current->run->commit(overwrite)) message = "Wrote " + std::to_string(made.files.size()) + " file(s) as one undo step.";
     }
     ImGui::EndDisabled();
@@ -389,7 +390,7 @@ void VfxBakePanel::draw(const VfxDesignerContext& context) {
     ImGui::PushID("vfxBakePanel");
     ImGui::TextUnformatted(s.kind == Kind::Bake ? "Bake" : "Record Video");
     ImGui::SameLine();
-    if (ImGui::SmallButton("Close")) {
+    if (ImGui::SmallButton(ICON_FA_XMARK " Close")) {
         s.open = false;
         s.current.reset();
         s.sheet.reset();
@@ -420,12 +421,12 @@ void VfxBakePanel::draw(const VfxDesignerContext& context) {
 
     ImGui::BeginDisabled(running || !context.project);
     if (s.kind == Kind::Bake) {
-        if (ImGui::Button("Preview")) s.begin(context, false);
+        if (ImGui::Button(ICON_FA_EYE " Preview")) s.begin(context, false);
         ImGui::SetItemTooltip("Capture and show the sheet and its size; nothing is written");
         ImGui::SameLine();
-        if (ImGui::Button("Bake")) s.begin(context, true);
+        if (ImGui::Button(ICON_FA_FIRE " Bake")) s.begin(context, true);
     } else {
-        if (ImGui::Button("Record")) s.begin(context, true);
+        if (ImGui::Button(ICON_FA_CAMERA " Record")) s.begin(context, true);
     }
     ImGui::EndDisabled();
     vfxBakepText(Theme::Colors::ErrorText, s.error);

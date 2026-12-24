@@ -212,7 +212,7 @@ void VoxelEditWindow::show() {
         if (generation.isRunning()) {
             ImGui::ProgressBar(generation.progress(), ImVec2(-ImGui::GetFrameHeight() * 3.0f, 0.0f));
             ImGui::SameLine();
-            if (ImGui::SmallButton("Cancel")) generation.cancel();
+            if (ImGui::SmallButton(ICON_FA_XMARK " Cancel")) generation.cancel();
         }
         if (ImGui::BeginTabBar("voxel_tabs")) {
             if (ImGui::BeginTabItem("Brush")) {
@@ -350,7 +350,7 @@ void VoxelEditWindow::drawBrushTab(SceneProject& sceneProject) {
         const std::string label = meshSource == NULL_ENTITY ? std::string("None") : sceneProject.scene->getEntityName(meshSource);
         ImGui::TextUnformatted(label.c_str());
         ImGui::SameLine();
-        if (ImGui::SmallButton("Use Selected")) {
+        if (ImGui::SmallButton(ICON_FA_CHECK " Use Selected")) {
             const std::vector<Entity> selected = project->getSelectedEntities(sceneProject.id);
             std::shared_ptr<VoxelSystem> system = sceneProject.scene->findSystem<VoxelSystem>();
             voxel::Store* store = system ? system->getStore(target) : nullptr;
@@ -487,10 +487,10 @@ void VoxelEditWindow::drawSlotRow(SceneProject& sceneProject, int index) {
         ImGui::SameLine();
         const bool canReplace = replaceWith != index && replaceWith < static_cast<int>(component.materialSlots.size());
         ImGui::BeginDisabled(!canReplace);
-        const bool replaceClicked = ImGui::Button("Replace With");
+        const bool replaceClicked = ImGui::Button(ICON_FA_ARROWS_ROTATE " Replace With");
         ImGui::EndDisabled();
         ImGui::SameLine();
-        const bool cancelClicked = ImGui::Button("Cancel");
+        const bool cancelClicked = ImGui::Button(ICON_FA_XMARK " Cancel");
         if (replaceClicked) {
             std::string error;
             if (replaceVoxelMaterialSlot(project, sceneProject.id, target, index, replaceWith, &error)) setStatus("Slot " + std::to_string(index) + " replaced and removed.", false);

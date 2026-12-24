@@ -133,7 +133,7 @@ void HtmlUiImportPanel::draw(Project* project, SceneProject* sceneProject, Entit
         EditorModal::message("Remove every imported resource no .html/.css file of the project references, and delete its files from assets?");
         ImGui::TextUnformatted("Remove every imported resource no .html/.css file of the project references,\nand delete its files from assets?");
         ImGui::Separator();
-        if (EditorModal::button("Remove", "yes", ImVec2(120, 0))){
+        if (EditorModal::button(ICON_FA_MINUS " Remove", "yes", ImVec2(120, 0))){
             const RemoveUnusedResult result = removeUnusedImports(target);
             if (!result.error.empty()){
                 Out::error("[HTML UI] Remove unused imports failed: %s", result.error.c_str());
@@ -150,7 +150,7 @@ void HtmlUiImportPanel::draw(Project* project, SceneProject* sceneProject, Entit
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel", ImVec2(120, 0)))
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(120, 0)))
             ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }

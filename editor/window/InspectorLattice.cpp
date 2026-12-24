@@ -456,7 +456,7 @@ void editor::InspectorWindow::drawLatticeComponent(ComponentType cpType, ScenePr
             ImGui::TextDisabled("Overwrites the pose of that name");
         }
         ImGui::BeginDisabled(name.empty() || (!latticePoseRenaming.empty() && exists && name != latticePoseRenaming));
-        if (ImGui::Button("OK", ImVec2(6 * ImGui::GetFontSize(), 0)) || (entered && !name.empty())){
+        if (ImGui::Button(ICON_FA_CHECK " OK", ImVec2(6 * ImGui::GetFontSize(), 0)) || (entered && !name.empty())){
             std::string error;
             if (latticePoseRenaming.empty()){
                 reportLatticeEdit(LatticeEditorOps::savePose(project, sceneId, entity, name, &error), error);
@@ -467,7 +467,7 @@ void editor::InspectorWindow::drawLatticeComponent(ComponentType cpType, ScenePr
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Cancel", ImVec2(6 * ImGui::GetFontSize(), 0))){
+        if (ImGui::Button(ICON_FA_XMARK " Cancel", ImVec2(6 * ImGui::GetFontSize(), 0))){
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
@@ -495,7 +495,7 @@ void editor::InspectorWindow::drawLatticeComponent(ComponentType cpType, ScenePr
             const float trailing = applyWidth + iconWidth * 3.0f + style.ItemSpacing.x * 3.0f;
             ImGui::SameLine(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowContentRegionMax().x - trailing));
             std::string error;
-            if (ImGui::Button("Apply")){
+            if (ImGui::Button(ICON_FA_CHECK " Apply")){
                 reportLatticeEdit(LatticeEditorOps::applyPose(project, sceneId, entity, name, 1.0f, &error), error);
             }
             ImGui::SetItemTooltip("Sets the offsets to this pose");
@@ -525,7 +525,7 @@ void editor::InspectorWindow::drawLatticeComponent(ComponentType cpType, ScenePr
                 const bool taken = newName != name && std::any_of(lattice.poses.begin(), lattice.poses.end(), [&newName](const LatticePose& pose){ return pose.name == newName; });
                 if (taken) ImGui::TextDisabled("Another pose has that name");
                 ImGui::BeginDisabled(newName.empty() || taken);
-                if (ImGui::Button("OK", ImVec2(6 * ImGui::GetFontSize(), 0)) || (entered && !newName.empty() && !taken)){
+                if (ImGui::Button(ICON_FA_CHECK " OK", ImVec2(6 * ImGui::GetFontSize(), 0)) || (entered && !newName.empty() && !taken)){
                     if (newName != name){
                         std::string renameError;
                         reportLatticeEdit(LatticeEditorOps::renamePose(project, sceneId, entity, name, newName, &renameError), renameError);
@@ -534,7 +534,7 @@ void editor::InspectorWindow::drawLatticeComponent(ComponentType cpType, ScenePr
                 }
                 ImGui::EndDisabled();
                 ImGui::SameLine();
-                if (ImGui::Button("Cancel", ImVec2(6 * ImGui::GetFontSize(), 0))){
+                if (ImGui::Button(ICON_FA_XMARK " Cancel", ImVec2(6 * ImGui::GetFontSize(), 0))){
                     ImGui::CloseCurrentPopup();
                 }
                 ImGui::EndPopup();

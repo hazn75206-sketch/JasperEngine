@@ -213,13 +213,13 @@ void LightingWindow::drawBakeBar(SceneProject& sceneProject) {
         ImGui::TextUnformatted("Delete the scene's .lightbake and its reference?");
         ImGui::TextDisabled("Its Mixed lights draw as Realtime lights until the next bake.");
         EditorModal::message("Delete the scene's .lightbake and its reference? Its Mixed lights draw as Realtime lights until the next bake.");
-        if (EditorModal::button("Clear", "yes")) {
+        if (EditorModal::button(ICON_FA_XMARK " Clear", "yes")) {
             lightingui::startBake(project, sceneId, LightBakeRunMode::CLEAR);
             refresh(sceneProject, true);
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }
 
@@ -239,7 +239,7 @@ void LightingWindow::drawBakeBar(SceneProject& sceneProject) {
         const float cancelWidth = ImGui::CalcTextSize("Cancel").x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemSpacing.x;
         ImGui::ProgressBar(progress.fraction, ImVec2(-cancelWidth, 0.0f), overlay);
         ImGui::SameLine();
-        if (ImGui::Button("Cancel")) bakes.cancel(sceneId);
+        if (ImGui::Button(ICON_FA_XMARK " Cancel")) bakes.cancel(sceneId);
         ImGui::TextDisabled("%s elapsed, about %s left", mcp::formatJobDuration(progress.elapsed).c_str(),
                             mcp::formatJobDuration(progress.remaining).c_str());
     }
@@ -461,7 +461,7 @@ void LightingWindow::drawFindings(SceneProject& sceneProject) {
             if (!fix.empty()) {
                 ImGui::SameLine();
                 ImGui::BeginDisabled(playing);
-                if (ImGui::SmallButton("Fix")) {
+                if (ImGui::SmallButton(ICON_FA_WRENCH " Fix")) {
                     std::string error;
                     if (lightingui::applyFix(project, sceneProject.id, finding, &error)) fixError.clear();
                     else fixError = error;

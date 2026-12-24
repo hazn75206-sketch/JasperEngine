@@ -87,7 +87,7 @@ void editor::InspectorWindow::drawModelRig(ComponentType cpType, SceneProject* s
     if (!info->extraError.empty()){
         ImGui::TextColored(Theme::Colors::WarningText, ICON_FA_TRIANGLE_EXCLAMATION " Hands & Head: %s", info->extraError.c_str());
     }
-    if (ImGui::Button("Configure Avatar...")){
+    if (ImGui::Button(ICON_FA_GEAR " Configure Avatar...")){
         Backend::getApp().openAvatarWindow(sceneProject->id, entity);
     }
     ImGui::SetItemTooltip("Map the humanoid bones, fingers, eyes and jaw; twist corrections; preview the neutral pose and a test clip");

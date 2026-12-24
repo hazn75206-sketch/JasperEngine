@@ -18,6 +18,7 @@
 #include "widget/ColorField.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 #include "asset/ExcludedFolders.h"
 
 #include <algorithm>
@@ -377,11 +378,11 @@ void ContactSheetWindow::show() {
         ImGui::SetItemTooltip("Spill, one-shot end, loop seam, determinism, flicker, palette, partial alpha and frame cost checks");
         ImGui::SameLine();
         ImGui::BeginDisabled(!valid || running != nullptr);
-        if (ImGui::Button("Capture##cs_capture")) capture();
+        if (ImGui::Button(ICON_FA_CAMERA " Capture##cs_capture")) capture();
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::BeginDisabled(sheet.empty());
-        if (ImGui::Button("Save As...##cs_save")) saveAs();
+        if (ImGui::Button(ICON_FA_FLOPPY_DISK " Save As...##cs_save")) saveAs();
         ImGui::EndDisabled();
         ImGui::SetItemTooltip("Write the sheet as a PNG (one undo step)");
         if (!notice.empty()) {

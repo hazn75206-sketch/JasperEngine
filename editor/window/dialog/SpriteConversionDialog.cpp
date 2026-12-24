@@ -66,7 +66,7 @@ void SpriteConversionDialog::show() {
                                             texture.empty() ? "(no texture)" : texture.c_str(), sprites.size(), sprites[0].frames.size());
         ImGui::SameLine();
         ImGui::BeginDisabled(texture.empty() || results.count(texture));
-        if (ImGui::SmallButton("Convert")) convertTexture = texture;
+        if (ImGui::SmallButton(ICON_FA_ARROWS_ROTATE " Convert")) convertTexture = texture;
         ImGui::EndDisabled();
         if (open) {
             for (const sprite::LegacySprite& s : sprites) {
@@ -79,9 +79,9 @@ void SpriteConversionDialog::show() {
         ImGui::PopID();
     }
     ImGui::EndChild();
-    bool convertAll = EditorModal::button("Convert All", "convert_all");
+    bool convertAll = EditorModal::button(ICON_FA_ARROWS_ROTATE " Convert All", "convert_all");
     ImGui::SameLine();
-    if (EditorModal::button("Close", "cancel")) {
+    if (EditorModal::button(ICON_FA_XMARK " Close", "cancel")) {
         keep = false;
     }
     auto convert = [&](const std::string& texture) {

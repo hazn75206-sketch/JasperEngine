@@ -1847,7 +1847,7 @@ void editor::AnimationWindow::drawToolbar(float width, AnimationComponent& anim,
         if (previewOn) {
             ImGui::PushStyleColor(ImGuiCol_Button, Theme::Colors::ButtonActivated);
         }
-        if (ImGui::Button("Preview##anim_preview")) {
+        if (ImGui::Button(ICON_FA_EYE " Preview##anim_preview")) {
             if (previewOn) {
                 isPlaying = false;
                 stopPreview(scene, sceneProject, true);
@@ -2533,7 +2533,7 @@ bool editor::AnimationWindow::drawTracks(ImVec2 canvasPos, ImVec2 canvasSize, fl
                                              trackY + (trackHeight - buttonHeight) * 0.5f));
             ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, 0.0f));
             ImGui::BeginDisabled(isPreviewing || !allowSelection);
-            if (ImGui::Button("Add Property##anim_add_property", ImVec2(buttonWidth, buttonHeight))) {
+            if (ImGui::Button(ICON_FA_PLUS " Add Property##anim_add_property", ImVec2(buttonWidth, buttonHeight))) {
                 addPropertyRequested = true;
             }
             ImGui::EndDisabled();

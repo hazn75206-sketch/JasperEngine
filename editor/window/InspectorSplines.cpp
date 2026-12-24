@@ -307,7 +307,7 @@ void editor::InspectorWindow::drawSplineComponent(ComponentType cpType, ScenePro
         }
         if (terrain != NULL_ENTITY && TerrainSplineBake::isHeightMap8Bit(scene, terrain)){
             warningText("The heightmap is 8-bit: a flattened bed steps visibly.");
-            if (ImGui::Button("Convert heightmap to 16-bit")){
+            if (ImGui::Button(ICON_FA_ARROWS_ROTATE " Convert heightmap to 16-bit")){
                 std::string error;
                 if (TerrainEditWindow* window = Backend::getApp().getTerrainEditWindow()){
                     if (!window->convertHeightMapTo16Bit(sceneProject->id, terrain, error)){

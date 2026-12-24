@@ -1281,7 +1281,7 @@ void editor::InspectorWindow::drawCreateCrowdDialog(){
     if (!document){
         errorText(error.empty() ? std::string("The Vertex Animation is gone") : error);
         EditorModal::message(error.empty() ? std::string("The Vertex Animation is gone") : error);
-        if (EditorModal::button("Close", "ok", ImVec2(120, 0))) ImGui::CloseCurrentPopup();
+        if (EditorModal::button(ICON_FA_XMARK " Close", "ok", ImVec2(120, 0))) ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
         return;
     }
@@ -1411,7 +1411,7 @@ void editor::InspectorWindow::drawCreateCrowdDialog(){
         UIProbe::item("crowd.back");
         ImGui::SetItemTooltip("Change the settings: enlarge the area or lower the spacing");
         ImGui::SameLine();
-        if (EditorModal::button("Cancel##crowd_short_cancel", "cancel", ImVec2(120, 0))){
+        if (EditorModal::button(ICON_FA_XMARK " Cancel##crowd_short_cancel", "cancel", ImVec2(120, 0))){
             state.crowdShort = false;
             ImGui::CloseCurrentPopup();
         }
@@ -1452,7 +1452,7 @@ void editor::InspectorWindow::drawCreateCrowdDialog(){
         ImGui::SetTooltip("Open a 3D scene (and stop the game) to create a crowd in it");
     }
     ImGui::SameLine();
-    if (EditorModal::button("Cancel##crowd_cancel", "cancel", ImVec2(120, 0))){
+    if (EditorModal::button(ICON_FA_XMARK " Cancel##crowd_cancel", "cancel", ImVec2(120, 0))){
         ImGui::CloseCurrentPopup();
     }
     if (!state.crowdResult.empty() && !state.crowdResultOk){

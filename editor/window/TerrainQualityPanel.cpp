@@ -3,6 +3,7 @@
 
 #include "TerrainQualityPanel.h"
 
+#include "external/IconsFontAwesome6.h"
 #include "imgui.h"
 #include "mcp/TerrainMaterialInfo.h"
 #include "terrain/TerrainLayers.h"
@@ -116,7 +117,7 @@ void editor::drawTerrainPreviewDropdown(const std::string& popupId) {
     terraincore::TerrainQuality previewTier = terraincore::TerrainQuality::HIGH;
     const bool previewing = terraincore::TerrainQualitySettings::getEditorPreview(previewTier);
     const terraincore::TerrainDebugView view = terraincore::TerrainQualitySettings::getDebugView();
-    if (ImGui::Button(("Terrain##" + popupId).c_str())) {
+    if (ImGui::Button((std::string(ICON_FA_MOUNTAIN " Terrain##") + popupId).c_str())) {
         ImGui::OpenPopup(popupId.c_str());
     }
     if (previewing || view != terraincore::TerrainDebugView::SHADED) {

@@ -456,7 +456,7 @@ void editor::InspectorWindow::drawAudioClipAsset(const fs::path& asset) {
 
     // -- the picture
     ImGui::SetNextItemWidth(-1.0f);
-    if (ImGui::Button(view.showSpectrogram ? "Waveform" : "Spectrogram")) view.showSpectrogram = !view.showSpectrogram;
+    if (ImGui::Button(view.showSpectrogram ? ICON_FA_WAVE_SQUARE " Waveform" : ICON_FA_CHART_BAR " Spectrogram")) view.showSpectrogram = !view.showSpectrogram;
     const float width = std::max(64.0f, ImGui::GetContentRegionAvail().x);
     const float height = view.showSpectrogram ? SPECTROGRAM_HEIGHT : WAVEFORM_HEIGHT;
     const ImVec2 origin = ImGui::GetCursorScreenPos();
@@ -596,7 +596,7 @@ void editor::InspectorWindow::drawAudioClipAsset(const fs::path& asset) {
             ImGui::PushID(note.value("id", std::string()).c_str());
             ImGui::TextColored(Theme::Colors::WarningText, "%s", note.value("text", std::string()).c_str());
             const auto fix = note.find("fix");
-            if (fix != note.end() && fix->is_object() && !fix->empty() && ImGui::SmallButton("Add Click-Safe Fades")) {
+            if (fix != note.end() && fix->is_object() && !fix->empty() && ImGui::SmallButton(ICON_FA_PLUS " Add Click-Safe Fades")) {
                 ClipDefects::addClickSafeFades(project, asset, *fix);
             }
             ImGui::PopID();
@@ -683,7 +683,7 @@ void editor::InspectorWindow::drawAudioClipAsset(const fs::path& asset) {
 
         const bool detecting = view.detection && !view.detection->done;
         ImGui::BeginDisabled(detecting);
-        if (ImGui::Button(detecting ? "Detecting..." : "Detect")) startDetection(project, view);
+        if (ImGui::Button(detecting ? ICON_FA_SPINNER " Detecting..." : ICON_FA_MAGNIFYING_GLASS " Detect")) startDetection(project, view);
         ImGui::EndDisabled();
         if (view.detection && view.detection->done) {
             const AudioMusicGrid::Grid& grid = view.detection->grid;
@@ -692,7 +692,7 @@ void editor::InspectorWindow::drawAudioClipAsset(const fs::path& asset) {
                 ImGui::TextColored(Theme::Colors::WarningText, "%s", view.detection->error.c_str());
             } else if (grid.hasTempo()) {
                 ImGui::SameLine();
-                if (ImGui::Button("Use")) useGrid(project, view, grid.candidates[0]);
+                if (ImGui::Button(ICON_FA_CHECK " Use")) useGrid(project, view, grid.candidates[0]);
                 if (!grid.confident && grid.candidates.size() > 1) {
                     ImGui::SameLine();
                     char alternative[64];
@@ -712,14 +712,14 @@ void editor::InspectorWindow::drawAudioClipAsset(const fs::path& asset) {
         if (!valid) ImGui::TextColored(Theme::Colors::WarningText, "%s", problem.c_str());
         const bool changed = !(view.edited == view.stored);
         ImGui::BeginDisabled(!changed || !valid);
-        if (ImGui::Button("Apply")) {
+        if (ImGui::Button(ICON_FA_CHECK " Apply")) {
             project->refreshAssetDatabase(true);
             auto* command = new SetAssetMetaCmd(project, project->normalizeToProjectRelative(asset), AudioImportSettings::metaKey, view.edited.toYaml());
             command->setNoMerge();
             if (project->getProjectCommandHistory()->addCommand(command)) reloadSections(view);
         }
         ImGui::SameLine();
-        if (ImGui::Button("Revert")) view.edited = view.stored;
+        if (ImGui::Button(ICON_FA_ROTATE_LEFT " Revert")) view.edited = view.stored;
         ImGui::EndDisabled();
     }
 
@@ -743,18 +743,18 @@ void editor::InspectorWindow::drawAudioClipAsset(const fs::path& asset) {
         if (builtin) {
             const nlohmann::json& source = view.storedProvenance.values["builtin"];
             ImGui::TextDisabled("Built-in: %s %s", source.value("set", std::string()).c_str(), source.value("id", std::string()).c_str());
-            if (readOnly && ImGui::SmallButton("Edit")) view.editBuiltin = true;
+            if (readOnly && ImGui::SmallButton(ICON_FA_PEN " Edit")) view.editBuiltin = true;
         }
         const bool changed = view.editedProvenance.values != view.storedProvenance.values;
         ImGui::BeginDisabled(!changed);
-        if (ImGui::Button("Apply##provenance")) {
+        if (ImGui::Button(ICON_FA_CHECK " Apply##provenance")) {
             project->refreshAssetDatabase(true);
             auto* command = new SetAssetMetaCmd(project, project->normalizeToProjectRelative(asset), AudioProvenance::metaKey, view.editedProvenance.toYaml());
             command->setNoMerge();
             if (project->getProjectCommandHistory()->addCommand(command)) reloadSections(view);
         }
         ImGui::SameLine();
-        if (ImGui::Button("Revert##provenance")) view.editedProvenance = view.storedProvenance;
+        if (ImGui::Button(ICON_FA_ROTATE_LEFT " Revert##provenance")) view.editedProvenance = view.storedProvenance;
         ImGui::EndDisabled();
     }
 

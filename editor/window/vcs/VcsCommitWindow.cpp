@@ -158,9 +158,9 @@ void VcsCommitWindow::show() {
         }
         ImGui::EndTable();
     }
-    if (ImGui::SmallButton("All")) unchecked.clear();
+    if (ImGui::SmallButton(ICON_FA_CHECK " All")) unchecked.clear();
     ImGui::SameLine();
-    if (ImGui::SmallButton("None")) {
+    if (ImGui::SmallButton(ICON_FA_XMARK " None")) {
         for (const Row& row : rows) unchecked.insert(row.key);
     }
     ImGui::SameLine();
@@ -218,7 +218,7 @@ void VcsCommitWindow::show() {
         ImGui::SameLine();
         ImGui::TextDisabled("%s", service.busyLabel().c_str());
         ImGui::SameLine();
-        if (ImGui::SmallButton("Cancel")) service.cancelRunning();
+        if (ImGui::SmallButton(ICON_FA_XMARK " Cancel")) service.cancelRunning();
     }
     if (!output.empty()) {
         ImGui::Separator();

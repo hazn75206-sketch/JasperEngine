@@ -685,7 +685,7 @@ void editor::CodeEditor::handleFileChangePopup() {
 
         ImGui::SetCursorPosX((windowWidth - buttonWidth * 2 - ImGui::GetStyle().ItemSpacing.x) * 0.5f);
 
-        if (EditorModal::button("Yes", "yes", ImVec2(buttonWidth, 0))) {
+        if (EditorModal::button(ICON_FA_CHECK " Yes", "yes", ImVec2(buttonWidth, 0))) {
             for (const auto& change : changedFilesQueue) {
                 auto it = editors.find(change.filepath.string());
                 if (it != editors.end()) {
@@ -699,7 +699,7 @@ void editor::CodeEditor::handleFileChangePopup() {
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (EditorModal::button("No", "no", ImVec2(buttonWidth, 0))) {
+        if (EditorModal::button(ICON_FA_XMARK " No", "no", ImVec2(buttonWidth, 0))) {
             for (const auto& change : changedFilesQueue) {
                 auto it = editors.find(change.filepath.string());
                 if (it != editors.end()) {
@@ -1841,7 +1841,7 @@ void editor::CodeEditor::showBreakpointMenu(EditorInstance& instance) {
     ImGui::SetNextItemWidth(Theme::dpi(120.0f));
     ImGui::InputInt("Hit Count", &draft.hitCount);
     draft.hitCount = std::max(0, draft.hitCount);
-    if (ImGui::Button("Apply")) {
+    if (ImGui::Button(ICON_FA_CHECK " Apply")) {
         std::string error;
         if (project->getScriptBreakpoints().set(roots, draft.toBreakpoint(file, shownLine), error)) {
             project->saveWorkspaceFile();
@@ -1854,7 +1854,7 @@ void editor::CodeEditor::showBreakpointMenu(EditorInstance& instance) {
         ImGui::CloseCurrentPopup();
     }
     ImGui::SameLine();
-    if (ImGui::Button("Remove")) {
+    if (ImGui::Button(ICON_FA_MINUS " Remove")) {
         project->getScriptBreakpoints().remove(file, shownLine);
         project->getScriptBreakpoints().apply(roots);
         project->saveWorkspaceFile();

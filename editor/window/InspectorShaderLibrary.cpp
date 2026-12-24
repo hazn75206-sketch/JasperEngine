@@ -1205,7 +1205,7 @@ void editor::InspectorWindow::drawShaderPaletteRows(ComponentType cpType, SceneP
         }
         ImGui::SameLine();
         ImGui::BeginDisabled(texture.empty() || state.detecting);
-        if (ImGui::Button(("Detect##palette_detect_" + id).c_str()))
+        if (ImGui::Button((std::string(ICON_FA_MAGNIFYING_GLASS " Detect##palette_detect_") + id).c_str()))
             startDetect(false);
         ImGui::EndDisabled();
         ImGui::SetItemTooltip("%s", texture.empty() ? "The material has no Base Texture to detect a palette from"
@@ -1477,7 +1477,7 @@ void editor::InspectorWindow::drawShaderPaletteRows(ComponentType cpType, SceneP
                 const bool fixable = state.check.reasons.size() > (state.check.projectResize ? 1u : 0u);
                 ImGui::BeginDisabled(!fixable);
                 epx::PaletteSwapTextureFix fix;
-                if (ImGui::Button(("Fix##palette_lossless_fix_" + id).c_str()) &&
+                if (ImGui::Button((std::string(ICON_FA_WRENCH " Fix##palette_lossless_fix_") + id).c_str()) &&
                     epx::planPaletteSwapTextureFix(*project, *material, state.check, fix)) {
                     CommandHistory* projectHistory = project->getProjectCommandHistory();
                     bool importWritten = false;
@@ -1510,7 +1510,7 @@ void editor::InspectorWindow::drawShaderPaletteRows(ComponentType cpType, SceneP
                                   count == 1 ? std::string("1 opaque colour of this sprite is not in the source palette (it will not swap)")
                                              : std::to_string(count) + " opaque colours of this sprite are not in the source palette (they will not swap)",
                                   "Anti-aliased, off-palette and filtered pixels draw unchanged. Show lists them in the Palette window's Usage.");
-                if (ImGui::Button(("Show##palette_offpalette_show_" + id).c_str())) {
+                if (ImGui::Button((std::string(ICON_FA_EYE " Show##palette_offpalette_show_") + id).c_str())) {
                     const std::string palettePath = FileUtils::pathToGenericUtf8(
                         project->normalizeToProjectRelative(project->getAssetsPath() / FileUtils::pathFromUtf8(binding.source.path)));
                     const std::string texturePath = FileUtils::pathToGenericUtf8(project->normalizeToProjectRelative(file));

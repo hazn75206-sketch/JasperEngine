@@ -85,7 +85,7 @@ void VisualEffectDesignerWindow::drawAddLayerMenu() {
                 ImGui::InputText("Text##vfx_lettering_text", letteringText, sizeof(letteringText));
                 ImGui::SetNextItemWidth(Theme::dpi(160.0f));
                 ImGui::Combo("Template##vfx_lettering_template", &letteringTemplate, VFX_DESIGNER_SFX, (int)std::size(VFX_DESIGNER_SFX));
-                if (ImGui::Button("Add From Text##vfx_lettering_add") && letteringText[0]) {
+                if (ImGui::Button(ICON_FA_PLUS " Add From Text##vfx_lettering_add") && letteringText[0]) {
                     const int index = std::clamp(letteringTemplate, 0, (int)std::size(VFX_DESIGNER_SFX) - 1);
                     if (!addLayer("lettering", letteringText, std::string("sfx/") + VFX_DESIGNER_SFX[index], &error)) statusMessage = error;
                     ImGui::CloseCurrentPopup();
@@ -426,7 +426,7 @@ void VisualEffectDesignerWindow::drawChecks() {
         ImGui::TableNextColumn();
         if (row.fix >= 0) {
             ImGui::PushID(row.id.c_str());
-            if (ImGui::SmallButton("Fix")) fixClicked = row.fix;
+            if (ImGui::SmallButton(ICON_FA_WRENCH " Fix")) fixClicked = row.fix;
             ImGui::PopID();
             UIProbe::item("vfx_designer.checks.fix." + row.id);
         }

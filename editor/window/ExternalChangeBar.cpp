@@ -36,12 +36,12 @@ void editor::SceneWindow::drawExternalChangeBar(SceneProject& sceneProject) {
                                        : "Another program wrote the project settings. Reload opens the project again;\n"
                                          "Keep Mine keeps the editor's settings, written over the file on the next save.");
     ImGui::SameLine();
-    if (ImGui::Button("Reload")) {
+    if (ImGui::Button(ICON_FA_ROTATE " Reload")) {
         if (sceneChanged) reloads.reloadFromDisk(sceneProject.id);
         else reloads.reloadProjectFile();
     }
     ImGui::SameLine();
-    if (ImGui::Button("Keep Mine")) {
+    if (ImGui::Button(ICON_FA_CHECK " Keep Mine")) {
         if (sceneChanged) reloads.keepMine(sceneProject.id);
         else reloads.keepMineProjectFile();
     }

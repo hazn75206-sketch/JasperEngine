@@ -111,7 +111,7 @@ void CreateTerrainWorldDialog::show() {
     if (settings.maxHeight > 2000.0f) ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.3f, 1.0f), "Heights step %.1f cm at this Max Height", settings.maxHeight / 655.35f);
 
     ImGui::Separator();
-    if (EditorModal::button("Create", "ok", ImVec2(8.0f * ImGui::GetFontSize(), 0))) {
+    if (EditorModal::button(ICON_FA_PLUS " Create", "ok", ImVec2(8.0f * ImGui::GetFontSize(), 0))) {
         if (createTerrainWorld(project, sceneId, parent, settings, error) != NULL_ENTITY) {
             isOpen = false;
             ImGui::CloseCurrentPopup();
@@ -119,7 +119,7 @@ void CreateTerrainWorldDialog::show() {
         }
     }
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(8.0f * ImGui::GetFontSize(), 0))) {
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(8.0f * ImGui::GetFontSize(), 0))) {
         isOpen = false;
         ImGui::CloseCurrentPopup();
     }
@@ -186,7 +186,7 @@ void ConvertTerrainWorldDialog::show() {
 
     ImGui::Separator();
     ImGui::BeginDisabled(!possible || running);
-    if (EditorModal::button(running ? "Converting..." : "Convert", "ok", ImVec2(8.0f * ImGui::GetFontSize(), 0))) {
+    if (EditorModal::button(running ? ICON_FA_SPINNER " Converting..." : ICON_FA_ARROWS_ROTATE " Convert", "ok", ImVec2(8.0f * ImGui::GetFontSize(), 0))) {
         running = true;
         error.clear();
         cancel = convertTerrainLater(project, sceneId, source, options, [this](const TerrainConvertResult& result) {
@@ -202,7 +202,7 @@ void ConvertTerrainWorldDialog::show() {
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(8.0f * ImGui::GetFontSize(), 0))) {
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(8.0f * ImGui::GetFontSize(), 0))) {
         if (running && cancel) cancel();
         if (!running) {
             isOpen = false;
@@ -271,7 +271,7 @@ void ImportHeightmapDialog::show() {
     ImGui::SetNextItemWidth(width);
     if (EditorModal::inputText("File", "path", file, sizeof(file))) path = file;
     ImGui::SameLine();
-    if (ImGui::Button("Browse...")) {
+    if (ImGui::Button(ICON_FA_FOLDER_OPEN " Browse...")) {
         const std::string chosen = FileDialogs::openFileDialog(project->getAssetsPath().string());
         if (!chosen.empty()) path = FileUtils::pathToUtf8(project->normalizeToAssetsRelative(FileUtils::pathFromUtf8(chosen)));
     }
@@ -316,7 +316,7 @@ void ImportHeightmapDialog::show() {
 
     ImGui::Separator();
     ImGui::BeginDisabled(!possible || running);
-    if (EditorModal::button(running ? "Importing..." : "Import", "ok", ImVec2(8.0f * ImGui::GetFontSize(), 0))) {
+    if (EditorModal::button(running ? ICON_FA_SPINNER " Importing..." : ICON_FA_FILE_IMPORT " Import", "ok", ImVec2(8.0f * ImGui::GetFontSize(), 0))) {
         error.clear();
         done.clear();
         task = startTerrainWorldImport(project, sceneId, world, plan, [this](const TerrainWorldImportResult& result) {
@@ -330,7 +330,7 @@ void ImportHeightmapDialog::show() {
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(8.0f * ImGui::GetFontSize(), 0))) {
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(8.0f * ImGui::GetFontSize(), 0))) {
         if (running) {
             task->cancel();
         } else {
@@ -451,12 +451,12 @@ void TerrainWorldPanel::show() {
     if (!message.empty()) ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.3f, 1.0f), "%s", message.c_str());
 
     if (!runtime->playing()) {
-        if (ImGui::Button("Rebuild Overview")) runtime->rebuildOverview(false);
+        if (ImGui::Button(ICON_FA_ROTATE " Rebuild Overview")) runtime->rebuildOverview(false);
         ImGui::SameLine();
-        if (ImGui::Button("Import Heightmap...")) ImportHeightmapDialog::instance().open(project, sceneProject->id, entity);
+        if (ImGui::Button(ICON_FA_FILE_IMPORT " Import Heightmap...")) ImportHeightmapDialog::instance().open(project, sceneProject->id, entity);
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("A heightmap file into the tiles it covers, as a job you can cancel; one undo step.");
         ImGui::SameLine();
-        if (ImGui::Button("Repair Seams")) {
+        if (ImGui::Button(ICON_FA_WRENCH " Repair Seams")) {
             int repaired = 0;
             for (const terraincore::TileCoord& tile : runtime->occupancy().presentTiles()) repaired += runtime->checkSeams(tile, true);
             message = std::to_string(repaired) + " border samples repaired";

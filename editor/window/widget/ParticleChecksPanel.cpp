@@ -19,6 +19,7 @@
 #include "util/UIProbe.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -288,7 +289,7 @@ void ParticleChecksPanel::draw(Project* project){
     }
     ImGui::SameLine();
     ImGui::BeginDisabled(isRunning());
-    if (ImGui::Button("Preview##particleChecks")){
+    if (ImGui::Button(ICON_FA_EYE " Preview##particleChecks")){
         std::string error;
         if (!start(project, error)) message = error;
     }
@@ -334,7 +335,7 @@ void ParticleChecksPanel::draw(Project* project){
             ImGui::TableNextColumn();
             if (row.fix >= 0){
                 ImGui::PushID(row.id.c_str());
-                if (ImGui::SmallButton("Fix")) fixClicked = row.fix;
+                if (ImGui::SmallButton(ICON_FA_WRENCH " Fix")) fixClicked = row.fix;
                 UIProbe::item("particleChecks.fix." + row.id);
                 ImGui::PopID();
                 ImGui::SameLine();
@@ -381,7 +382,7 @@ void ParticleChecksPanel::draw(Project* project){
     UIProbe::item("particleRecord.path");
     ImGui::SameLine();
     ImGui::BeginDisabled(recording != nullptr);
-    if (ImGui::Button("Record##particleRecord")){
+    if (ImGui::Button(ICON_FA_CAMERA " Record##particleRecord")){
         ParticlePreviewRequest base;
         std::string error = recordKind == 0 ? ParticleSheetBake::validate(columns, rowsCount, cellSize) : std::string();
         if (error.empty() && buildRequest(project, base, error)){

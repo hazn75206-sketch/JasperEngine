@@ -55,12 +55,12 @@ void editor::InspectorWindow::drawSpriteSkinComponent(ComponentType cpType, Scen
     UIProbe::item("spriteskin.edit_skin");
     ImGui::SameLine();
     ImGui::BeginDisabled(!frame.skin || frame.skin->bones.empty());
-    if (ImGui::Button("Create Bones")) {
+    if (ImGui::Button(ICON_FA_PLUS " Create Bones")) {
         if (!sprite::applySkinEdit(target, *frame.skin, {}, true, error)) Out::warning("Create Bones: %s", error.c_str());
     }
     ImGui::SetItemTooltip("A GameObject per bone under this Sprite at the rest pose, bound to the Sprite Skin");
     ImGui::SameLine();
-    if (ImGui::Button("Reset Bind Pose")) {
+    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Reset Bind Pose")) {
         // every bound bone GameObject back where its bone rests
         auto* multi = new MultiPropertyCmd();
         const SpriteFrameGeometryInput input = sprite::skinGeometryInput(scene, entity, *target.sheet, frame);

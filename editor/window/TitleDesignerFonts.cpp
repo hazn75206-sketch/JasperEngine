@@ -127,7 +127,7 @@ void TitleDesignerWindow::drawFontRow(const std::vector<std::string>& layers, bo
         std::string chars;
         for (uint32_t c : missing) chars += utf8Of(c) + " ";
         ImGui::TextWrapped("Missing in %s: %s", name.c_str(), chars.c_str());
-        if (!readOnly && ImGui::SmallButton("Add Fallback Font...")) ImGui::OpenPopup("##addfallback");
+        if (!readOnly && ImGui::SmallButton(ICON_FA_FONT " Add Fallback Font...")) ImGui::OpenPopup("##addfallback");
         if (ImGui::BeginPopup("##addfallback")) {
             // the project fonts that have all of them first
             fontCatalog->open();
@@ -446,7 +446,7 @@ void TitleDesignerWindow::drawFontPicker() {
                            "This font's licence does not allow embedding it in a game. Exports of titles using it fail unless you confirm you hold a "
                            "licence. Click it again to copy it anyway.");
     }
-    if (ImGui::Button("Import Font File...")) {
+    if (ImGui::Button(ICON_FA_FILE_IMPORT " Import Font File...")) {
         const std::string file = FileDialogs::openFileDialogFiltered("", "Fonts", "ttf,otf,ttc,woff,woff2");
         if (!file.empty()) {
             const std::string ext = fs::path(file).extension().string();

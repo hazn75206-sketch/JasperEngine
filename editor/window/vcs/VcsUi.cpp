@@ -609,7 +609,7 @@ bool VcsUi::drawLockBanner(const std::vector<fs::path>& files) {
         ImGui::Text(anyway ? "Locked by %s (editing anyway)" : "Locked by %s \xE2\x80\x94 read only", owner.c_str());
         if (!anyway) {
             ImGui::SameLine();
-            if (ImGui::SmallButton("Edit Anyway")) {
+            if (ImGui::SmallButton(ICON_FA_PEN " Edit Anyway")) {
                 for (const fs::path& file : lockable) editAnyway.insert(file);
             }
             ImGui::SetItemTooltip("Edit it although %s holds the lock: your changes may conflict with theirs", owner.c_str());
@@ -620,7 +620,7 @@ bool VcsUi::drawLockBanner(const std::vector<fs::path>& files) {
         ImGui::TextUnformatted("Locked by you");
         ImGui::SameLine();
         ImGui::BeginDisabled(busy);
-        if (ImGui::SmallButton("Unlock")) run(VcsAction::Unlock, lockable);
+        if (ImGui::SmallButton(ICON_FA_UNLOCK " Unlock")) run(VcsAction::Unlock, lockable);
         ImGui::EndDisabled();
     } else {
         ImGui::TextDisabled(ICON_FA_LOCK_OPEN);
@@ -628,7 +628,7 @@ bool VcsUi::drawLockBanner(const std::vector<fs::path>& files) {
         ImGui::TextUnformatted("Not locked");
         ImGui::SameLine();
         ImGui::BeginDisabled(busy);
-        if (ImGui::SmallButton("Lock")) run(VcsAction::Lock, lockable);
+        if (ImGui::SmallButton(ICON_FA_LOCK " Lock")) run(VcsAction::Lock, lockable);
         ImGui::EndDisabled();
         ImGui::SetItemTooltip("Lock it on the server so no one else edits it at the same time");
     }

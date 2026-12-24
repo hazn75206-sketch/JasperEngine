@@ -312,7 +312,7 @@ void PixelArtCheckWindow::drawToolbar(){
     ImGui::SetItemTooltip("Scope: the open scenes, the build list, the selected GameObjects, or every scene file, pixel-art texture and "
                           "Aseprite sheet of the project");
     ImGui::SameLine();
-    const std::string rulesLabel = ruleFilter.empty() ? std::string("All Rules") : std::to_string(ruleFilter.size()) + " Rules";
+    const std::string rulesLabel = std::string(ICON_FA_LIST " ") + (ruleFilter.empty() ? std::string("All Rules") : std::to_string(ruleFilter.size()) + " Rules");
     if (ImGui::Button((rulesLabel + "##PixelArtRules").c_str()))
         ImGui::OpenPopup("##PixelArtRulesPopup");
     if (ImGui::BeginPopup("##PixelArtRulesPopup")){
@@ -330,7 +330,7 @@ void PixelArtCheckWindow::drawToolbar(){
                 changed = true;
             }
         }
-        if (ImGui::SmallButton("All")){
+        if (ImGui::SmallButton(ICON_FA_CHECK " All")){
             ruleFilter.clear();
             changed = true;
         }
@@ -349,7 +349,7 @@ void PixelArtCheckWindow::drawToolbar(){
         const size_t fixable = px::plan(current, {"all"}).fixes.size();
         ImGui::SameLine();
         ImGui::BeginDisabled(fixable == 0);
-        if (ImGui::Button(("Fix All (" + std::to_string(fixable) + ")...").c_str()))
+        if (ImGui::Button((std::string(ICON_FA_WRENCH " Fix All (") + std::to_string(fixable) + ")...").c_str()))
             previewOpen = true;
         ImGui::EndDisabled();
         ImGui::SameLine();
@@ -405,7 +405,7 @@ void PixelArtCheckWindow::drawFindings(){
                 ImGui::TextColored(Theme::Colors::SubtleText, "Needs a person: %s", finding.needsPerson.c_str());
                 continue;
             }
-            if (ImGui::SmallButton(("Fix##" + finding.key).c_str())){
+            if (ImGui::SmallButton((std::string(ICON_FA_WRENCH " Fix##") + finding.key).c_str())){
                 fixKey = finding.key;
                 fixOption.clear();
             }
@@ -453,12 +453,12 @@ void PixelArtCheckWindow::drawFixAllPreview(){
             ImGui::TextDisabled("    %s  %s: %s -> %s", change.target.c_str(), change.field.c_str(), change.from.dump().c_str(), change.to.dump().c_str());
     }
     ImGui::EndChild();
-    if (EditorModal::button("Apply", "ok")){
+    if (EditorModal::button(ICON_FA_CHECK " Apply", "ok")){
         fixAll();
         ImGui::CloseCurrentPopup();
     }
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel"))
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel"))
         ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
 }

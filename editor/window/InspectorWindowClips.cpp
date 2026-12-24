@@ -1063,7 +1063,7 @@ void editor::InspectorWindow::drawAnimationPlayerClips(ComponentType cpType, Sce
         // its own row: the Inspector is often too narrow for both buttons on one line
         propertyHeader("");
         ImGui::BeginDisabled(!stopped);
-        if (textfit::button("Create New Clip...##player_clip_create", ImVec2(ImGui::GetContentRegionAvail().x, 0))){
+        if (textfit::button(ICON_FA_PLUS " Create New Clip...##player_clip_create", ImVec2(ImGui::GetContentRegionAvail().x, 0))){
             hooks.createNewClip(project, sceneProject->id, entity);
         }
         ImGui::EndDisabled();
@@ -1581,7 +1581,7 @@ void editor::InspectorWindow::drawAnimationPlayerBindings(SceneProject* scenePro
                     // the skinned model under the player (it may be a child of the player's GameObject)
                     const Entity model = state.humanoidRig->model;
                     ImGui::BeginDisabled(model == NULL_ENTITY);
-                    if (ImGui::SmallButton("Map Bones...")) Backend::getApp().openAvatarWindow(sceneProject->id, model);
+                    if (ImGui::SmallButton(ICON_FA_LINK " Map Bones...")) Backend::getApp().openAvatarWindow(sceneProject->id, model);
                     ImGui::EndDisabled();
                     if (model == NULL_ENTITY) ImGui::SetItemTooltip("No skinned Model on or under this GameObject");
                 }else{
@@ -1851,7 +1851,7 @@ void editor::InspectorWindow::drawAudioMixerAsset(const fs::path& asset){
     const bool projectMixer = project->getAudioMixerFile() == asset.lexically_normal();
     if (projectMixer){
         textfit::wrappedDisabled("The project's mixer (Project Settings > Audio)");
-    } else if (ImGui::Button("Use as Project Mixer")){
+    } else if (ImGui::Button(ICON_FA_CHECK " Use as Project Mixer")){
         AudioSettings after = project->getAudioSettings();
         after.mixer = project->normalizeToAssetsRelative(asset).generic_string();
         auto* command = new AudioSettingsCmd(project, project->getAudioSettings(), after);

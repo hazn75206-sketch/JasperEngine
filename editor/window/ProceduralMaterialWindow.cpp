@@ -1145,7 +1145,7 @@ void ProceduralMaterialWindow::drawPresets(){
     ImGui::InputTextWithHint("##procmat_preset_name", "Preset name", name, sizeof(name));
     UIProbe::item("procmat.preset.name");
     ImGui::SameLine();
-    if (ImGui::Button("Save") && name[0] != '\0'){
+    if (ImGui::Button(ICON_FA_FLOPPY_DISK " Save") && name[0] != '\0'){
         if (savePreset(name)) name[0] = '\0';
     }
     UIProbe::item("procmat.preset.save");
@@ -1191,7 +1191,7 @@ void ProceduralMaterialWindow::drawBake(){
                                state.message.c_str());
             UIProbe::item("procmat.bake.running");
             ImGui::SameLine();
-            if (ImGui::Button("Cancel##procmat_bake_cancel") && services.cancelBake) services.cancelBake();
+            if (ImGui::Button(ICON_FA_XMARK " Cancel##procmat_bake_cancel") && services.cancelBake) services.cancelBake();
         }else if (!state.message.empty()){
             ImGui::PushTextWrapPos(0.0f);
             ImGui::TextDisabled("%s", state.message.c_str());

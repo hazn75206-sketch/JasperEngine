@@ -454,7 +454,7 @@ void NavPathTester::drawPanel(SceneProject& sceneProject, float viewMinX, float 
                 ImGui::Text("%d reason(s) found", (int)r.probe.reasons.size());
                 if (!r.probe.reasons.empty()) {
                     ImGui::SameLine();
-                    if (ImGui::SmallButton(popupOpen ? "Hide" : "Show")) popupOpen = !popupOpen;
+                    if (ImGui::SmallButton(popupOpen ? ICON_FA_EYE_SLASH " Hide" : ICON_FA_EYE " Show")) popupOpen = !popupOpen;
                 }
             }
         }

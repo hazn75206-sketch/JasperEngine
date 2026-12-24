@@ -540,10 +540,10 @@ void editor::ProjectWindow::renderSearchPopups() {
         ImGui::SetItemTooltip("Kept in project.yaml for everyone, instead of only for you");
         const bool valid = searchNameBuffer[0] != '\0';
         ImGui::BeginDisabled(!valid);
-        const bool save = EditorModal::button("Save", "ok", ImVec2(buttonWidth, 0.0f)) || (enter && valid);
+        const bool save = EditorModal::button(ICON_FA_FLOPPY_DISK " Save", "ok", ImVec2(buttonWidth, 0.0f)) || (enter && valid);
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel", ImVec2(buttonWidth, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(buttonWidth, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
         if (save) {
             std::vector<SavedSearch> user = organisation.userSearches();
             std::vector<SavedSearch> shared = organisation.projectSearches();
@@ -571,10 +571,10 @@ void editor::ProjectWindow::renderSearchPopups() {
         const bool enter = EditorModal::inputText("##SearchRename", "name", searchNameBuffer, sizeof(searchNameBuffer), ImGuiInputTextFlags_EnterReturnsTrue);
         const bool valid = searchNameBuffer[0] != '\0';
         ImGui::BeginDisabled(!valid);
-        const bool rename = EditorModal::button("Rename", "ok", ImVec2(buttonWidth, 0.0f)) || (enter && valid);
+        const bool rename = EditorModal::button(ICON_FA_PEN " Rename", "ok", ImVec2(buttonWidth, 0.0f)) || (enter && valid);
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel", ImVec2(buttonWidth, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(buttonWidth, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
         if (rename) {
             std::vector<SavedSearch> user = organisation.userSearches();
             std::vector<SavedSearch> shared = organisation.projectSearches();
@@ -643,10 +643,10 @@ void editor::ProjectWindow::renderSearchPopups() {
         ImGui::Separator();
         const bool valid = searchNameBuffer[0] != '\0';
         ImGui::BeginDisabled(!valid);
-        const bool save = EditorModal::button("Save", "ok", ImVec2(buttonWidth, 0.0f));
+        const bool save = EditorModal::button(ICON_FA_FLOPPY_DISK " Save", "ok", ImVec2(buttonWidth, 0.0f));
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel", ImVec2(buttonWidth, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(buttonWidth, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
         if (save) {
             std::vector<SavedSearch> user = organisation.userSearches();
             std::vector<SavedSearch> shared = organisation.projectSearches();
@@ -677,10 +677,10 @@ void editor::ProjectWindow::renderSearchPopups() {
         if (!valid && newLabelBuffer[0]) ImGui::TextDisabled("%s", why.c_str());
         EditorModal::error(valid ? std::string() : newLabelBuffer[0] ? why : std::string("The label is empty."));
         ImGui::BeginDisabled(!valid);
-        const bool add = EditorModal::button("Add", "ok", ImVec2(buttonWidth, 0.0f)) || (enter && valid);
+        const bool add = EditorModal::button(ICON_FA_PLUS " Add", "ok", ImVec2(buttonWidth, 0.0f)) || (enter && valid);
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel", ImVec2(buttonWidth, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(buttonWidth, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
         if (add) {
             setLabelOnSelection(project->getAssetLabels().canonical(label), true);
             ImGui::CloseCurrentPopup();

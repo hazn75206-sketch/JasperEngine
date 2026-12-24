@@ -235,7 +235,7 @@ void SceneSaveDialog::show() {
         ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowContentRegionMax().x - buttonsWidth));
 
         ImGui::BeginDisabled(!canSave);
-        const bool savePressed = EditorModal::button("Save", "ok", ImVec2(120, 0));
+        const bool savePressed = EditorModal::button(ICON_FA_FLOPPY_DISK " Save", "ok", ImVec2(120, 0));
         UIProbe::item("sceneSave.save");
         ImGui::EndDisabled();
         bool finished = false;
@@ -246,7 +246,7 @@ void SceneSaveDialog::show() {
         }
 
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel", ImVec2(120, 0)) || m_cancelRequested ||
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(120, 0)) || m_cancelRequested ||
             (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Escape, false))) {
             if (!finished) {
                 ImGui::CloseCurrentPopup();

@@ -122,7 +122,7 @@ void editor::SceneWindow::drawPrefabStageBar(SceneProject& sceneProject) {
     const bool unsaved = project->hasUnsavedPrefabStage(sceneProject.id);
     const char* visibilityNames[] = {"Normal", "Gray", "Hidden"};
     const int visibility = static_cast<int>(project->getPrefabContextVisibility());
-    const std::string contextLabel = std::string("Context: ") + visibilityNames[visibility] + " " ICON_FA_CARET_DOWN;
+    const std::string contextLabel = std::string(ICON_FA_EYE " Context: ") + visibilityNames[visibility] + " " ICON_FA_CARET_DOWN;
     // Auto Save never writes over an asset that did not load completely
     const bool degraded = project->isPrefabStageDegraded(sceneProject.id);
     const char* pausedText = "Auto Save paused: this prefab did not load completely";
@@ -144,7 +144,7 @@ void editor::SceneWindow::drawPrefabStageBar(SceneProject& sceneProject) {
     }
     if (showSave) {
         ImGui::BeginDisabled(!unsaved);
-        if (ImGui::Button("Save")) {
+        if (ImGui::Button(ICON_FA_FLOPPY_DISK " Save")) {
             project->savePrefabStage(sceneProject.id);
         }
         ImGui::EndDisabled();

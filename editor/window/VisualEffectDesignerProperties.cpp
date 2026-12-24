@@ -407,7 +407,7 @@ void VisualEffectDesignerWindow::drawPropertyRow(const VfxPropertyRow& row) {
                 if (now.start.attached()) {
                     ImGui::TextDisabled(ICON_FA_LINK " on %s %+.3f s", now.start.marker.c_str(), now.start.offset);
                     ImGui::SameLine();
-                    if (ImGui::SmallButton("Detach##vfx_detach")) {
+                    if (ImGui::SmallButton(ICON_FA_LINK_SLASH " Detach##vfx_detach")) {
                         vfx::VfxDocument next = document->doc();
                         for (const std::string& layer : selection.layers) vfxedit::detachFromMarker(next, layer);
                         commit(next, "Detach From Marker");

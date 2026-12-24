@@ -10,6 +10,7 @@
 #include "util/UserFiles.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 #include "imgui_internal.h"
 #include "window/EditorModal.h"
 
@@ -578,10 +579,11 @@ void LayoutManager::drawDialogs() {
         EditorModal::error(valid ? std::string() : why);
         ImGui::Separator();
         ImGui::BeginDisabled(!valid);
-        const bool pressed = EditorModal::button(button, "ok", ImVec2(ImGui::GetFontSize() * 6.0f, 0.0f));
+        const std::string buttonLabel = std::string(std::string(button) == "Save" ? ICON_FA_FLOPPY_DISK : ICON_FA_PEN) + " " + button;
+        const bool pressed = EditorModal::button(buttonLabel.c_str(), "ok", ImVec2(ImGui::GetFontSize() * 6.0f, 0.0f));
         ImGui::EndDisabled();
         ImGui::SameLine();
-        const bool cancel = EditorModal::button("Cancel", "cancel", ImVec2(ImGui::GetFontSize() * 6.0f, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false);
+        const bool cancel = EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(ImGui::GetFontSize() * 6.0f, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false);
         if ((pressed || enter) && valid) {
             std::string error;
             if (accept(nameBuffer, error)) {
@@ -620,9 +622,9 @@ void LayoutManager::drawDialogs() {
         ImGui::EndDisabled();
         if (!anyUser) ImGui::SetItemTooltip("Save a layout first (Window > Layouts > Save Layout...)");
         ImGui::Separator();
-        const bool pressed = EditorModal::button("Save...", "ok", ImVec2(ImGui::GetFontSize() * 6.0f, 0.0f));
+        const bool pressed = EditorModal::button(ICON_FA_FLOPPY_DISK " Save...", "ok", ImVec2(ImGui::GetFontSize() * 6.0f, 0.0f));
         ImGui::SameLine();
-        const bool cancel = EditorModal::button("Cancel", "cancel", ImVec2(ImGui::GetFontSize() * 6.0f, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false);
+        const bool cancel = EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(ImGui::GetFontSize() * 6.0f, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false);
         if (pressed) {
             const bool all = exportChoice >= static_cast<int>(list.size());
             const std::string name = all ? std::string() : list[std::clamp(exportChoice, 0, static_cast<int>(list.size()) - 1)].name;

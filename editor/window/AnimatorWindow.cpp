@@ -1291,7 +1291,7 @@ void AnimatorWindow::drawToolbar(){
     UIProbe::item("animator.path");
     if (document) ImGui::SetItemTooltip("%s", document->projectPath().c_str());
     ImGui::SameLine();
-    if (ImGui::Button("Open...")){
+    if (ImGui::Button(ICON_FA_FOLDER_OPEN " Open...")){
         const std::string path = FileDialogs::openFileDialogFiltered(project->getAssetsPath().string(), "Animator Controllers", "controller");
         if (!path.empty()) openController(path, sceneId, entity);
     }
@@ -1349,7 +1349,7 @@ void AnimatorWindow::drawProblems(){
         ImGui::BeginChild("##animator_problem_list", ImVec2(0, std::min(6.0f, (float)count) * ImGui::GetTextLineHeightWithSpacing() + 4.0f));
         for (size_t i = 0; i < meshSpace.size(); i++){
             ImGui::PushID(("mesh_space" + std::to_string(i)).c_str());
-            if (ImGui::SmallButton("Fix")) fixMeshSpaceProblem(meshSpace[i].layer);
+            if (ImGui::SmallButton(ICON_FA_WRENCH " Fix")) fixMeshSpaceProblem(meshSpace[i].layer);
             UIProbe::item("animator.problems.fix");
             ImGui::SetItemTooltip("Turns on Mesh Space Rotation on the layer (one undo step)");
             ImGui::SameLine();
@@ -2186,7 +2186,7 @@ bool AnimatorWindow::drawVariations(anim::ControllerDef& def, anim::StateDef& st
         state.variations.erase(state.variations.begin() + remove);
         changed = true;
     }
-    if (ImGui::Button("Add Variation")){
+    if (ImGui::Button(ICON_FA_PLUS " Add Variation")){
         anim::StateVariationDef added;
         // the first one starts from the Motion's clip, so turning Variations on keeps what played
         if (state.variations.empty()) added.clip = state.motion.clip;
@@ -2343,7 +2343,7 @@ bool AnimatorWindow::drawBlendTree(anim::ControllerDef& def, anim::BlendTreeDef&
         changed = true;
     }
     ImGui::SameLine();
-    if (ImGui::Button(twoD ? "Compute Positions" : "Compute Thresholds")){
+    if (ImGui::Button(twoD ? ICON_FA_WAND_MAGIC_SPARKLES " Compute Positions" : ICON_FA_WAND_MAGIC_SPARKLES " Compute Thresholds")){
         // from each clip's root motion: its speed (1D) or its velocity on the ground (2D)
         for (anim::BlendChildDef& child : tree.children){
             if (child.motion.isTree() || child.motion.clip.empty()) continue;

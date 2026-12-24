@@ -8,6 +8,7 @@
 #include "memory/MemoryStats.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <algorithm>
 #include <cctype>
@@ -167,7 +168,7 @@ void JobsMemoryWindow::drawJobs() {
                 ImGui::TextUnformatted(read.claimed ? "Reading" : "Queued");
                 ImGui::TableNextColumn();
                 ImGui::PushID((int)read.id);
-                if (ImGui::SmallButton("Cancel"))
+                if (ImGui::SmallButton(ICON_FA_XMARK " Cancel"))
                     io.cancelRead(read.id);
                 ImGui::PopID();
             }

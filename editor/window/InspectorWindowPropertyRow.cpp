@@ -2232,7 +2232,7 @@ void editor::InspectorWindow::propertyRowTexture(ComponentType cpType, const std
         float buttonWidth = 120;
         float windowWidth = ImGui::GetWindowSize().x;
         ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
-        if (EditorModal::button("OK", "ok", ImVec2(120, 0))) {
+        if (EditorModal::button(ICON_FA_CHECK " OK", "ok", ImVec2(120, 0))) {
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
@@ -2408,7 +2408,7 @@ void editor::InspectorWindow::propertyRowTextureCube(ComponentType cpType, const
             float buttonWidth = 120;
             float windowWidth = ImGui::GetWindowSize().x;
             ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
-            if (EditorModal::button("OK", "ok", ImVec2(120, 0))) {
+            if (EditorModal::button(ICON_FA_CHECK " OK", "ok", ImVec2(120, 0))) {
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndPopup();
@@ -2525,7 +2525,7 @@ void editor::InspectorWindow::propertyRowTextureCube(ComponentType cpType, const
                 float buttonWidth = 120;
                 float windowWidth = ImGui::GetWindowSize().x;
                 ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
-                if (EditorModal::button("OK", "ok", ImVec2(120, 0))) {
+                if (EditorModal::button(ICON_FA_CHECK " OK", "ok", ImVec2(120, 0))) {
                     ImGui::CloseCurrentPopup();
                 }
                 ImGui::EndPopup();

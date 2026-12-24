@@ -2052,7 +2052,7 @@ void editor::TerrainEditWindow::drawLayerSurface(TerrainComponent& terrain, int 
                 ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.6f, 0.2f, 1.0f));
                 ImGui::TextWrapped("%s: rotated tiles will look tilted. Keep Rotation at 0.", NormalMapTilt::describe(normalFile, tilt.degrees).c_str());
                 ImGui::PopStyleColor();
-                if (ImGui::SmallButton("Set Rotation to 0##stochastic_rotation")){
+                if (ImGui::SmallButton(ICON_FA_ROTATE_LEFT " Set Rotation to 0##stochastic_rotation")){
                     edit([&](TerrainSurfaceLayer& target){ target.stochasticRotation = 0.0f; });
                 }
             }

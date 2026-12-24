@@ -249,21 +249,21 @@ void UndoHistoryWindow::drawFooter(uint32_t sceneId) {
     // the play floor is the history's: not while the scene plays
     CommandHistory* sceneHistory = UndoTimeline::sceneHistory(sceneId);
     ImGui::BeginDisabled(sceneHistory && sceneHistory->isInPlaySession());
-    if (ImGui::Button("Clear History...")) {
+    if (ImGui::Button(ICON_FA_XMARK " Clear History...")) {
         ImGui::OpenPopup("Clear Undo History");
     }
     ImGui::EndDisabled();
     if (EditorModal::begin("Clear Undo History", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         EditorModal::message("Clear the undo history of this scene and of the project's assets? This can't be undone.");
         ImGui::TextUnformatted("Clear the undo history of this scene and of the project's assets?\nThis can't be undone.");
-        if (EditorModal::button("Clear", "yes")) {
+        if (EditorModal::button(ICON_FA_XMARK " Clear", "yes")) {
             if (CommandHistory* history = UndoTimeline::sceneHistory(sceneId)) history->clear();
             if (CommandHistory* history = UndoTimeline::getProjectHistory()) history->clear();
             status.clear();
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel")) {
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) {
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();

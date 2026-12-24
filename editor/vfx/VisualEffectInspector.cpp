@@ -114,7 +114,7 @@ namespace {
             ImGui::TextColored(Theme::Colors::WarningText, ICON_FA_TRIANGLE_EXCLAMATION " The effect has no %s parameter '%s'",
                                entry.type.c_str(), entry.name.c_str());
             ImGui::SameLine();
-            if (ImGui::SmallButton(("Remove##vfx_missing_" + entry.name).c_str())){
+            if (ImGui::SmallButton((std::string(ICON_FA_MINUS " Remove##vfx_missing_") + entry.name).c_str())){
                 std::vector<VisualEffectOverride> next = component.overrides;
                 next.erase(std::remove_if(next.begin(), next.end(), [&](const VisualEffectOverride& o){ return o.name == entry.name; }), next.end());
                 vfxSetOverrides(project, sceneProject, entity, std::move(next));

@@ -340,13 +340,13 @@ void BundlesPane::drawList(Project* project, BuildPlatform platform, float heigh
             if (s.confirmDelete == name) {
                 ImGui::TextColored(kBundleWarningColor, "Delete '%s'?", name.c_str());
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Delete")) {
+                if (ImGui::SmallButton(ICON_FA_TRASH_CAN " Delete")) {
                     std::string error;
                     if (commit(project, bundleedits::remove(*project, name, error), error) && s.selected == name) s.selected.clear();
                     s.confirmDelete.clear();
                 }
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Cancel")) s.confirmDelete.clear();
+                if (ImGui::SmallButton(ICON_FA_XMARK " Cancel")) s.confirmDelete.clear();
             }
             ImGui::PopID();
         }
@@ -359,7 +359,7 @@ void BundlesPane::drawList(Project* project, BuildPlatform platform, float heigh
     const bool entered = EditorModal::inputTextWithHint("##new_bundle_name", "new_bundle_name", "minigame-n", s.newName, sizeof(s.newName),
                                                         ImGuiInputTextFlags_EnterReturnsTrue);
     ImGui::SameLine();
-    if (EditorModal::button("Add Bundle", "add_bundle") || (entered && s.newName[0])) {
+    if (EditorModal::button(ICON_FA_PLUS " Add Bundle", "add_bundle") || (entered && s.newName[0])) {
         std::string error;
         const std::string name = s.newName;
         if (commit(project, bundleedits::add(*project, name, error), error)) {
@@ -601,7 +601,7 @@ void BundlesPane::drawContents(Project* project, const BundlePanelInfo* info) {
                           "(its report gives the download and unpacked sizes). A file another bundle holds too is in both.");
     ImGui::SameLine();
     EditorModal::field("bundle_show_files", s.showFiles);
-    if (ImGui::SmallButton(s.showFiles ? "Hide Files" : "Show Files")) s.showFiles = !s.showFiles;
+    if (ImGui::SmallButton(s.showFiles ? ICON_FA_EYE_SLASH " Hide Files" : ICON_FA_EYE " Show Files")) s.showFiles = !s.showFiles;
     if (!s.showFiles) return;
 
     ImGui::SetNextItemWidth(Theme::dpi(260.0f));
@@ -694,7 +694,7 @@ void BundlesPane::drawPlayTrace(Project* project, const BundlePanelInfo* info) {
         } else {
             const std::string glob = bundleplay::extraPathFor(entry.path, missing);
             const std::string choice = "bundle_add_to_extra_paths_" + std::to_string(i);
-            if (EditorModal::button("Add To Extra Paths", choice.c_str())) {
+            if (EditorModal::button(ICON_FA_PLUS " Add To Extra Paths", choice.c_str())) {
                 std::vector<std::string> globs;
                 const BundleRegistry registry(*project);
                 if (const BundleEntry* bundle = bundles::find(registry.entries(), info->name); bundle && bundle->readable)
@@ -789,7 +789,7 @@ void BundlesPane::drawSigning(Project* project) {
             ImGui::TextDisabled("%s %s%s", content ? "content" : "signing", content ? id.c_str() : signing.keys[i].fingerprint.c_str(), inUse ? " (in use)" : "");
             ImGui::SameLine();
             ImGui::BeginDisabled(inUse);
-            if (EditorModal::button("Remove", ("remove_key_" + id).c_str())) {
+            if (EditorModal::button(ICON_FA_MINUS " Remove", ("remove_key_" + id).c_str())) {
                 std::string error;
                 if (commit(project, bundleedits::editKeys(*project, "Remove Key", [&](BundleSigningFile& file, std::string& why) {
                                return bundlekeys::dropKey(file, id, why);
@@ -803,7 +803,7 @@ void BundlesPane::drawSigning(Project* project) {
         }
         ImGui::EndTable();
     }
-    if (EditorModal::button("Create Key...", "create_key")) {
+    if (EditorModal::button(ICON_FA_KEY " Create Key...", "create_key")) {
         bundlesPaneCopy(s.keyFile, sizeof(s.keyFile), FileUtils::pathToUtf8(bundlepanel::defaultSecretKeyFile(*project)));
         s.keyError.clear();
         s.keyContent = false;
@@ -813,7 +813,7 @@ void BundlesPane::drawSigning(Project* project) {
     ImGui::SetItemTooltip("A new key pair: the public key joins the project's list, the secret key file is saved outside the project");
     if (signing.hasKey) {
         ImGui::SameLine();
-        if (EditorModal::button("Create Content Key...", "create_content_key")) {
+        if (EditorModal::button(ICON_FA_KEY " Create Content Key...", "create_content_key")) {
             bundlesPaneCopy(s.keyFile, sizeof(s.keyFile), FileUtils::pathToUtf8(bundlepanel::defaultSecretKeyFile(*project)));
             s.keyError.clear();
             s.keyContent = true;
@@ -856,7 +856,7 @@ void BundlesPane::drawCreateKeyDialog(Project* project) {
     EditorModal::pathField("secret_key_file", s.keyFile, sizeof(s.keyFile));
     ImGui::InputText("##secret_key_file", s.keyFile, sizeof(s.keyFile));
     ImGui::SameLine();
-    if (ImGui::Button("Browse...")) {
+    if (ImGui::Button(ICON_FA_FOLDER_OPEN " Browse...")) {
         const fs::path current = FileUtils::pathFromUtf8(s.keyFile);
         const std::string chosen = FileDialogs::saveFileDialog(FileUtils::pathToUtf8(current.parent_path()), FileUtils::pathToUtf8(current.filename()));
         if (!chosen.empty()) bundlesPaneCopy(s.keyFile, sizeof(s.keyFile), chosen);
@@ -880,7 +880,7 @@ void BundlesPane::drawCreateKeyDialog(Project* project) {
     const float actionWidth = Theme::dpi(120.0f);
     ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - actionWidth * 2.0f - ImGui::GetStyle().ItemSpacing.x);
     ImGui::BeginDisabled(!refusal.empty());
-    if (EditorModal::button("Create Key", "ok", ImVec2(actionWidth, 0))) {
+    if (EditorModal::button(ICON_FA_KEY " Create Key", "ok", ImVec2(actionWidth, 0))) {
         std::string error;
         if (bundlepanel::createKey(*project, file, error, s.keyActivate || !rotation, s.keyContent)) {
             s.signingRead = false;
@@ -891,7 +891,7 @@ void BundlesPane::drawCreateKeyDialog(Project* project) {
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(actionWidth, 0)) ||
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(actionWidth, 0)) ||
         (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Escape, false)))
         ImGui::CloseCurrentPopup();
     ImGui::EndPopup();

@@ -13,6 +13,7 @@
 #include "window/dialog/EditorSettingsWindow.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <array>
 #include <cstdio>
@@ -132,7 +133,7 @@ void CaptureScreenshotsDialog::show(Project* project) {
         const float fieldWidth = ImGui::GetContentRegionAvail().x - browseWidth - ImGui::GetStyle().ItemSpacing.x;
         if (captureTextField("##CaptureInput", file, fieldWidth)) output.clear();
         ImGui::SameLine();
-        if (ImGui::Button("...##CaptureInputBrowse", ImVec2(browseWidth, 0.0f))) {
+        if (ImGui::Button(ICON_FA_FOLDER_OPEN "##CaptureInputBrowse", ImVec2(browseWidth, 0.0f))) {
             const fs::path folder = recordingsFolder(project->getProjectPath());
             std::error_code ec;
             const std::string picked = FileDialogs::openFileDialogFiltered(
@@ -164,7 +165,7 @@ void CaptureScreenshotsDialog::show(Project* project) {
         std::string shown = output.empty() ? defaultCaptureFolder(file) : output;
         if (captureTextField("##CaptureOutput", shown, fieldWidth)) output = shown;
         ImGui::SameLine();
-        if (ImGui::Button("...##CaptureOutputBrowse", ImVec2(browseWidth, 0.0f))) {
+        if (ImGui::Button(ICON_FA_FOLDER_OPEN "##CaptureOutputBrowse", ImVec2(browseWidth, 0.0f))) {
             const std::string picked = FileDialogs::openFileDialog(FileUtils::pathToUtf8(project->getProjectPath()), FILE_DIALOG_ALL, true);
             if (!picked.empty()) output = FileUtils::pathToGenericUtf8(project->normalizeToProjectRelative(FileUtils::pathFromUtf8(picked)));
         }
@@ -176,11 +177,11 @@ void CaptureScreenshotsDialog::show(Project* project) {
     ImGui::Separator();
     if (capturing) {
         ImGui::ProgressBar(static_cast<float>(InputCapture::get().progress()), ImVec2(-FLT_MIN, 0.0f), InputCapture::get().progressText().c_str());
-        if (ImGui::Button("Cancel##CaptureCancel")) InputCapture::get().cancel();
+        if (ImGui::Button(ICON_FA_XMARK " Cancel##CaptureCancel")) InputCapture::get().cancel();
     } else {
         const bool playing = project->getPlaySessionSceneId() != NULL_PROJECT_SCENE;
         ImGui::BeginDisabled(file.empty() || playing || InputCapture::get().active());
-        if (ImGui::Button("Capture##CaptureStart", ImVec2(Theme::dpi(120.0f), 0.0f))) capture(project);
+        if (ImGui::Button(ICON_FA_CAMERA " Capture##CaptureStart", ImVec2(Theme::dpi(120.0f), 0.0f))) capture(project);
         ImGui::EndDisabled();
         if (playing && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("Stop Play first: each resolution replays the file in its own session");
     }

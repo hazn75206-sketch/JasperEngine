@@ -7,6 +7,7 @@
 #include "Out.h"
 
 #include <algorithm>
+#include "external/IconsFontAwesome6.h"
 
 namespace jasperengine::editor {
 
@@ -179,7 +180,7 @@ void ScenesWindow::drawScenes() {
     const float buttonsWidth = buttonWidth * 2.0f + style.ItemSpacing.x;
     ImGui::SetCursorPos(ImVec2(style.WindowPadding.x + std::max(0.0f, footerWidth - buttonsWidth), footerY));
 
-    if (EditorModal::button("OK", "ok", ImVec2(buttonWidth, 0))) {
+    if (EditorModal::button(ICON_FA_CHECK " OK", "ok", ImVec2(buttonWidth, 0))) {
         applyScenes();
         m_isOpen = false;
         ImGui::CloseCurrentPopup();
@@ -187,7 +188,7 @@ void ScenesWindow::drawScenes() {
 
     ImGui::SameLine();
 
-    if (EditorModal::button("Cancel", "cancel", ImVec2(buttonWidth, 0)) ||
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(buttonWidth, 0)) ||
         (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Escape, false))) {
         m_isOpen = false;
         ImGui::CloseCurrentPopup();

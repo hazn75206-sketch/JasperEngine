@@ -210,7 +210,7 @@ void BuildReportWindow::drawToolbar() {
     const bool entered = ImGui::InputTextWithHint("##report_path", "an export's build-report.json", pathBuffer, sizeof(pathBuffer),
                                                   ImGuiInputTextFlags_EnterReturnsTrue);
     ImGui::SameLine();
-    if (ImGui::Button("Open") || entered) {
+    if (ImGui::Button(ICON_FA_FOLDER_OPEN " Open") || entered) {
         fs::path path = FileUtils::pathFromUtf8(pathBuffer);
         std::error_code ec;
         if (fs::is_directory(path, ec)) path /= BuildReport::kFileName;
@@ -231,7 +231,7 @@ void BuildReportWindow::drawToolbar() {
     }
     UIProbe::item("Report");
     ImGui::SameLine();
-    if (ImGui::Button("Compare With...")) ImGui::OpenPopup("##compare_with");
+    if (ImGui::Button(ICON_FA_CODE_COMPARE " Compare With...")) ImGui::OpenPopup("##compare_with");
     if (ImGui::BeginPopup("##compare_with")) {
         if (history.size() <= 1) ImGui::TextDisabled("No other report in the history");
         for (const HistoryItem& item : history) {
@@ -253,7 +253,7 @@ void BuildReportWindow::drawToolbar() {
     }
     if (comparing) {
         ImGui::SameLine();
-        if (ImGui::Button("Clear Comparison")) {
+        if (ImGui::Button(ICON_FA_XMARK " Clear Comparison")) {
             clearComparison();
             rowsStale = true;
         }
@@ -572,7 +572,7 @@ void BuildReportWindow::drawLeftOutTab() {
 }
 
 void BuildReportWindow::drawBudgetsTab() {
-    if (ImGui::Button("Edit Budgets...")) Backend::getApp().getProjectSettingsWindow().open(project, "Player", "Size Budgets");
+    if (ImGui::Button(ICON_FA_PEN " Edit Budgets...")) Backend::getApp().getProjectSettingsWindow().open(project, "Player", "Size Budgets");
     if (report.budgets.empty()) {
         textfit::wrappedDisabled("No size budget applied to this build (Project Settings > Player > Size Budgets).");
         return;
@@ -620,7 +620,7 @@ void BuildReportWindow::drawAudioDetail(const std::string& asset) {
                 modes[(int)audioSettings.forceToMono]);
     // Auto would fold this clip: a positional voice pans it whole and a WAV ships at half the bytes
     if (audioSettings.forceToMono == AudioImportSettings::ForceToMono::Off && audioChannels.autoPicksMono() &&
-        ImGui::Button("Set Force To Mono: Auto")) {
+        ImGui::Button(ICON_FA_SLIDERS " Set Force To Mono: Auto")) {
         AudioImportSettings next = audioSettings;
         next.forceToMono = AudioImportSettings::ForceToMono::Auto;
         auto* command = new SetAssetMetaCmd(project, project->normalizeToProjectRelative(absolute), AudioImportSettings::metaKey, next.toYaml());

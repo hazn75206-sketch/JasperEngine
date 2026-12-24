@@ -140,7 +140,7 @@ void editor::TerrainEditWindow::drawIssuesBanner(SceneProject* sceneProject, Ter
         ImGui::TextWrapped("%s %s", issue.severity == TerrainIssueSeverity::Error ? ICON_FA_CIRCLE_EXCLAMATION : ICON_FA_TRIANGLE_EXCLAMATION,
                            issue.message.c_str());
         ImGui::PopStyleColor();
-        if (issue.fix != TerrainIssueFix::None && ImGui::SmallButton(issue.fixLabel.c_str())){
+        if (issue.fix != TerrainIssueFix::None && ImGui::SmallButton((std::string(ICON_FA_WRENCH " ") + issue.fixLabel).c_str())){
             std::string error;
             switch (issue.fix){
                 case TerrainIssueFix::CreateTerrain:
@@ -268,11 +268,11 @@ void editor::TerrainEditWindow::drawSettingsTool(SceneProject* sceneProject, Ter
                         file.empty() ? "" : FileUtils::pathToUtf8(std::filesystem::path(file).filename()).c_str());
             if (map.kind == MapKind::Height && format.bitsPerChannel < 16){
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Convert to 16-bit") && !convertHeightMapTo16Bit(sceneProject->id, selectedEntity, error)) Out::error("%s", error.c_str());
+                if (ImGui::SmallButton(ICON_FA_ARROWS_ROTATE " Convert to 16-bit") && !convertHeightMapTo16Bit(sceneProject->id, selectedEntity, error)) Out::error("%s", error.c_str());
             }
             ImGui::SameLine();
             ImGui::PushID(name.c_str());
-            if (ImGui::SmallButton("Resize...")){
+            if (ImGui::SmallButton(ICON_FA_EXPAND " Resize...")){
                 resizeMap = ResizeMapDialog();
                 resizeMap.open = true;
                 resizeMap.justOpened = true;
@@ -281,7 +281,7 @@ void editor::TerrainEditWindow::drawSettingsTool(SceneProject* sceneProject, Ter
             }
             if (map.kind == MapKind::Blend){
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Remove")) deleteMapForTarget(TerrainMapRef(TerrainMapTarget::BlendMap, map.index));
+                if (ImGui::SmallButton(ICON_FA_MINUS " Remove")) deleteMapForTarget(TerrainMapRef(TerrainMapTarget::BlendMap, map.index));
             }
             ImGui::PopID();
         }
@@ -290,7 +290,7 @@ void editor::TerrainEditWindow::drawSettingsTool(SceneProject* sceneProject, Ter
 
     if (Theme::foldoutHeader("Height Map", ImGuiTreeNodeFlags_DefaultOpen) && settingsTableBegin("terrain_settings_io")){
         settingsRow("Import Raw...", "A .raw, .r16, .r8, .r32, 16-bit .png or .exr heightmap; its size, depth and byte order are detected.");
-        if (ImGui::Button("Import Raw...")){
+        if (ImGui::Button(ICON_FA_FILE_IMPORT " Import Raw...")){
             const std::string chosen = FileDialogs::openFileDialogFiltered(project->getAssetsPath().string(), "Heightmaps", "raw,r16,r8,r32,f32,png,exr");
             if (!chosen.empty()){
                 importRaw = ImportRawDialog();
@@ -304,7 +304,7 @@ void editor::TerrainEditWindow::drawSettingsTool(SceneProject* sceneProject, Ter
         }
         settingsRow("Export Raw...", "Write the height map as a raw or image file.");
         ImGui::BeginDisabled(terrain.heightMap.empty());
-        if (ImGui::Button("Export Raw...")){
+        if (ImGui::Button(ICON_FA_FILE_EXPORT " Export Raw...")){
             exportRaw = ExportRawDialog();
             exportRaw.open = true;
             exportRaw.justOpened = true;
@@ -364,7 +364,7 @@ void editor::TerrainEditWindow::drawSettingsTool(SceneProject* sceneProject, Ter
         ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.0f);
         EditorModal::inputInt("Size", "size", &resizeMap.size, 0, 0);
         resizeMap.size = std::clamp(resizeMap.size, 2, 8192);
-        if (EditorModal::button("Resize", "ok")){
+        if (EditorModal::button(ICON_FA_EXPAND " Resize", "ok")){
             std::string why;
             if (!resizeTerrainMap(project, sceneProject, selectedEntity, TerrainMapUtils::refOfMap(resizeMap.map), resizeMap.size, resizeMap.size, why)){
                 Out::error("%s", why.c_str());
@@ -373,7 +373,7 @@ void editor::TerrainEditWindow::drawSettingsTool(SceneProject* sceneProject, Ter
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel")){
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")){
             resizeMap.open = false;
             ImGui::CloseCurrentPopup();
         }
@@ -467,7 +467,7 @@ void editor::TerrainEditWindow::drawImportRawDialog(SceneProject* sceneProject, 
     }
 
     ImGui::BeginDisabled(!p.ok);
-    if (EditorModal::button("Import", "ok")){
+    if (EditorModal::button(ICON_FA_FILE_IMPORT " Import", "ok")){
         std::string error;
         if (importRawFile(sceneProject, error)){
             importRaw.open = false;
@@ -478,7 +478,7 @@ void editor::TerrainEditWindow::drawImportRawDialog(SceneProject* sceneProject, 
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel")){
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")){
         importRaw.open = false;
         ImGui::CloseCurrentPopup();
     }
@@ -547,7 +547,7 @@ void editor::TerrainEditWindow::drawExportRawDialog(SceneProject* sceneProject, 
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.0f);
     if (EditorModal::combo("Range", "range", &range, {"Full", "Detected"})) exportRaw.options.range = range ? HeightRange::Auto : HeightRange::Full;
 
-    if (EditorModal::button("Export...", "export")){
+    if (EditorModal::button(ICON_FA_FILE_EXPORT " Export...", "export")){
         const char* extension = TerrainRawIO::formatName(exportRaw.options.format);
         const std::string chosen = FileDialogs::saveFileDialog(project->getAssetsPath().string(),
                                                                sceneProject->scene->getEntityName(selectedEntity) + "." + extension, "Heightmap", extension);
@@ -586,7 +586,7 @@ void editor::TerrainEditWindow::drawExportRawDialog(SceneProject* sceneProject, 
         }
     }
     ImGui::SameLine();
-    if (EditorModal::button("Close", "cancel")){
+    if (EditorModal::button(ICON_FA_XMARK " Close", "cancel")){
         exportRaw.open = false;
         ImGui::CloseCurrentPopup();
     }
@@ -740,7 +740,7 @@ void editor::TerrainEditWindow::drawPaintByRules(SceneProject* sceneProject, Ter
         }
     }
     ImGui::SameLine();
-    if (ImGui::Button("Apply")){
+    if (ImGui::Button(ICON_FA_CHECK " Apply")){
         TerrainOverlay::clearPreview(sceneProject->scene, selectedEntity);
         paintRulesPreview = false;
         const terraincore::Op op = paintByRulesOp(ts, terrain);

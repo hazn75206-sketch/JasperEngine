@@ -435,7 +435,7 @@ void TextureSlicerToolDialog::show() {
             ImGui::EndTable();
         }
         // Slice... > From JSON: the Aseprite --data file beside the texture
-        if (EditorModal::button("From JSON", "from_json")) {
+        if (EditorModal::button(ICON_FA_FILE_IMPORT " From JSON", "from_json")) {
             std::filesystem::path json = std::filesystem::path(m_texturePath);
             json.replace_extension(".json");
             std::error_code jsonEc;
@@ -455,7 +455,7 @@ void TextureSlicerToolDialog::show() {
         }
         if (!m_jsonFrames.empty()) {
             ImGui::SameLine();
-            if (EditorModal::button("Back to Grid", "back_to_grid")) {
+            if (EditorModal::button(ICON_FA_ARROW_LEFT " Back to Grid", "back_to_grid")) {
                 m_jsonFrames.clear();
                 m_jsonStatus.clear();
                 m_previewDirty = true;
@@ -596,7 +596,7 @@ void TextureSlicerToolDialog::show() {
     ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowContentRegionMax().x - buttonsWidth));
 
     ImGui::BeginDisabled(m_previewRects.empty());
-    if (EditorModal::button("Slice", "yes", ImVec2(120, 0))) {
+    if (EditorModal::button(ICON_FA_TABLE_CELLS " Slice", "yes", ImVec2(120, 0))) {
         if (m_mode == Mode::TEXTURE_SHEET) {
             if (m_onApplySheet) m_onApplySheet(sheetSettings());
         } else if (m_onApply) {
@@ -608,7 +608,7 @@ void TextureSlicerToolDialog::show() {
     ImGui::EndDisabled();
 
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(120, 0)) ||
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(120, 0)) ||
         (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Escape, false))) {
         m_isOpen = false;
         if (m_onCancel) m_onCancel();

@@ -508,7 +508,7 @@ namespace {
             if (hasEases(t)){
                 ImGui::TextDisabled("%s has eased keys", p.trackLabels[(size_t)track].c_str());
                 ImGui::SameLine();
-                if (ImGui::SmallButton((std::string("Convert Eases to Curves##") + std::to_string(track)).c_str()))
+                if (ImGui::SmallButton((std::string(ICON_FA_ARROWS_ROTATE " Convert Eases to Curves##") + std::to_string(track)).c_str()))
                     commit(p, state, titleConvertEasesOps(a, track), "Convert Eases to Curves");
                 continue;
             }
@@ -983,7 +983,7 @@ namespace {
         if (ImGui::BeginPopup("##renameanim")){
             if (ImGui::IsWindowAppearing()) std::snprintf(rename, sizeof(rename), "%s", p.animation.c_str());
             ImGui::InputText("Name", rename, sizeof(rename));
-            if (ImGui::Button("Rename") && a){
+            if (ImGui::Button(ICON_FA_PEN " Rename") && a){
                 tt::Json op = opBase("set_animation", a->name);
                 op["values"]["name"] = std::string(rename);
                 if (commit(p, state, tt::Json::array({op}), "Rename Animation")) p.animation = rename;
@@ -994,7 +994,7 @@ namespace {
         static char presetName[64] = {0};
         if (ImGui::BeginPopup("##savepreset")){
             ImGui::InputText("Preset Name", presetName, sizeof(presetName));
-            if (ImGui::Button("Save") && a){
+            if (ImGui::Button(ICON_FA_FLOPPY_DISK " Save") && a){
                 tt::Json preset;
                 std::string error, path;
                 if (titleAnimationToPreset(state.shown(), *a, presetName, presetName, preset, error) && saveTitleAnimPreset(preset, "user", path, error)){
@@ -1064,7 +1064,7 @@ namespace {
         }
         ImGui::PopStyleColor();
         ImGui::SameLine();
-        if (ImGui::Button("Add Preset")) ImGui::OpenPopup("##presets");
+        if (ImGui::Button(ICON_FA_PLUS " Add Preset")) ImGui::OpenPopup("##presets");
         if (ImGui::BeginPopup("##presets")){
             drawPresetMenu(p, state);
             ImGui::EndPopup();

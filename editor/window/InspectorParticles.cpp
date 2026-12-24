@@ -308,7 +308,7 @@ namespace {
         if (edited.designPixelsPerUnit > 0.0f && (int)edited.designPixelsPerUnit != ppu) {
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(1);
-            if (ImGui::Button(("Rescale to Pixels Per Unit " + std::to_string(ppu)).c_str())) {
+            if (ImGui::Button((std::string(ICON_FA_RULER " Rescale to Pixels Per Unit ") + std::to_string(ppu)).c_str())) {
                 editor::pixelart::scaleParticleMotion(edited, edited.designPixelsPerUnit / (float)ppu);
                 edited.designPixelsPerUnit = (float)ppu;
                 ui.track(true, true);
@@ -324,7 +324,7 @@ namespace {
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(1);
             // the Particle Effect window's Record (S91 R12): its Pixel Grid for pixel art, and an Aseprite JSON beside
-            if (ImGui::Button("Bake to Sprite Sheet...")) editor::getEditorHost().openParticleEffectSubtree(ui.sceneId, ui.entity);
+            if (ImGui::Button(ICON_FA_FIRE " Bake to Sprite Sheet...")) editor::getEditorHost().openParticleEffectSubtree(ui.sceneId, ui.entity);
             ImGui::SetItemTooltip("Opens the Particle Effect window: its Record writes a sprite sheet (turn on Pixel Grid for pixel art, and Aseprite JSON for a texture's Sprite Mode)");
         }
         if (!pixelActive(edited)) return;
@@ -339,7 +339,7 @@ namespace {
         noteRow(check.message(), true);
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex(1);
-        if (ImGui::Button("Fix##particle_texture_lossless")) {
+        if (ImGui::Button(ICON_FA_WRENCH " Fix##particle_texture_lossless")) {
             Material material;
             material.baseColorTexture = Texture(edited.renderer.texture);
             material.baseColorTexture.setMinFilter(TextureFilter::NEAREST);
@@ -380,7 +380,7 @@ namespace {
                 any = any || (m && m->hasEnable && m->isEnabled(edited) && key != "renderer");
             }
             ImGui::BeginDisabled(!any);
-            if (ImGui::Button("Disable unsupported modules")) {
+            if (ImGui::Button(ICON_FA_BAN " Disable unsupported modules")) {
                 for (const std::string& key : ui.analyticBlocked) {
                     const particles::ModuleDesc* m = particles::ParticleModules::find(key);
                     if (m && m->hasEnable && key != "renderer") m->setEnabled(edited, false);
@@ -425,7 +425,7 @@ namespace {
         const std::string palettePath = editor::pixelart::defaultPalettePath(*ui.project);
         if (palettePath.empty()) return;
         ImGui::SameLine();
-        if (ImGui::Button("Match Project Palette")) {
+        if (ImGui::Button(ICON_FA_PALETTE " Match Project Palette")) {
             const editor::pixelart::ResolvedPalette palette = editor::pixelart::resolvePaletteName(*ui.project, palettePath);
             if (palette.ok && editor::pixelart::matchPaletteRamps(edited, palette.palette)) ui.track(true, true);
         }

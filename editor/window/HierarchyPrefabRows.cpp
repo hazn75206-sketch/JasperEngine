@@ -401,10 +401,10 @@ void editor::HierarchyWindow::showReplacePrefabPopup() {
     const float buttonWidth = Theme::dpi(100.0f);
     ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - buttonWidth * 2.0f - style.ItemSpacing.x);
     ImGui::BeginDisabled(replaceChoice.empty());
-    const bool replace = EditorModal::button("Replace", "yes", ImVec2(buttonWidth, 0));
+    const bool replace = EditorModal::button(ICON_FA_ARROWS_ROTATE " Replace", "yes", ImVec2(buttonWidth, 0));
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(buttonWidth, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(buttonWidth, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
         ImGui::CloseCurrentPopup();
     } else if (replace) {
         CommandHandle::get(replaceTargets.sceneId)->addCommandNoMerge(
@@ -512,10 +512,10 @@ void editor::HierarchyWindow::showRestructurePopup() {
     ImGui::Dummy(ImVec2(Theme::dpi(380.0f) - buttonWidth * 2.0f - ImGui::GetStyle().ItemSpacing.x * 2.0f, 0.0f));
     ImGui::SameLine();
     ImGui::BeginDisabled(shown.prefab.empty());
-    const bool open = EditorModal::button("Open Prefab", "yes", ImVec2(buttonWidth, 0));
+    const bool open = EditorModal::button(ICON_FA_CUBE " Open Prefab", "yes", ImVec2(buttonWidth, 0));
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(buttonWidth, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(buttonWidth, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
         ImGui::CloseCurrentPopup();
     } else if (open) {
         ImGui::CloseCurrentPopup();

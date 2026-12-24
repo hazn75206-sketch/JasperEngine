@@ -256,7 +256,7 @@ void editor::InspectorWindow::drawTitleArtAsset(const fs::path& asset) {
             if (!ref.empty() && !resolved.found) {
                 ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.4f, 1.0f), "%s  Missing", name.c_str());
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Locate")) {
+                if (ImGui::SmallButton(ICON_FA_FOLDER_OPEN " Locate")) {
                     if (MissingAssetsWindow* missing = Backend::getApp().getMissingAssetsWindow()) missing->setOpen(true);
                 }
             } else if (ImGui::Selectable(name.c_str()) && resolved.found) {
@@ -300,7 +300,7 @@ void editor::InspectorWindow::drawTitleArtAsset(const fs::path& asset) {
             if (!o.reason.empty()) ImGui::SetItemTooltip("%s", o.reason.c_str());
             ImGui::TableNextColumn();
             ImGui::BeginDisabled(baking);
-            if (ImGui::SmallButton("Bake")) TitleArtAutoBake::get().requestBake(project, asset, {o.id}, true);
+            if (ImGui::SmallButton(ICON_FA_FIRE " Bake")) TitleArtAutoBake::get().requestBake(project, asset, {o.id}, true);
             ImGui::EndDisabled();
             ImGui::SameLine();
             ImGui::BeginDisabled(state.status.outputs.size() <= 1);
@@ -352,5 +352,5 @@ void editor::InspectorWindow::drawTitleArtAsset(const fs::path& asset) {
     sectionHeader("Auto Bake");
     ImGui::TextUnformatted(project->getTitleArtSettings().autoBake ? "On: outputs rebake after edits" : "Off: bake by hand");
     ImGui::SameLine();
-    if (ImGui::SmallButton("Project Settings")) Backend::getApp().getProjectSettingsWindow().open(project, "Title Art");
+    if (ImGui::SmallButton(ICON_FA_GEAR " Project Settings")) Backend::getApp().getProjectSettingsWindow().open(project, "Title Art");
 }

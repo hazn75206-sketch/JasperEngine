@@ -798,8 +798,8 @@ void editor::PhysicsPlacementWindow::drawCacheRow(){
         // the count moves on as jobs land
         Backend::getApp().requestRedraw();
     }
-    const char* clearLabel = "Clear##physics_cache_clear";
-    const float clearWidth = ImGui::CalcTextSize("Clear").x + ImGui::GetStyle().FramePadding.x * 2.0f;
+    const char* clearLabel = ICON_FA_XMARK " Clear##physics_cache_clear";
+    const float clearWidth = ImGui::CalcTextSize(ICON_FA_XMARK " Clear").x + ImGui::GetStyle().FramePadding.x * 2.0f;
     // Clear at the cell's right edge, after the text
     const float cellStart = ImGui::GetCursorPosX();
     const float cellWidth = ImGui::GetContentRegionAvail().x;
@@ -902,7 +902,7 @@ void editor::PhysicsPlacementWindow::drawPanel(){
                 changed = true;
             }
             ImGui::SameLine();
-            if (ImGui::Button("Down##gravity_down")){
+            if (ImGui::Button(ICON_FA_ARROW_DOWN " Down##gravity_down")){
                 s.gravity = Vector3(0.0f, -std::max(s.gravity.length(), 0.0f), 0.0f);
                 if (s.gravity.y == 0.0f){
                     s.gravity.y = -9.81f;
@@ -952,14 +952,14 @@ void editor::PhysicsPlacementWindow::drawPanel(){
             const float equal = editor::textfit::equalButtonWidth(bakeLabels, 2);
             const float width = equal > 0.0f ? equal : -FLT_MIN;
             ImGui::BeginDisabled(!cache || !sceneProject || selection.empty());
-            if (ImGui::Button("Bake selection##bake_selection", ImVec2(width, 0.0f))){
+            if (ImGui::Button(ICON_FA_FIRE " Bake selection##bake_selection", ImVec2(width, 0.0f))){
                 bake(sceneProject, placementRoots(project, sceneId, selection));
             }
             ImGui::EndDisabled();
             ImGui::SetItemTooltip(cache ? "The meshes of the selected objects, as they would move" : "Needs an open project");
             if (equal > 0.0f) ImGui::SameLine();
             ImGui::BeginDisabled(!cache || !sceneProject);
-            if (ImGui::Button("Bake scene##bake_scene", ImVec2(width, 0.0f))){
+            if (ImGui::Button(ICON_FA_FIRE " Bake scene##bake_scene", ImVec2(width, 0.0f))){
                 // every mesh, each as its own object: a group too large to move still has
                 // parts that can
                 std::vector<Entity> meshes;
@@ -1016,7 +1016,7 @@ void editor::PhysicsPlacementWindow::drawPanel(){
             const float axisWidth = equal > 0.0f ? equal : std::max(1.0f, (ImGui::GetContentRegionAvail().x - spacing * 2.0f) / 3.0f);
             const char* disabledTip = !shown ? "Turn Physics (G) on in a 3D scene" : "Select two or more objects";
             ImGui::BeginDisabled(!canRun);
-            if (ImGui::Button("Gather##gather", ImVec2(width, 0.0f))){
+            if (ImGui::Button(ICON_FA_CUBES " Gather##gather", ImVec2(width, 0.0f))){
                 const SessionCall call(sessionCalls);
                 session->gather(selection);
                 findSession(sceneId)->input = GestureInput::None;

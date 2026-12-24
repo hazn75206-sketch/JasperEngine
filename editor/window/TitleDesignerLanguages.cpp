@@ -249,14 +249,14 @@ namespace {
                                          " translation(s)? (Undo brings them back.)";
             EditorModal::message(question);
             ImGui::TextUnformatted(question.c_str());
-            if (EditorModal::button("Remove", "yes")) {
+            if (EditorModal::button(ICON_FA_MINUS " Remove", "yes")) {
                 commit(state, ta::Json{{"op", "remove_language"}, {"code", d.removeCode}}, "Remove Language " + d.removeCode);
                 if (state.language() == d.removeCode) state.setLanguage({});
                 d.removeCode.clear();
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
-            if (EditorModal::button("Cancel", "cancel")) {
+            if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) {
                 d.removeCode.clear();
                 ImGui::CloseCurrentPopup();
             }
@@ -275,7 +275,7 @@ namespace {
         std::string error;
         const bool tagValid = d.tag[0] && TitleArtLanguage::isValid(d.tag, &error);
         ImGui::BeginDisabled(!tagValid);
-        if (ImGui::Button("Add")) {
+        if (ImGui::Button(ICON_FA_PLUS " Add")) {
             if (commit(state, ta::Json{{"op", "add_language"}, {"code", std::string(d.tag)}}, "Add Language " + std::string(d.tag))) d.tag[0] = '\0';
         }
         ImGui::EndDisabled();
@@ -283,7 +283,7 @@ namespace {
         Project* project = state.project();
         if (project && !project->getLocalizationSettings().languages.empty()) {
             ImGui::SameLine();
-            if (ImGui::Button("Add Project Languages")) {
+            if (ImGui::Button(ICON_FA_LANGUAGE " Add Project Languages")) {
                 ta::Json ops = ta::Json::array();
                 for (const std::string& code : project->getLocalizationSettings().languages) {
                     if (!ta::isSourceLanguage(doc.root, code) && !ta::findTitleLanguage(doc.root, code)) ops.push_back(ta::Json{{"op", "add_language"}, {"code", code}});
@@ -308,7 +308,7 @@ namespace {
         ImGui::EndDisabled();
         if (!lastError().empty()) ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.4f, 1.0f), "%s", lastError().c_str());
         if (!lastError().empty()) EditorModal::error(lastError());
-        if (EditorModal::button("Close", "ok")) {
+        if (EditorModal::button(ICON_FA_XMARK " Close", "ok")) {
             d.editOpen = false;
             ImGui::CloseCurrentPopup();
         }
@@ -412,7 +412,7 @@ namespace {
                 ImGui::EndPopup();
             }
             ImGui::SameLine();
-            if (ImGui::SmallButton("Revert")) {
+            if (ImGui::SmallButton(ICON_FA_ROTATE_LEFT " Revert")) {
                 commit(state, ta::Json{{"op", "revert_translation"}, {"layer", "id:" + layers.front()}, {"language", code}, {"fields", ta::Json::array({member})}},
                        "Revert Translation (" + name + ": " + code + ")");
             }

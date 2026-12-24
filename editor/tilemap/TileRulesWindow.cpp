@@ -628,7 +628,7 @@ void TileRulesWindow::drawToolbar() {
     Entity layer = NULL_ENTITY;
     const bool hasLayer = activeRuleLayer(project, assetPath, sceneId, layer);
     ImGui::BeginDisabled(!hasLayer);
-    if (ImGui::Button("Coverage of the Active Rule Layer##coverageActive")) {
+    if (ImGui::Button(ICON_FA_TABLE_CELLS " Coverage of the Active Rule Layer##coverageActive")) {
         TileRulesCoverageView view;
         std::string error;
         if (ruleLayerCoverage(project, sceneId, layer, view, error)) showCoverage(std::move(view));
@@ -813,7 +813,7 @@ void TileRulesWindow::drawValues() {
         edit("Reorder Values", [&](TileRulesData& data) { ruleswindow::moveValue(data, (size_t)moveFrom, (size_t)moveTo); });
     }
     if (remove) requestDelete(doomed);
-    if (ImGui::Button("Add Value##addValue")) {
+    if (ImGui::Button(ICON_FA_PLUS " Add Value##addValue")) {
         int made = 0;
         edit("Add Value", [&](TileRulesData& data) {
             const std::string name = ruleswindow::uniqueName("Value", [&](const std::string& n) { return data.findValueByName(n) != 0; });
@@ -909,7 +909,7 @@ void TileRulesWindow::drawLayers() {
     }
     ImGui::SetItemTooltip("How a pattern reads cells outside a Level's bounds (R15)");
     ImGui::SameLine();
-    if (ImGui::Button("Delete Rule Layer##deleteLayer")) requestDelete(TileRulesUse{TileRulesUse::Kind::RuleLayer, 0, layer.name, {}});
+    if (ImGui::Button(ICON_FA_TRASH_CAN " Delete Rule Layer##deleteLayer")) requestDelete(TileRulesUse{TileRulesUse::Kind::RuleLayer, 0, layer.name, {}});
 }
 
 // ---- groups and rules (R105, R109)
@@ -1019,9 +1019,9 @@ void TileRulesWindow::drawRuleList() {
         const float width = ImGui::CalcTextSize(label, nullptr, true).x + style.FramePadding.x * 2.0f;
         if (ImGui::GetItemRectMax().x + style.ItemSpacing.x + width <= ImGui::GetWindowDrawList()->GetClipRectMax().x) ImGui::SameLine();
     };
-    static constexpr const char* kFromTemplate = "New Group from Template...##fromTemplate";
-    static constexpr const char* kFromTerrain = "New Group from Terrain Set...##fromTerrain";
-    static constexpr const char* kRemap = "Duplicate and Remap...##remap";
+    static constexpr const char* kFromTemplate = ICON_FA_PLUS " New Group from Template...##fromTemplate";
+    static constexpr const char* kFromTerrain = ICON_FA_PLUS " New Group from Terrain Set...##fromTerrain";
+    static constexpr const char* kRemap = ICON_FA_COPY " Duplicate and Remap...##remap";
     sameLineIfFits(kFromTemplate);
     ImGui::BeginDisabled(!tileset);
     if (ImGui::SmallButton(kFromTemplate)) templateOpenRequested = true;
@@ -1144,7 +1144,7 @@ void TileRulesWindow::drawGroupEditor() {
         ImGui::TextDisabled("Made by %s at (%d, %d) for %s%s%s", group.templateRef.name.c_str(), group.templateRef.originX, group.templateRef.originY,
                             group.templateRef.value.c_str(), group.templateRef.outer.empty() ? "" : " over ", group.templateRef.outer.c_str());
     }
-    if (ImGui::Button("Delete Group##deleteGroup")) deleteSelection();
+    if (ImGui::Button(ICON_FA_TRASH_CAN " Delete Group##deleteGroup")) deleteSelection();
 }
 
 // ---- the selected rule (R105)
@@ -1537,7 +1537,7 @@ void TileRulesWindow::drawRuleEditor(const TileRule& rule) {
         editRule(value ? "Enable Rule" : "Disable Rule", id, [&](TileRule& r) { r.enabled = value; });
     }
     ImGui::SameLine();
-    if (ImGui::Button("Delete Rule##deleteRule")) {
+    if (ImGui::Button(ICON_FA_TRASH_CAN " Delete Rule##deleteRule")) {
         deleteSelection();
         return;
     }
@@ -1625,7 +1625,7 @@ void TileRulesWindow::drawCoverage() {
     if (!hasCoverage) return;
     const std::string header = "Coverage: " + coverage.title + "###tileRulesCoverage";
     if (!ImGui::CollapsingHeader(header.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) return;
-    if (ImGui::SmallButton("Close##closeCoverage")) {
+    if (ImGui::SmallButton(ICON_FA_XMARK " Close##closeCoverage")) {
         clearCoverage();
         return;
     }
@@ -1661,12 +1661,12 @@ void TileRulesWindow::drawDeleteModal() {
     ImGui::PushTextWrapPos(Theme::dpi(420.0f));
     ImGui::TextUnformatted(pendingMessage.c_str());
     ImGui::PopTextWrapPos();
-    if (EditorModal::button("Delete", "yes")) {
+    if (EditorModal::button(ICON_FA_TRASH_CAN " Delete", "yes")) {
         deleteNow(pendingUse);
         ImGui::CloseCurrentPopup();
     }
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel")) ImGui::CloseCurrentPopup();
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
 }
 
@@ -1738,7 +1738,7 @@ void TileRulesWindow::drawTemplateModal() {
     if (!problem.empty()) ImGui::TextColored(Theme::Colors::WarningText, "%s", problem.c_str());
     if (!templateError.empty()) ImGui::TextColored(Theme::Colors::WarningText, "%s", templateError.c_str());
     ImGui::BeginDisabled(!ok);
-    if (EditorModal::button("Write", "ok")) {
+    if (EditorModal::button(ICON_FA_FLOPPY_DISK " Write", "ok")) {
         std::vector<TilesetProblem> writeProblems;
         const SaltSource salt = dialogSaltSource();
         const bool written = edit("New Group from Template", [&](TileRulesData& data) {
@@ -1754,7 +1754,7 @@ void TileRulesWindow::drawTemplateModal() {
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel")) ImGui::CloseCurrentPopup();
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
 }
 
@@ -1826,7 +1826,7 @@ void TileRulesWindow::drawTerrainModal() {
     if (!problem.empty()) ImGui::TextColored(Theme::Colors::WarningText, "%s", problem.c_str());
     if (!terrainError.empty()) ImGui::TextColored(Theme::Colors::WarningText, "%s", terrainError.c_str());
     ImGui::BeginDisabled(!ok);
-    if (EditorModal::button("Write", "ok")) {
+    if (EditorModal::button(ICON_FA_FLOPPY_DISK " Write", "ok")) {
         // the trial holds the new values and the group, made with the salts the preview showed
         const TileRulesData result = trial;
         if (edit("New Group from Terrain Set", [&](TileRulesData& data) { data = result; })) {
@@ -1839,7 +1839,7 @@ void TileRulesWindow::drawTerrainModal() {
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel")) ImGui::CloseCurrentPopup();
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
 }
 
@@ -1901,7 +1901,7 @@ void TileRulesWindow::drawRemapModal() {
     if (!problem.empty()) ImGui::TextColored(Theme::Colors::WarningText, "%s", problem.c_str());
     if (!remapError.empty()) ImGui::TextColored(Theme::Colors::WarningText, "%s", remapError.c_str());
     ImGui::BeginDisabled(!ok);
-    if (EditorModal::button("Write", "ok")) {
+    if (EditorModal::button(ICON_FA_FLOPPY_DISK " Write", "ok")) {
         const TileRulesData result = trial;
         if (edit("Duplicate and Remap", [&](TileRulesData& data) { data = result; })) {
             if (options.group.empty()) {
@@ -1917,7 +1917,7 @@ void TileRulesWindow::drawRemapModal() {
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel")) ImGui::CloseCurrentPopup();
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
 }
 

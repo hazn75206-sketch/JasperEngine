@@ -11,6 +11,7 @@
 #include "window/ConsoleWindow.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 #include "window/EditorModal.h"
 
 #include <algorithm>
@@ -34,7 +35,7 @@ namespace {
     }
 
     float dataSafetyButtonWidth(const char* label) {
-        return std::max(120.0f, ImGui::CalcTextSize(label).x + ImGui::GetStyle().FramePadding.x * 2.0f);
+        return std::max(120.0f, ImGui::CalcTextSize(label, nullptr, true).x + ImGui::GetStyle().FramePadding.x * 2.0f);
     }
 
 }
@@ -101,7 +102,7 @@ void DataSafetyDialogs::showRecovery(const SceneBackupInfo& backup) {
         if (ImGui::IsWindowAppearing()) {
             ImGui::SetKeyboardFocusHere();
         }
-        if (EditorModal::button("Restore", "yes", ImVec2(dataSafetyButtonWidth("Restore"), 0))) {
+        if (EditorModal::button(ICON_FA_ROTATE_LEFT " Restore", "yes", ImVec2(dataSafetyButtonWidth(ICON_FA_ROTATE_LEFT " Restore"), 0))) {
             const SceneBackupInfo copy = backup;
             pop();
             // between frames: the scene reopens, its windows must not be drawing it
@@ -121,11 +122,11 @@ void DataSafetyDialogs::showRecovery(const SceneBackupInfo& backup) {
         }
         ImGui::SetItemDefaultFocus();
         ImGui::SameLine();
-        if (EditorModal::button("Discard", "no", ImVec2(dataSafetyButtonWidth("Discard"), 0))) {
+        if (EditorModal::button(ICON_FA_TRASH_CAN " Discard", "no", ImVec2(dataSafetyButtonWidth(ICON_FA_TRASH_CAN " Discard"), 0))) {
             confirmingDiscard = true;
         }
         ImGui::SameLine();
-        if (EditorModal::button("Decide Later", "cancel", ImVec2(dataSafetyButtonWidth("Decide Later"), 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+        if (EditorModal::button(ICON_FA_HOURGLASS " Decide Later", "cancel", ImVec2(dataSafetyButtonWidth(ICON_FA_HOURGLASS " Decide Later"), 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
             // the backup stays and is offered again the next time the scene opens
             pop();
         }
@@ -134,13 +135,13 @@ void DataSafetyDialogs::showRecovery(const SceneBackupInfo& backup) {
         EditorModal::message("The auto-saved changes will be deleted.");
         ImGui::Spacing();
         ImGui::Separator();
-        if (EditorModal::button("Cancel", "cancel", ImVec2(dataSafetyButtonWidth("Cancel"), 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(dataSafetyButtonWidth(ICON_FA_XMARK " Cancel"), 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
             confirmingDiscard = false;
         }
         ImGui::SetItemDefaultFocus();
         ImGui::SameLine();
         ImGui::PushStyleColor(ImGuiCol_Button, Theme::Colors::ErrorText);
-        if (EditorModal::button("Delete", "yes", ImVec2(dataSafetyButtonWidth("Delete"), 0))) {
+        if (EditorModal::button(ICON_FA_TRASH_CAN " Delete", "yes", ImVec2(dataSafetyButtonWidth(ICON_FA_TRASH_CAN " Delete"), 0))) {
             SceneBackups::discard(backup.backup);
             Out::info("Discarded the auto-saved changes of \"%s\".", name.c_str());
             pop();
@@ -169,7 +170,7 @@ void DataSafetyDialogs::showDegradedSave(const DegradedSaveRequest& request) {
     if (request.dropped.size() > kListedIssues) {
         ImGui::TextDisabled("and %zu more", request.dropped.size() - kListedIssues);
     }
-    if (ImGui::SmallButton("Show All in Console")) {
+    if (ImGui::SmallButton(ICON_FA_TERMINAL " Show All in Console")) {
         for (const LoadIssue& issue : request.dropped) {
             Out::error(issue.consoleLine());
         }
@@ -181,7 +182,7 @@ void DataSafetyDialogs::showDegradedSave(const DegradedSaveRequest& request) {
     if (ImGui::IsWindowAppearing()) {
         ImGui::SetKeyboardFocusHere();
     }
-    if (EditorModal::button("Cancel", "cancel", ImVec2(dataSafetyButtonWidth("Cancel"), 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(dataSafetyButtonWidth(ICON_FA_XMARK " Cancel"), 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
         pop();
         ImGui::EndPopup();
         return;
@@ -189,7 +190,7 @@ void DataSafetyDialogs::showDegradedSave(const DegradedSaveRequest& request) {
     ImGui::SetItemDefaultFocus();
     if (request.saveAs) {
         ImGui::SameLine();
-        if (EditorModal::button("Save As...", "no", ImVec2(dataSafetyButtonWidth("Save As..."), 0))) {
+        if (EditorModal::button(ICON_FA_FLOPPY_DISK " Save As...", "no", ImVec2(dataSafetyButtonWidth(ICON_FA_FLOPPY_DISK " Save As..."), 0))) {
             const auto saveAs = request.saveAs;
             pop();
             saveAs();
@@ -199,7 +200,7 @@ void DataSafetyDialogs::showDegradedSave(const DegradedSaveRequest& request) {
     }
     ImGui::SameLine();
     ImGui::PushStyleColor(ImGuiCol_Button, Theme::Colors::ErrorText);
-    if (EditorModal::button("Save Anyway", "yes", ImVec2(dataSafetyButtonWidth("Save Anyway"), 0))) {
+    if (EditorModal::button(ICON_FA_FLOPPY_DISK " Save Anyway", "yes", ImVec2(dataSafetyButtonWidth(ICON_FA_FLOPPY_DISK " Save Anyway"), 0))) {
         const auto saveAnyway = request.saveAnyway;
         pop();
         if (saveAnyway) saveAnyway();
@@ -223,14 +224,14 @@ void DataSafetyDialogs::showLockedProject(const ProjectLockInfo& info) {
     if (ImGui::IsWindowAppearing()) {
         ImGui::SetKeyboardFocusHere();
     }
-    if (EditorModal::button("Cancel", "cancel", ImVec2(dataSafetyButtonWidth("Cancel"), 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(dataSafetyButtonWidth(ICON_FA_XMARK " Cancel"), 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
         pop();
         ImGui::EndPopup();
         return;
     }
     ImGui::SetItemDefaultFocus();
     ImGui::SameLine();
-    if (EditorModal::button("Open Anyway", "yes", ImVec2(dataSafetyButtonWidth("Open Anyway"), 0))) {
+    if (EditorModal::button(ICON_FA_FOLDER_OPEN " Open Anyway", "yes", ImVec2(dataSafetyButtonWidth(ICON_FA_FOLDER_OPEN " Open Anyway"), 0))) {
         const auto openAnyway = info.openAnyway;
         pop();
         if (openAnyway) openAnyway();

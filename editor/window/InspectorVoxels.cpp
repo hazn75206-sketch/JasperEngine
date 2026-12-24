@@ -102,7 +102,7 @@ void editor::InspectorWindow::drawVoxelVolumeComponent(ComponentType cpType, Sce
     if (const Transform* transform = scene->findComponent<Transform>(entity)) {
         const Vector3 scale = transform->scale;
         if (std::fabs(scale.x - 1.0f) > 1e-4f || std::fabs(scale.y - 1.0f) > 1e-4f || std::fabs(scale.z - 1.0f) > 1e-4f) {
-            if (ImGui::Button("Apply to Voxel Size")) {
+            if (ImGui::Button(ICON_FA_CHECK " Apply to Voxel Size")) {
                 actionError.clear();
                 applyScaleToVoxelSize(project, sceneProject->id, entity, &actionError);
             }

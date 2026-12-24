@@ -207,7 +207,7 @@ void ShaderForkDialog::show() {
     ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowContentRegionMax().x - buttonsWidth));
 
     ImGui::BeginDisabled(!preview.valid);
-    if (EditorModal::button("Create", "yes", ImVec2(120, 0)) || (enterPressed && preview.valid)) {
+    if (EditorModal::button(ICON_FA_PLUS " Create", "yes", ImVec2(120, 0)) || (enterPressed && preview.valid)) {
         if (m_onCreate)
             m_onCreate(directory, name, m_forkIncludes);
         m_isOpen = false;
@@ -215,7 +215,7 @@ void ShaderForkDialog::show() {
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(120, 0)) ||
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(120, 0)) ||
         (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Escape, false))) {
         m_isOpen = false;
         if (m_onCancel)

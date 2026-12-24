@@ -187,7 +187,7 @@ void AnimationStatisticsWindow::show() {
         ImGui::SameLine();
         ImGui::TextDisabled("%zu of %zu clips...", scan->finished.load(), scan->count.load());
         ImGui::SameLine();
-        if (ImGui::SmallButton("Cancel##stat_cancel")) {
+        if (ImGui::SmallButton(ICON_FA_XMARK " Cancel##stat_cancel")) {
             scan->cancel = true;
         }
     }

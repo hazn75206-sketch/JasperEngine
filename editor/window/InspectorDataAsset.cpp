@@ -142,7 +142,7 @@ void editor::InspectorWindow::drawDataAssetAsset(const fs::path& asset) {
             ImGui::PopStyleColor();
         }
     }
-    if (!unknown.empty() && ImGui::Button("Remove Unknown Values")) {
+    if (!unknown.empty() && ImGui::Button(ICON_FA_MINUS " Remove Unknown Values")) {
         DataAssets::Document changed = document;
         for (const std::string& key : unknown) changed.values.erase(key);
         if (!DataAssets::commit(project, asset, changed, "Remove " + document.className + " Unknown Values", "", &error)) {

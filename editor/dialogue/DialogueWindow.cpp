@@ -511,7 +511,7 @@ void DialogueWindow::drawPreviewPane(){
             ImGui::PopID();
         }
         if (!anyEnabled) {
-            if (ImGui::Button("Advance")) previewAdvance();
+            if (ImGui::Button(ICON_FA_PLAY " Advance")) previewAdvance();
             UIProbe::item("dialogue.preview.advance");
         }
     } else if (preview.state == "ended") {
@@ -574,7 +574,7 @@ void DialogueWindow::drawPreviewPane(){
             ImGui::PushID(call.c_str());
             ImGui::TextDisabled("asked: %s -> false", call.c_str());
             ImGui::SameLine();
-            if (ImGui::SmallButton("Make True")) answerCondition(call, true);
+            if (ImGui::SmallButton(ICON_FA_CHECK " Make True")) answerCondition(call, true);
             ImGui::PopID();
         }
     }
@@ -783,12 +783,12 @@ void DialogueWindow::drawVariantRows(const graph::Node& node){
         ImGui::SameLine();
         if (ImGui::SmallButton(ICON_FA_ARROW_DOWN) && i + 1 < variants.size()) moveVariant(node.id, i, i + 1);
         ImGui::SameLine();
-        if (ImGui::SmallButton("Remove")) removeVariant(node.id, id);
+        if (ImGui::SmallButton(ICON_FA_MINUS " Remove")) removeVariant(node.id, id);
         std::string typed;
         if (textField(node.id + ".variant." + id, "##text", variants[i].value("text", std::string()), typed)) setVariantText(node.id, id, typed);
         ImGui::PopID();
     }
-    if (ImGui::SmallButton("Add Variant")) addVariant(node.id);
+    if (ImGui::SmallButton(ICON_FA_PLUS " Add Variant")) addVariant(node.id);
     UIProbe::item("dialogue.inspector.add_variant");
 }
 
@@ -807,7 +807,7 @@ void DialogueWindow::drawOptionRows(const graph::Node& node){
         ImGui::SameLine();
         if (ImGui::SmallButton(ICON_FA_ARROW_DOWN) && i + 1 < options.size()) moveOption(node.id, i, i + 1);
         ImGui::SameLine();
-        if (ImGui::SmallButton("Remove")) {
+        if (ImGui::SmallButton(ICON_FA_MINUS " Remove")) {
             removeOption(node.id, id);
             ImGui::PopID();
             break;
@@ -841,7 +841,7 @@ void DialogueWindow::drawOptionRows(const graph::Node& node){
         }
         ImGui::PopID();
     }
-    if (ImGui::SmallButton("Add Option")) addOption(node.id);
+    if (ImGui::SmallButton(ICON_FA_PLUS " Add Option")) addOption(node.id);
     UIProbe::item("dialogue.inspector.add_option");
 }
 

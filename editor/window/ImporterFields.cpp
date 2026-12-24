@@ -7,6 +7,7 @@
 #include "imgui_internal.h"
 
 #include <map>
+#include "external/IconsFontAwesome6.h"
 
 using namespace jasperengine;
 using namespace jasperengine::editor;
@@ -273,19 +274,19 @@ void ImporterPrompt::draw(){
     ImGui::Spacing();
     std::function<void()> next;
     bool close = false;
-    if (ImGui::Button("Apply")){
+    if (ImGui::Button(ICON_FA_CHECK " Apply")){
         if (pending->apply) pending->apply();
         next = std::move(s.then);
         close = true;
     }
     ImGui::SameLine();
-    if (ImGui::Button("Revert")){
+    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Revert")){
         if (pending->revert) pending->revert();
         next = std::move(s.then);
         close = true;
     }
     ImGui::SameLine();
-    if (ImGui::Button("Cancel")){
+    if (ImGui::Button(ICON_FA_XMARK " Cancel")){
         close = true;
     }
     if (close){

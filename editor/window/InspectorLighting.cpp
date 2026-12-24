@@ -57,7 +57,7 @@ void editor::InspectorWindow::drawLightBakeStatus(SceneProject* sceneProject, En
     ImGui::SameLine();
     ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), textRight + ImGui::GetStyle().ItemSpacing.x));
     ImGui::BeginDisabled(running);
-    if (ImGui::Button("Bake##light_bake")) lightingui::startBake(project, sceneProject->id, LightBakeRunMode::DIRTY);
+    if (ImGui::Button(ICON_FA_FIRE " Bake##light_bake")) lightingui::startBake(project, sceneProject->id, LightBakeRunMode::DIRTY);
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("Generate Lighting: bake this scene's stale and new Mixed lights (Window > Rendering > Lighting)");
 }
@@ -88,7 +88,7 @@ void editor::InspectorWindow::drawBakedReflectionProbeStatus(SceneProject* scene
     ImGui::SameLine();
     ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), textRight + ImGui::GetStyle().ItemSpacing.x));
     ImGui::BeginDisabled(running);
-    if (ImGui::Button("Bake##reflection_bake")) lightingui::startReflectionBake(project, sceneProject->id);
+    if (ImGui::Button(ICON_FA_FIRE " Bake##reflection_bake")) lightingui::startReflectionBake(project, sceneProject->id);
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("Bake Reflection Probes: capture this scene's Baked probes from the static scene (Window > Rendering > Lighting)");
 }
@@ -117,7 +117,7 @@ void editor::InspectorWindow::drawMeshLightmapHelp(SceneProject* sceneProject, E
     ImGui::SameLine();
     ImGui::TextWrapped("%s", text.c_str());
     if (model.empty()) return;
-    if (ImGui::Button("Fix##lightmap_uvs")){
+    if (ImGui::Button(ICON_FA_WRENCH " Fix##lightmap_uvs")){
         std::string error;
         if (!lightingui::generateLightmapUvs(project, model, &error)) editor::getEditorHost().registerAlert("Generate Lightmap UVs", error);
     }

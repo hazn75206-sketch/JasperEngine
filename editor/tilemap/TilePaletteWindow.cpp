@@ -594,7 +594,7 @@ void TilePaletteWindow::drawTerrains(const std::shared_ptr<const TilesetRuntime>
 
 void TilePaletteWindow::drawRandom(const std::shared_ptr<const TilesetRuntime>& tileset) {
     TileBrushState& brush = TilemapTools::get().brush();
-    if (ImGui::Button("Add Selection")) {
+    if (ImGui::Button(ICON_FA_PLUS " Add Selection")) {
         for (int32_t tile : selectedTiles(*tileset)) {
             bool present = false;
             for (const RandomEntry& entry : brush.random) present = present || entry.tile == tile;
@@ -602,7 +602,7 @@ void TilePaletteWindow::drawRandom(const std::shared_ptr<const TilesetRuntime>& 
         }
     }
     ImGui::SameLine();
-    if (ImGui::Button("Clear")) brush.random.clear();
+    if (ImGui::Button(ICON_FA_XMARK " Clear")) brush.random.clear();
     ImGui::SameLine();
     ImGui::TextDisabled("Weights default to each tile's Probability");
 
@@ -637,7 +637,7 @@ void TilePaletteWindow::drawStamps(const std::shared_ptr<const TilesetRuntime>& 
     ImGui::InputText("##StampName", stampName, sizeof(stampName));
     ImGui::SameLine();
     ImGui::BeginDisabled(brush.stamp.empty() || stampName[0] == 0);
-    if (ImGui::Button("Save Stamp")) {
+    if (ImGui::Button(ICON_FA_FLOPPY_DISK " Save Stamp")) {
         TilesetData next = *data;
         TileStamp stamp;
         stamp.name = stampName;

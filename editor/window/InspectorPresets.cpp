@@ -198,7 +198,7 @@ void editor::InspectorWindow::drawComponentPresetsPopup(const char* popupId, Sce
     ImGui::InputText("##preset_name", presetSaveName, sizeof(presetSaveName));
     ImGui::SameLine();
     ImGui::BeginDisabled(entities.empty() || presetSaveName[0] == '\0');
-    if (ImGui::Button("Save Current To...")) {
+    if (ImGui::Button(ICON_FA_FLOPPY_DISK " Save Current To...")) {
         Preset preset;
         std::string error, saved;
         const std::string path = std::string("Presets/") + presetSaveName + presets::EXTENSION;
@@ -281,13 +281,13 @@ void editor::InspectorWindow::drawPresetAsset(const fs::path& asset) {
     SceneProject* sceneProject = project->getSelectedScene();
     const std::vector<Entity> targets = presetTargets(sceneProject, preset.type);
     ImGui::BeginDisabled(playing || targets.empty());
-    if (ImGui::Button("Apply To...")) ImGui::OpenPopup("##preset_apply_to");
+    if (ImGui::Button(ICON_FA_CHECK " Apply To...")) ImGui::OpenPopup("##preset_apply_to");
     ImGui::SameLine();
-    if (ImGui::Button("Update From...")) ImGui::OpenPopup("##preset_update_from");
+    if (ImGui::Button(ICON_FA_ROTATE " Update From...")) ImGui::OpenPopup("##preset_update_from");
     ImGui::EndDisabled();
     if (targets.empty()) ImGui::SetItemTooltip("The open scene has no GameObject with a %s", label.c_str());
     ImGui::SameLine();
-    if (ImGui::Button("Set as Default")) addPresetDefault(project, path, preset.type);
+    if (ImGui::Button(ICON_FA_CHECK " Set as Default")) addPresetDefault(project, path, preset.type);
     ImGui::SetItemTooltip("Add Component applies it to a new %s (Project Settings > Preset Manager)", label.c_str());
 
     if (ImGui::BeginPopup("##preset_apply_to")) {

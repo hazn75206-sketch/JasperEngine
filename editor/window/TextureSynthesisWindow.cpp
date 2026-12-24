@@ -586,7 +586,7 @@ bool TextureSynthesisWindow::imageSlot(const char* id, std::string& path, const 
     }
     tooltip("A project image: type its path, drop it from the Project window, or pick it with ...");
     ImGui::SameLine();
-    if (ImGui::Button("...", ImVec2(ImGui::GetFrameHeight(), 0))) {
+    if (ImGui::Button(ICON_FA_FOLDER_OPEN, ImVec2(ImGui::GetFrameHeight(), 0))) {
         pickerFilter[0] = 0;
         ImGui::OpenPopup("##picker");
     }
@@ -790,13 +790,13 @@ void TextureSynthesisWindow::drawModeSpecificSection() {
             if (ImGui::RadioButton(ICON_FA_ERASER " Erase", brushErase)) brushErase = true;
             tooltip("Erase also with the right mouse button");
             ImGui::SameLine();
-            if (ImGui::Button("Clear")) {
+            if (ImGui::Button(ICON_FA_XMARK " Clear")) {
                 if (maskCanvas) std::fill(maskCanvas->data.begin(), maskCanvas->data.end(), 0);
                 maskDirty = true;
                 maskRevision++;
             }
             ImGui::SameLine();
-            if (ImGui::Button("Invert")) {
+            if (ImGui::Button(ICON_FA_ARROWS_LEFT_RIGHT " Invert")) {
                 ensureMaskCanvas();
                 if (maskCanvas) {
                     for (uint8_t& v : maskCanvas->data) v = v >= 128 ? 0 : 255;
@@ -916,7 +916,7 @@ void TextureSynthesisWindow::drawOutputSection() {
             if (ImGui::Checkbox("Guide decay", &decay)) o.guideDecay = decay;
             tooltip("On: the guide sets the layout early, the example the detail late (default)");
         }
-        if (ImGui::Button("Reset to preset")) {
+        if (ImGui::Button(ICON_FA_ROTATE_LEFT " Reset to preset")) {
             const std::optional<float> border = o.borderFraction;
             o = ts::ParamOverrides();
             o.borderFraction = border;
@@ -1214,7 +1214,7 @@ void TextureSynthesisWindow::drawPreview() {
     char zoomText[32];
     std::snprintf(zoomText, sizeof(zoomText), "%.0f%%", zoom * 100.0f);
     next(ImGui::CalcTextSize("Fit").x + style.FramePadding.x * 2.0f + style.ItemSpacing.x + ImGui::CalcTextSize(zoomText).x);
-    if (ImGui::Button("Fit")) {
+    if (ImGui::Button(ICON_FA_EXPAND " Fit")) {
         zoom = 1.0f;
         pan = ImVec2(0, 0);
     }

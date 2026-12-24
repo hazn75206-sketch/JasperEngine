@@ -1455,7 +1455,7 @@ void TitleDesignerWindow::drawCjkFontNotice() {
                         "Preferences > CJK Font Language (cjk_font_language) picks its glyph forms.");
     ImGui::PopTextWrapPos();
     ImGui::SameLine();
-    if (ImGui::SmallButton("Docs###cjkdocs")) {
+    if (ImGui::SmallButton(ICON_FA_FILE_LINES " Docs###cjkdocs")) {
         auto openInShell = ImGui::GetPlatformIO().Platform_OpenInShellFn;
         if (!openInShell || !openInShell(ImGui::GetCurrentContext(), CJK_FONT_DOCS.c_str())) reportError("Could not open your browser: " + CJK_FONT_DOCS);
     }

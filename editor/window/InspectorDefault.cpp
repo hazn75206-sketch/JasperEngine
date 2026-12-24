@@ -402,7 +402,7 @@ void editor::InspectorWindow::drawSpringBonesNotes(SceneProject* sceneProject, E
             new PropertyCmd<std::vector<SpringBoneChain>>(project, sceneProject->id, entity, ComponentType::SpringBonesComponent, "chains", chains));
     };
     ImGui::BeginDisabled(springs->chains.empty());
-    if (ImGui::Button("Preset...")) ImGui::OpenPopup("##springbones_preset");
+    if (ImGui::Button(ICON_FA_BOOKMARK " Preset...")) ImGui::OpenPopup("##springbones_preset");
     UIProbe::item("springbones.preset");
     ImGui::SetItemTooltip("Hair, Tail, Cloth or Antenna settings on one chain or on every chain (one undo step)");
     if (ImGui::BeginPopup("##springbones_preset")) {
@@ -437,7 +437,7 @@ void editor::InspectorWindow::drawSpringBonesNotes(SceneProject* sceneProject, E
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (ImGui::Button("Find Chains")) {
+    if (ImGui::Button(ICON_FA_MAGNIFYING_GLASS " Find Chains")) {
         // a chain for each hair, tail, ear, skirt, cape, cloth, antenna, braid or tassel bone
         // (not one under another), with the preset its name suggests
         std::vector<SpringBoneChain> chains = springs->chains;
@@ -454,7 +454,7 @@ void editor::InspectorWindow::drawSpringBonesNotes(SceneProject* sceneProject, E
     ImGui::SetItemTooltip("Adds a chain for each bone named like hair, a tail, an ear, a skirt, a cape, cloth or an antenna (one undo step)");
     if (sceneProject->playState != ScenePlayState::STOPPED) {
         ImGui::SameLine();
-        if (ImGui::Button("Reset")) {
+        if (ImGui::Button(ICON_FA_ROTATE_LEFT " Reset")) {
             if (auto system = scene->findSystem<SpringBonesSystem>()) system->reset(entity);
         }
         ImGui::SetItemTooltip("Every chain back to the animated pose, at rest");
@@ -550,7 +550,7 @@ void editor::InspectorWindow::drawDefaultComponentNotes(ComponentType cpType, Sc
             ImGui::TextColored(Theme::Colors::WarningText, ICON_FA_TRIANGLE_EXCLAMATION);
             ImGui::SameLine();
             ImGui::TextWrapped("Height 0: normal maps are ignored.");
-            if (ImGui::Button("Set Height 64##light2d_height")) {
+            if (ImGui::Button(ICON_FA_SLIDERS " Set Height 64##light2d_height")) {
                 auto* multi = new MultiPropertyCmd();
                 for (Entity entity : flat) {
                     multi->addPropertyCmd<float>(project, sceneProject->id, entity, cpType, "height", Light2DComponent::NEW_HEIGHT);
@@ -563,7 +563,7 @@ void editor::InspectorWindow::drawDefaultComponentNotes(ComponentType cpType, Sc
             ImGui::TextColored(Theme::Colors::WarningText, ICON_FA_TRIANGLE_EXCLAMATION);
             ImGui::SameLine();
             ImGui::TextWrapped("The scene's Ambient Light 2D is bright: it washes out 2D lights and normal maps.");
-            if (ImGui::Button("Darken Ambient##light2d_ambient")) {
+            if (ImGui::Button(ICON_FA_CIRCLE_HALF_STROKE " Darken Ambient##light2d_ambient")) {
                 auto* multi = new MultiPropertyCmd();
                 multi->addCommand(std::make_unique<ScenePropertyCmd<Vector3>>(
                     project, sceneProject->id, "ambient_light_2d_color", Vector3(kDarkAmbient2DColor[0], kDarkAmbient2DColor[1], kDarkAmbient2DColor[2])));

@@ -242,7 +242,7 @@ void MeshAuditWindow::show(){
                 for (const ModelIssue& issue : row.issues){
                     if (issue.fix == ModelIssue::Fix::None) continue;
                     ImGui::PushID(number);
-                    if (ImGui::SmallButton((std::to_string(number) + ". " + issue.fixLabel).c_str())){
+                    if (ImGui::SmallButton((std::to_string(number) + ". " ICON_FA_WRENCH " " + issue.fixLabel).c_str())){
                         fixRow = &row;
                         fixIssue = &issue;
                     }

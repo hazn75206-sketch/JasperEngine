@@ -1063,7 +1063,7 @@ void editor::InspectorWindow::drawAnimationComponent(ComponentType cpType, Scene
     prefabRowProperty = "actions";
     propertyHeader("Actions", -1, false, false);
     ImGui::Text("%zu", anim.actions.size());
-    if (drawSummaryAddButton("Add Action##animation_actions_add")) {
+    if (drawSummaryAddButton(ICON_FA_PLUS " Add Action##animation_actions_add")) {
         MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
         for (Entity entity : entities) {
             if (AnimationComponent* animComp = sceneProject->scene->findComponent<AnimationComponent>(entity)) {
@@ -1338,7 +1338,7 @@ void editor::InspectorWindow::drawKeyframeTracksComponent(ComponentType cpType, 
     const char* addEasingTooltip = !anyTrackHasSegments
         ? "Add at least two keyframe values before adding easing"
         : "Easing already covers every keyframe segment";
-    if (drawSummaryAddButton("Add Ease##keyframe_easings_add", easingArrowWidth, canAddEasing, addEasingTooltip)){
+    if (drawSummaryAddButton(ICON_FA_PLUS " Add Ease##keyframe_easings_add", easingArrowWidth, canAddEasing, addEasingTooltip)){
         MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
         for (Entity entity : entities){
             if (KeyframeTracksComponent* trackComp = sceneProject->scene->findComponent<KeyframeTracksComponent>(entity)){
@@ -1525,7 +1525,7 @@ void editor::InspectorWindow::drawMorphTracksComponent(ComponentType cpType, Sce
 
     ImGui::Text("%zu", comp.values.size());
     float morphValuesArrowWidth = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x;
-    if (drawSummaryAddButton("Add Value##morph_values_add", morphValuesArrowWidth)) {
+    if (drawSummaryAddButton(ICON_FA_PLUS " Add Value##morph_values_add", morphValuesArrowWidth)) {
         MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
         for (Entity entity : entities){
             if (MorphTracksComponent* trackComp = sceneProject->scene->findComponent<MorphTracksComponent>(entity)){
@@ -1666,7 +1666,7 @@ void editor::InspectorWindow::drawLatticeTracksComponent(ComponentType cpType, S
 
     ImGui::Text("%zu", comp.values.size());
     float keysArrowWidth = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x;
-    if (drawSummaryAddButton("Add Key##lattice_values_add", keysArrowWidth)) {
+    if (drawSummaryAddButton(ICON_FA_PLUS " Add Key##lattice_values_add", keysArrowWidth)) {
         MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
         for (Entity entity : entities){
             if (LatticeTracksComponent* trackComp = sceneProject->scene->findComponent<LatticeTracksComponent>(entity)){

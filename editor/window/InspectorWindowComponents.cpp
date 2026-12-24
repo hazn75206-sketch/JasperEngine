@@ -477,7 +477,7 @@ void editor::InspectorWindow::drawFontSlot(ComponentType cpType, const std::stri
         float buttonWidth = 120;
         float windowWidth = ImGui::GetWindowSize().x;
         ImGui::SetCursorPosX((windowWidth - buttonWidth) * 0.5f);
-        if (EditorModal::button("OK", "ok", ImVec2(120, 0))) {
+        if (EditorModal::button(ICON_FA_CHECK " OK", "ok", ImVec2(120, 0))) {
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
@@ -1309,7 +1309,7 @@ void editor::InspectorWindow::drawPoseAnimatorComponent(ComponentType cpType, Sc
             ImGui::Separator();
             const float buttonModalWidth = 120;
             ImGui::SetCursorPosX((ImGui::GetWindowSize().x - buttonModalWidth) * 0.5f);
-            if (EditorModal::button("OK", "ok", ImVec2(buttonModalWidth, 0))) {
+            if (EditorModal::button(ICON_FA_CHECK " OK", "ok", ImVec2(buttonModalWidth, 0))) {
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndPopup();
@@ -2322,7 +2322,7 @@ void editor::InspectorWindow::drawSkyboxComponent(ComponentType cpType, ScenePro
     ImGui::TableNextColumn();
 
     if (allDefault) ImGui::BeginDisabled();
-    if (ImGui::Button("Apply")){
+    if (ImGui::Button(ICON_FA_CHECK " Apply")){
         for (auto& entity : entities){
             Texture newTex;
 
@@ -2567,7 +2567,7 @@ void editor::InspectorWindow::drawGridComponent(ComponentType cpType, SceneProje
     propertyRow(RowPropertyType::Bool, cpType, "linked", "Linked", sceneProject, entities, linked);
     endTable();
     ImGui::BeginDisabled(grid.importSource.empty());
-    if (ImGui::Button("Reimport")) {
+    if (ImGui::Button(ICON_FA_ROTATE " Reimport")) {
         tilemapimport::ImportResult result = tilemapimport::reimportLinked(project, sceneId, gridEntity);
         if (!result.ok) Out::error("Reimport: %s", result.problem.message.c_str());
     }
@@ -2576,7 +2576,7 @@ void editor::InspectorWindow::drawGridComponent(ComponentType cpType, SceneProje
     // S106 R81: an earlier import keeps S50's mapping until it is upgraded (one undo step)
     if (tilemapimport::isEarlierImport(scene, gridEntity)) {
         ImGui::SameLine();
-        if (ImGui::Button("Upgrade Import")) {
+        if (ImGui::Button(ICON_FA_ARROW_UP " Upgrade Import")) {
             const tilemapimport::MapImportResult upgraded = tilemapimport::upgradeImport(project, sceneId, gridEntity);
             if (!upgraded.ok) Out::error("Upgrade Import: %s", upgraded.problem.message.c_str());
             else if (upgraded.root != NULL_ENTITY) project->setSelectedEntity(sceneId, upgraded.root);
@@ -2639,7 +2639,7 @@ void editor::InspectorWindow::drawTilemapLayerComponent(ComponentType cpType, Sc
     if (linked) ImGui::TextColored(Theme::Colors::WarningText, "locked_linked: unlink the import or edit the source map");
 
     ImGui::BeginDisabled(linked);
-    if (ImGui::Button("Clear")) {
+    if (ImGui::Button(ICON_FA_XMARK " Clear")) {
         TileCells& store = layer.cells.edit();
         std::vector<CellCoord> used_cells;
         store.forEachUsed([&](CellCoord cell, uint32_t, uint8_t) { used_cells.push_back(cell); });
@@ -2659,7 +2659,7 @@ void editor::InspectorWindow::drawTilemapLayerComponent(ComponentType cpType, Sc
         CommandHandle::get(sceneId)->addCommandNoMerge(new tilemap::TilemapCellsCmd(project, sceneId, layerEntity, edit.patch.changes(), edit.baked.changes(), "Erase Tiles"));
     }
     ImGui::SameLine();
-    if (ImGui::Button("Refresh Autotile")) {
+    if (ImGui::Button(ICON_FA_ROTATE " Refresh Autotile")) {
         std::shared_ptr<const TilesetRuntime> runtime = layer.tileset.path.empty() ? nullptr : TilesetPool::get(layer.tileset.path);
         if (runtime && system) {
             const TileGridSpec spec = system->layerSpec(layerEntity, layer);
@@ -2673,7 +2673,7 @@ void editor::InspectorWindow::drawTilemapLayerComponent(ComponentType cpType, Sc
         }
     }
     ImGui::SameLine();
-    if (ImGui::Button("Compress Bounds")) {
+    if (ImGui::Button(ICON_FA_COMPRESS " Compress Bounds")) {
         // the cell store is sparse and drops empty chunks, so its bounds are always the tight ones
         Out::info("Compress Bounds: the layer's bounds are already tight (%s)", rect);
     }
@@ -2700,7 +2700,7 @@ void editor::InspectorWindow::drawTilemapConvertSection(SceneProject* sceneProje
     }
     for (const std::string& warning : check.warnings) ImGui::TextDisabled("%s", warning.c_str());
     ImGui::BeginDisabled(!check.ok);
-    if (ImGui::Button("Convert to Grid Tilemap")) {
+    if (ImGui::Button(ICON_FA_ARROWS_ROTATE " Convert to Grid Tilemap")) {
         const tilemap::ConvertResult result = tilemap::convert(project, sceneProject->id, entity);
         if (!result.ok) Out::error("Convert to Grid Tilemap: %s", result.problem.message.c_str());
         for (const std::string& warning : result.warnings) Out::warning("Convert to Grid Tilemap: %s", warning.c_str());

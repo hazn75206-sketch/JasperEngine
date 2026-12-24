@@ -35,6 +35,7 @@
 #include "vfx/VfxPaths.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <algorithm>
 #include <chrono>
@@ -602,9 +603,9 @@ void VfxLibraryPanel::Impl::drawForms(const VfxDesignerContext& c) {
         vfxLibpInput("##name", "name", newFromStarter.name, Theme::dpi(140.0f));
         ImGui::SameLine(0.0f, 2.0f);
         ImGui::TextUnformatted(vfx::kVfxExtension);
-        if (ImGui::Button("Create")) createFromStarter(c);
+        if (ImGui::Button(ICON_FA_PLUS " Create")) createFromStarter(c);
         ImGui::SameLine();
-        if (ImGui::Button("Cancel")) newFromStarter.open = false;
+        if (ImGui::Button(ICON_FA_XMARK " Cancel")) newFromStarter.open = false;
         vfxLibpError(newFromStarter.error);
         ImGui::Separator();
         ImGui::PopID();
@@ -644,10 +645,10 @@ void VfxLibraryPanel::Impl::drawForms(const VfxDesignerContext& c) {
         ImGui::DragFloat("Scale", &addForm.slots.scale, 0.01f, 0.05f, 20.0f, "%.2f");
         addForm.slots.scale = std::clamp(addForm.slots.scale, 0.05f, 20.0f);
         ImGui::BeginDisabled(!c.document->editable());
-        if (ImGui::Button("Add")) addToEffect(c);
+        if (ImGui::Button(ICON_FA_PLUS " Add")) addToEffect(c);
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Cancel")) addForm.open = false;
+        if (ImGui::Button(ICON_FA_XMARK " Cancel")) addForm.open = false;
         vfxLibpError(addForm.error);
         ImGui::Separator();
         ImGui::PopID();
@@ -665,9 +666,9 @@ void VfxLibraryPanel::Impl::drawKindTab(const VfxDesignerContext& c, KindTab& t,
         ImGui::TextUnformatted(selected->second.name().c_str());
         ImGui::SameLine();
         ImGui::BeginDisabled(!c.document->editable());
-        if (t.kind == VfxLibraryKind::Starter && ImGui::SmallButton("New From Starter...")) openNewFromStarter(c, selected->second);
+        if (t.kind == VfxLibraryKind::Starter && ImGui::SmallButton(ICON_FA_FILE_CIRCLE_PLUS " New From Starter...")) openNewFromStarter(c, selected->second);
         if (t.kind == VfxLibraryKind::Starter) ImGui::SameLine();
-        if (ImGui::SmallButton("Add To Effect...")) openAdd(c, selected->second);
+        if (ImGui::SmallButton(ICON_FA_PLUS " Add To Effect...")) openAdd(c, selected->second);
         ImGui::EndDisabled();
     } else if (t.kind == VfxLibraryKind::LayerPreset) {
         vfxLibpSubtle("Click a preset to add it as a layer.");
@@ -795,7 +796,7 @@ void VfxLibraryPanel::Impl::drawColorSchemes(const VfxDesignerContext& c, std::s
     char hueKey[48];
     std::snprintf(hueKey, sizeof(hueKey), "hue:%.0f%s", customHue, includeInk ? ":ink" : "");
     ImGui::BeginDisabled(!c.document->editable());
-    if (ImGui::SmallButton("Apply Hue")) {
+    if (ImGui::SmallButton(ICON_FA_CHECK " Apply Hue")) {
         if (apply(c, hueOps, "Apply Hue")) suppressed = hueKey;
     }
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
@@ -881,7 +882,7 @@ void VfxLibraryPanel::Impl::drawLooks(const VfxDesignerContext& c, std::string& 
     // R42, R88: the scene's own post-processing, one step of the scene's history
     const bool canApply = applied && c.project && c.project->getSelectedScene();
     ImGui::BeginDisabled(!canApply);
-    if (ImGui::SmallButton("Apply To Scene")) {
+    if (ImGui::SmallButton(ICON_FA_CHECK " Apply To Scene")) {
         std::string why;
         if (applyPostProcessingPresetToScene(*c.project, c.project->getSelectedSceneId(), *applied, why)) message = "Applied " + applied->name + " to the scene.";
         else error = why;
@@ -1041,7 +1042,7 @@ void VfxLibraryPanel::Impl::drawVariations(const VfxDesignerContext& c) {
     ImGui::PushID("variations");
     ImGui::TextUnformatted("Variations");
     ImGui::SameLine();
-    if (ImGui::SmallButton("Close")) {
+    if (ImGui::SmallButton(ICON_FA_XMARK " Close")) {
         variationsOpen = false;
         variants.reset();
         for (VfxPanelImage& image : variantImages) image.reset();
@@ -1053,7 +1054,7 @@ void VfxLibraryPanel::Impl::drawVariations(const VfxDesignerContext& c) {
     ImGui::SetNextItemWidth(Theme::dpi(90.0f));
     if (ImGui::InputInt("Seed", &seed)) variationSeed = (uint32_t)std::max(1, seed);
     ImGui::SameLine();
-    if (ImGui::SmallButton("Shuffle")) variationSeed = variationSeed % 99999u + 1u;
+    if (ImGui::SmallButton(ICON_FA_DICE " Shuffle")) variationSeed = variationSeed % 99999u + 1u;
     ImGui::SetNextItemWidth(Theme::dpi(150.0f));
     ImGui::SliderFloat("Amount", &variationAmount, 0.0f, 2.0f, "%.2f");
     if (ImGui::TreeNode("Locks")) {
@@ -1151,7 +1152,7 @@ void VfxLibraryPanel::Impl::drawSave(const VfxDesignerContext& c) {
     vfxLibpInput("Id", vfxLibrarySlug(saveForm.name).c_str(), saveForm.slug, Theme::dpi(200.0f));
     vfxLibpInput("Tags", "fire, impact", saveForm.tags, Theme::dpi(200.0f));
     ImGui::Checkbox("Overwrite", &saveForm.overwrite);
-    if (ImGui::Button("Save")) {
+    if (ImGui::Button(ICON_FA_FLOPPY_DISK " Save")) {
         saveError.clear();
         VfxLibrary& library = VfxLibrary::get();
         const VfxLibraryWriteResult r = library.save(doc, vfxSaveRequest(saveForm, layers));
@@ -1169,7 +1170,7 @@ void VfxLibraryPanel::Impl::drawSave(const VfxDesignerContext& c) {
         }
     }
     ImGui::SameLine();
-    if (ImGui::Button("Cancel")) saveOpen = false;
+    if (ImGui::Button(ICON_FA_XMARK " Cancel")) saveOpen = false;
     vfxLibpError(saveError);
     ImGui::Separator();
     ImGui::PopID();
@@ -1217,9 +1218,9 @@ void VfxLibraryPanel::draw(const VfxDesignerContext& context, ImVec2 size) {
     std::string hovered;
     vfx::Json hoveredOps;
     if (ImGui::BeginChild("##vfxLibrary", size)) {
-        if (ImGui::SmallButton("Variations...")) openVariations();
+        if (ImGui::SmallButton(ICON_FA_IMAGE " Variations...")) openVariations();
         ImGui::SameLine();
-        if (ImGui::SmallButton("Save To Library...")) openSaveToLibrary();
+        if (ImGui::SmallButton(ICON_FA_BOOKMARK " Save To Library...")) openSaveToLibrary();
         if (!s.message.empty()) {
             ImGui::SameLine();
             vfxLibpSubtle(s.message);

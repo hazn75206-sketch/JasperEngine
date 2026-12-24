@@ -175,7 +175,7 @@ namespace {
                     if (!check.notInSet.empty()) {
                         ImGui::TextColored(ImVec4(0.95f, 0.65f, 0.2f, 1.0f), ICON_FA_TRIANGLE_EXCLAMATION " Not in the set: \"%s\"", check.notInSet.c_str());
                         ImGui::SameLine();
-                        if (!ctx.readOnly && ImGui::SmallButton("Add to Custom")) {
+                        if (!ctx.readOnly && ImGui::SmallButton(ICON_FA_PLUS " Add to Custom")) {
                             const ta::Json* custom = fieldValue(doc, {std::string(), "runtime.characters.custom"});
                             const std::string text = (custom && custom->is_string() ? custom->get<std::string>() : std::string()) + check.notInSet;
                             commit(ctx, editsToOps({{std::string(), "runtime.characters.custom", text}}), "Add Characters to Custom");

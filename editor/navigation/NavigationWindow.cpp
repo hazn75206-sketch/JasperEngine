@@ -340,16 +340,16 @@ void NavigationWindow::drawSurfaces() {
                 ImGui::TableNextColumn();
                 std::string error;
                 if (baking) {
-                    if (ImGui::SmallButton("Cancel")) navEditor.cancel(project, sceneProject.id, entity);
+                    if (ImGui::SmallButton(ICON_FA_XMARK " Cancel")) navEditor.cancel(project, sceneProject.id, entity);
                 } else {
                     ImGui::BeginDisabled(playing || !nav::isNavMeshAvailable());
-                    if (ImGui::SmallButton("Bake")) navEditor.bake(project, sceneProject.id, entity, NavBakeMode::DIRTY, error);
+                    if (ImGui::SmallButton(ICON_FA_FIRE " Bake")) navEditor.bake(project, sceneProject.id, entity, NavBakeMode::DIRTY, error);
                     ImGui::SameLine();
-                    if (ImGui::SmallButton("Clear")) navEditor.clear(project, sceneProject.id, entity, error);
+                    if (ImGui::SmallButton(ICON_FA_XMARK " Clear")) navEditor.clear(project, sceneProject.id, entity, error);
                     ImGui::EndDisabled();
                 }
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Select")) project->setSelectedEntity(sceneProject.id, entity);
+                if (ImGui::SmallButton(ICON_FA_ARROW_POINTER " Select")) project->setSelectedEntity(sceneProject.id, entity);
                 ImGui::PopID();
             }
             ImGui::EndTable();
@@ -423,10 +423,10 @@ void NavigationWindow::drawGrids() {
                         grid.layout == nav::GridLayout::Hex ? "hex" : "square");
             ImGui::SameLine();
             ImGui::BeginDisabled(grid.source == NavGridSource::NONE || sceneProject.playState != ScenePlayState::STOPPED);
-            if (ImGui::SmallButton("Rebuild from source")) NavigationEditor::get().rebuildGrid(project, sceneProject.id, entity);
+            if (ImGui::SmallButton(ICON_FA_HAMMER " Rebuild from source")) NavigationEditor::get().rebuildGrid(project, sceneProject.id, entity);
             ImGui::EndDisabled();
             ImGui::SameLine();
-            if (ImGui::SmallButton("Select")) project->setSelectedEntity(sceneProject.id, entity);
+            if (ImGui::SmallButton(ICON_FA_ARROW_POINTER " Select")) project->setSelectedEntity(sceneProject.id, entity);
             ImGui::PopID();
         }
         ImGui::PopID();

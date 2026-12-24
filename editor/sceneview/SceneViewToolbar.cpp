@@ -147,7 +147,7 @@ void SceneViewController::drawCameraSettings(SceneProject& sceneProject){
         ImGui::SetItemTooltip("Frame, axis views and bookmarks move over 0.25 s");
         ImGui::EndTable();
     }
-    if (ImGui::Button("Reset")){
+    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Reset")){
         settings = SceneCameraSettings();
         changed = true;
         finished = true;
@@ -258,8 +258,8 @@ void SceneViewController::drawToolbar(SceneProject& sceneProject, float rightLim
         float width;
     };
     const std::string layoutLabel = std::string(ICON_FA_TABLE_CELLS_LARGE " ") + ICON_FA_CARET_DOWN + "##Layout" + sid;
-    const std::string projectionLabel = std::string(isOrthographic(sceneProject) ? "Iso" : "Persp") + "##Projection" + sid;
-    const std::string layersLabel = std::string("Layers ") + ICON_FA_CARET_DOWN + "##Layers" + sid;
+    const std::string projectionLabel = std::string(ICON_FA_CUBE " ") + (isOrthographic(sceneProject) ? "Iso" : "Persp") + "##Projection" + sid;
+    const std::string layersLabel = std::string(ICON_FA_LAYER_GROUP " Layers ") + ICON_FA_CARET_DOWN + "##Layers" + sid;
     const std::string measureLabel = std::string(ICON_FA_RULER) + "##Measure" + sid;
     const std::string rulersLabel = std::string(ICON_FA_RULER_COMBINED) + "##Rulers" + sid;
     const std::string exactLabel = std::string(ICON_FA_CROSSHAIRS) + "##ExactPick" + sid;

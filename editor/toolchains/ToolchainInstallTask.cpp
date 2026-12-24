@@ -7,6 +7,7 @@
 #include "window/EditorModal.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 namespace jasperengine::editor::toolchains {
 
@@ -124,12 +125,12 @@ void ToolchainInstallTask::drawModals() {
     ImGui::TextUnformatted(pending->text.c_str());
     ImGui::PopTextWrapPos();
     ImGui::EndChild();
-    if (EditorModal::button("Accept", "accept")) {
+    if (EditorModal::button(ICON_FA_CHECK " Accept", "accept")) {
         answerLicence(true);
         ImGui::CloseCurrentPopup();
     }
     ImGui::SameLine();
-    if (EditorModal::button("Decline", "decline")) {
+    if (EditorModal::button(ICON_FA_XMARK " Decline", "decline")) {
         answerLicence(false);
         ImGui::CloseCurrentPopup();
     }

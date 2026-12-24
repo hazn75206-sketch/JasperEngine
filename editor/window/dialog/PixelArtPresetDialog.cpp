@@ -8,6 +8,7 @@
 #include "window/EditorModal.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <algorithm>
 
@@ -109,7 +110,7 @@ void PixelArtPresetDialog::draw(){
         EditorModal::error(result);
     }
     ImGui::BeginDisabled(plan.empty());
-    if (EditorModal::button("Apply", "ok")){
+    if (EditorModal::button(ICON_FA_CHECK " Apply", "ok")){
         px::FixApplyReport report;
         std::string error;
         if (px::applyPixelArtPreset(*project, plan, report, error)){
@@ -122,7 +123,7 @@ void PixelArtPresetDialog::draw(){
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel")){
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")){
         ImGui::CloseCurrentPopup();
         visible = false;
     }

@@ -314,7 +314,7 @@ void editor::InspectorWindow::drawVertexColorsComponent(ComponentType cpType, Sc
         EditorModal::checkbox("Replace in Scene", "replace_in_scene", &exportReplace);
         ImGui::SetItemTooltip("The GameObject draws the new file as its Model (a Mesh becomes a Model) and loses this component, in one undo step");
         EditorModal::error(actionError);
-        if (EditorModal::button("Export", "ok")) {
+        if (EditorModal::button(ICON_FA_FILE_EXPORT " Export", "ok")) {
             jasperengine::editor::vertexcolor::ExportModelOptions options;
             options.path = exportPath;
             options.replaceInScene = exportReplace;
@@ -323,7 +323,7 @@ void editor::InspectorWindow::drawVertexColorsComponent(ComponentType cpType, Sc
             if (jasperengine::editor::vertexcolor::exportAsModel(project, sceneId, entity, options, &actionError)) ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel")) ImGui::CloseCurrentPopup();
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) ImGui::CloseCurrentPopup();
         vcErrorText(actionError);
         ImGui::EndPopup();
     }
@@ -339,7 +339,7 @@ void editor::InspectorWindow::drawVertexColorsComponent(ComponentType cpType, Sc
         EditorModal::checkbox("sRGB", "srgb", &bakeSrgb);
         ImGui::SetItemTooltip("On for colors seen as colors; off for data channels (the values as they are)");
         EditorModal::error(actionError);
-        if (EditorModal::button("Bake", "ok")) {
+        if (EditorModal::button(ICON_FA_FIRE " Bake", "ok")) {
             const std::vector<jasperengine::editor::vertexcolor::TargetInfo> infos = jasperengine::editor::vertexcolor::listTargets(project, sceneId, entity);
             jasperengine::editor::vertexcolor::BakeTextureOptions options;
             if (bakeTarget >= 0 && (size_t)bakeTarget < infos.size()) options.key = infos[(size_t)bakeTarget].key;
@@ -352,7 +352,7 @@ void editor::InspectorWindow::drawVertexColorsComponent(ComponentType cpType, Sc
             if (jasperengine::editor::vertexcolor::bakeToTexture(project, sceneId, entity, options, &actionError)) ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel")) ImGui::CloseCurrentPopup();
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) ImGui::CloseCurrentPopup();
         vcErrorText(actionError);
         ImGui::EndPopup();
     }

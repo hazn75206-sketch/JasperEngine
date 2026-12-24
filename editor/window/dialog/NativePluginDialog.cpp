@@ -219,13 +219,13 @@ void NativePluginDialog::show() {
     EditorModal::error(!invalid.empty() ? invalid : !m_error.empty() ? m_error : playing ? std::string("Stop Play mode to create a native plugin.") : std::string());
     const float buttonWidth = Theme::dpi(120.0f);
     ImGui::BeginDisabled(!invalid.empty() || playing);
-    if (EditorModal::button("Create", "ok", ImVec2(buttonWidth, 0.0f))) {
+    if (EditorModal::button(ICON_FA_PLUS " Create", "ok", ImVec2(buttonWidth, 0.0f))) {
         create();
         if (!m_isOpen) ImGui::CloseCurrentPopup();
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(buttonWidth, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(buttonWidth, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
         m_isOpen = false;
         ImGui::CloseCurrentPopup();
     }

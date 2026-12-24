@@ -20,6 +20,7 @@
 #include "json.hpp"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 #include "imgui_internal.h"
 #include "imgui_impl_android.h"
 
@@ -571,7 +572,7 @@ void runConsoleCommand(){
 void drawAndroidCliSegment(){
     App& app = Backend::getApp();
     if (app.isProjectHubOpen() || app.isProjectLoading()) return;
-    const char* label = touch.consoleOpen ? "CLI v" : "CLI >";
+    const char* label = touch.consoleOpen ? ICON_FA_TERMINAL " CLI v" : ICON_FA_TERMINAL " CLI >";
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, 0.0f));
     if (ImGui::SmallButton(label)) touch.consoleOpen = !touch.consoleOpen;
     ImGui::PopStyleVar();
@@ -1029,7 +1030,7 @@ void androidOverlay(){
             ImGui::Separator();
             const bool submit = ImGui::InputText("##command", touch.consoleInput, sizeof(touch.consoleInput), ImGuiInputTextFlags_EnterReturnsTrue);
             ImGui::SameLine();
-            if (ImGui::Button("Run") || submit) runConsoleCommand();
+            if (ImGui::Button(ICON_FA_PLAY " Run") || submit) runConsoleCommand();
             ImGui::Separator();
             ImGui::TextWrapped("%s", touch.consoleOutput.c_str());
         }

@@ -593,10 +593,10 @@ void editor::InspectorWindow::drawPostProcessingProfileAsset(const std::filesyst
         ImGui::SeparatorText(group);
         ImGui::PushID(group);
         // (the group in the id: find_ui_item tells one group's buttons from another's)
-        const bool all = ImGui::SmallButton((std::string("All##post_group_all_") + group).c_str());
+        const bool all = ImGui::SmallButton((std::string(ICON_FA_CHECK " All##post_group_all_") + group).c_str());
         ImGui::SetItemTooltip("The profile sets every field of %s (at the values it shows).", group);
         ImGui::SameLine();
-        const bool none = ImGui::SmallButton((std::string("None##post_group_none_") + group).c_str());
+        const bool none = ImGui::SmallButton((std::string(ICON_FA_XMARK " None##post_group_none_") + group).c_str());
         ImGui::SetItemTooltip("The profile sets no field of %s: the scene's values apply.", group);
         ImGui::PopID();
         if (all || none) {

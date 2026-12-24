@@ -532,18 +532,18 @@ void ScriptCreateDialog::show() {
 
     if (m_attachExisting) {
         ImGui::BeginDisabled(!hasBase || !attachFilesValid);
-        if (EditorModal::button("Add", "yes", ImVec2(actionButtonWidth, 0)) ||
+        if (EditorModal::button(ICON_FA_PLUS " Add", "yes", ImVec2(actionButtonWidth, 0)) ||
                 (enterPressed && hasBase && attachFilesValid)) {
             if (finalizeAttachment(m_existingHeaderPath, m_existingSourcePath, name, m_existingScriptType))
                 ImGui::CloseCurrentPopup();
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel", ImVec2(actionButtonWidth, 0)) || escapePressed)
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(actionButtonWidth, 0)) || escapePressed)
             cancelDialog();
     } else {
         ImGui::BeginDisabled(!hasBase);
-        if (EditorModal::button("Create and Add", "yes", ImVec2(actionButtonWidth, 0)) || (enterPressed && hasBase)) {
+        if (EditorModal::button(ICON_FA_PLUS " Create and Add", "yes", ImVec2(actionButtonWidth, 0)) || (enterPressed && hasBase)) {
             if (anyCreateFileExists) {
                 m_attachError.clear();
                 ImGui::OpenPopup("Script Files Already Exist");
@@ -554,7 +554,7 @@ void ScriptCreateDialog::show() {
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel", ImVec2(actionButtonWidth, 0)) || escapePressed)
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(actionButtonWidth, 0)) || escapePressed)
             cancelDialog();
     }
 
@@ -585,7 +585,7 @@ void ScriptCreateDialog::show() {
         ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowContentRegionMax().x - alertButtonsWidth));
 
         if (allCreateFilesExist) {
-            if (EditorModal::button("Add Existing", "yes", ImVec2(alertButtonWidth, 0))) {
+            if (EditorModal::button(ICON_FA_PLUS " Add Existing", "yes", ImVec2(alertButtonWidth, 0))) {
                 const ScriptType type = m_creationKind == CreationKind::LUA
                     ? ScriptType::LUA
                     : ScriptType::CPP;
@@ -598,12 +598,12 @@ void ScriptCreateDialog::show() {
             ImGui::SameLine();
         }
 
-        if (EditorModal::button("Replace Files", allCreateFilesExist ? "no" : "yes", ImVec2(alertButtonWidth, 0))) {
+        if (EditorModal::button(ICON_FA_ARROWS_ROTATE " Replace Files", allCreateFilesExist ? "no" : "yes", ImVec2(alertButtonWidth, 0))) {
             finalizeCreation(headerPath, sourcePath, name);
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel", ImVec2(alertButtonWidth, 0))) {
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(alertButtonWidth, 0))) {
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();

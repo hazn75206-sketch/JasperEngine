@@ -307,7 +307,7 @@ void ModelImporterView::drawPreview(){
         ImGui::TextDisabled("%s", previewError.c_str());
     }else if (previewTooLarge && !geometryJob){
         ImGui::TextDisabled("Preview not loaded automatically for this large model.");
-        if (ImGui::Button("Load Preview")){
+        if (ImGui::Button(ICON_FA_EYE " Load Preview")){
             previewRequested = true;
             geometryKey.clear();
         }
@@ -589,15 +589,16 @@ void ModelImporterView::drawIssues(){
         // SameLine right after wrapped text would go on from the end of the text)
         bool anyAction = false;
         auto actionButton = [&anyAction](const char* label){
+            const std::string shown = std::string(ICON_FA_WRENCH " ") + label;
             if (anyAction){
                 const ImGuiStyle& style = ImGui::GetStyle();
-                const float width = ImGui::CalcTextSize(label).x + style.FramePadding.x * 2.0f;
+                const float width = ImGui::CalcTextSize(shown.c_str()).x + style.FramePadding.x * 2.0f;
                 const float right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
                 if (ImGui::GetItemRectMax().x + style.ItemSpacing.x + width <= right)
                     ImGui::SameLine();
             }
             anyAction = true;
-            return ImGui::SmallButton(label);
+            return ImGui::SmallButton(shown.c_str());
         };
         if (issue.fix == ModelIssue::Fix::Settings && actionButton(issue.fixLabel.c_str())){
             ModelSettingsEdit edit;
@@ -683,13 +684,13 @@ bool ModelImporterView::draw(const std::vector<fs::path>& selection, const std::
     }
     if (models > 0 && textures > 0){
         ImGui::TextWrapped("Narrow the selection: %d models, %d textures", models, textures);
-        if (ImGui::Button("Select Models")){
+        if (ImGui::Button(ICON_FA_ARROW_POINTER " Select Models")){
             std::vector<fs::path> keep;
             for (const fs::path& path : selection) if (isModelSource(path.filename().string())) keep.push_back(path);
             project->setInspectedAssets(keep);
         }
         ImGui::SameLine();
-        if (ImGui::Button("Select Textures")){
+        if (ImGui::Button(ICON_FA_ARROW_POINTER " Select Textures")){
             std::vector<fs::path> keep;
             for (const fs::path& path : selection) if (isTextureSource(path.filename().string())) keep.push_back(path);
             project->setInspectedAssets(keep);
@@ -843,9 +844,9 @@ bool ModelImporterView::draw(const std::vector<fs::path>& selection, const std::
     ImGui::Separator();
     const bool playing = project->isAnyScenePlaying();
     ImGui::BeginDisabled(!hasPendingEdits() || playing);
-    if (ImGui::Button("Revert")) revert();
+    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Revert")) revert();
     ImGui::SameLine();
-    if (ImGui::Button("Apply")) apply();
+    if (ImGui::Button(ICON_FA_CHECK " Apply")) apply();
     ImGui::EndDisabled();
     if (playing && hasPendingEdits() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
         ImGui::SetTooltip("Stop Play to apply import settings.");

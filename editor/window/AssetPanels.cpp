@@ -234,7 +234,7 @@ void MissingAssetsWindow::drawPicker() {
         ImGui::TextDisabled("No %s asset matches", assetTypeName(pickerType));
     }
     ImGui::EndChild();
-    if (EditorModal::button("Cancel", "cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
         pickerDone = nullptr;
         ImGui::CloseCurrentPopup();
     }
@@ -279,7 +279,7 @@ void MissingAssetsWindow::drawGroup(const MissingAssetTracker::Group& group, siz
 
     // whole-group actions
     if (!prefab && !group.guid.isNull()) {
-        if (ImGui::SmallButton("Retarget All...")) {
+        if (ImGui::SmallButton(ICON_FA_LINK " Retarget All...")) {
             const Guid missing = group.guid;
             openPicker(group.expected, [this, missing](const AssetDatabase::AssetInfo& info) {
                 panelRunProjectCommand(project, new AddFormerGuidCmd(project, info.path, missing), "Retarget All");
@@ -288,7 +288,7 @@ void MissingAssetsWindow::drawGroup(const MissingAssetTracker::Group& group, siz
         ImGui::SetItemTooltip("Every reference to the missing asset resolves to the chosen one: its GUID becomes a former GUID of it. No referrer file is rewritten.");
         ImGui::SameLine();
     }
-    if (ImGui::SmallButton(prefab ? "Replace Prefab..." : "Retarget Rewrite...")) {
+    if (ImGui::SmallButton(prefab ? ICON_FA_ROTATE " Replace Prefab..." : ICON_FA_ROTATE " Retarget Rewrite...")) {
         const std::vector<AssetRefTarget> targets = panelGroupTargets(group);
         openPicker(group.expected, [this, targets](const AssetDatabase::AssetInfo& info) {
             panelRunProjectCommand(project, new RetargetAssetRefsCmd(project, targets, AssetRef(info.path, info.guid)), "Retarget");
@@ -297,7 +297,7 @@ void MissingAssetsWindow::drawGroup(const MissingAssetTracker::Group& group, siz
     }
     ImGui::SetItemTooltip(prefab ? "The instances use the chosen prefab; their overrides stay" : "The referencing fields are rewritten to the chosen asset");
     ImGui::SameLine();
-    if (ImGui::SmallButton("Clear All")) {
+    if (ImGui::SmallButton(ICON_FA_XMARK " Clear All")) {
         panelRunProjectCommand(project, new RetargetAssetRefsCmd(project, panelGroupTargets(group), AssetRef()), "Clear All");
     }
 
@@ -358,7 +358,7 @@ void MissingAssetsWindow::show() {
 
     // actions on the referrers chosen with the checkboxes
     ImGui::BeginDisabled(selected.empty());
-    if (ImGui::Button("Retarget Selected...")) {
+    if (ImGui::Button(ICON_FA_LINK " Retarget Selected...")) {
         std::vector<AssetRefTarget> targets;
         for (const std::string& key : selected) targets.push_back(targetFromKey(key));
         openPicker(AssetType::Unknown, [this, targets](const AssetDatabase::AssetInfo& info) {
@@ -367,7 +367,7 @@ void MissingAssetsWindow::show() {
         });
     }
     ImGui::SameLine();
-    if (ImGui::Button("Clear Selected")) {
+    if (ImGui::Button(ICON_FA_XMARK " Clear Selected")) {
         std::vector<AssetRefTarget> targets;
         for (const std::string& key : selected) targets.push_back(targetFromKey(key));
         panelRunProjectCommand(project, new RetargetAssetRefsCmd(project, targets, AssetRef()), "Clear Selected");
@@ -392,7 +392,7 @@ void MissingAssetsWindow::show() {
             ImGui::SetItemTooltip("%zu references hold the GUID %s, which no asset has; they bound to the file at their path (GUID %s)",
                                   entry.referrers.size(), entry.referencedGuid.str().c_str(), entry.currentGuid.str().c_str());
             ImGui::SameLine();
-            if (ImGui::SmallButton("Keep")) {
+            if (ImGui::SmallButton(ICON_FA_CHECK " Keep")) {
                 panelRunProjectCommand(project, new AddFormerGuidCmd(project, entry.path, entry.referencedGuid), "Keep");
             }
             ImGui::SetItemTooltip("The file keeps these references: the GUID they hold becomes a former GUID of it");
@@ -416,7 +416,7 @@ void MissingAssetsWindow::show() {
             ImGui::SetItemTooltip("The meta of %s (GUID %s), which is gone: moved without its meta, or deleted outside the editor",
                                   orphan.assetPath.c_str(), orphan.guid.str().c_str());
             ImGui::SameLine();
-            if (ImGui::SmallButton("Delete Meta")) {
+            if (ImGui::SmallButton(ICON_FA_TRASH_CAN " Delete Meta")) {
                 panelRunProjectCommand(project, new DeleteOrphanMetaCmd(project, orphan.metaPath), "Delete Meta");
             }
             ImGui::PopID();

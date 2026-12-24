@@ -898,7 +898,7 @@ void SpritePreviewWindow::drawAgentEditLine() {
     const bool onTop = top && agentEdit->undoId != 0 && top.entry->info.id == agentEdit->undoId;
     ImGui::SameLine();
     ImGui::BeginDisabled(!onTop);
-    if (ImGui::SmallButton("Undo##agentEdit")) {
+    if (ImGui::SmallButton(ICON_FA_ROTATE_LEFT " Undo##agentEdit")) {
         std::string why;
         if (!UndoTimeline::undo(sceneId, &why)) setStatus(why, true);
     }
@@ -1005,7 +1005,7 @@ void SpritePreviewWindow::drawToolbar() {
     if (ImGui::Button(ICON_FA_MAGNIFYING_GLASS_PLUS)) zoomBy(1);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", catalog.tooltip("spritePreview.zoomIn", "Zoom In").c_str());
     ImGui::SameLine();
-    if (ImGui::Button("Fit")) fitRequested = true;
+    if (ImGui::Button(ICON_FA_EXPAND " Fit")) fitRequested = true;
     UIProbe::item("spritePreview.fit");
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("The largest whole zoom that fits the view");
     ImGui::EndDisabled();
@@ -1154,7 +1154,7 @@ void SpritePreviewWindow::drawLayers() {
     ImGui::EndDisabled();
     if (view != View::Source) ImGui::TextDisabled("Layer toggles show in the Source view.");
 
-    if (ImGui::Button("Exclude from Import")) excludeFromImport();
+    if (ImGui::Button(ICON_FA_BAN " Exclude from Import")) excludeFromImport();
     UIProbe::item("spritePreview.excludeFromImport");
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("The import takes exactly the ticked layers (one undo step)");
     if (!statusMessage.empty()) {

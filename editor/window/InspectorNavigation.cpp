@@ -336,7 +336,7 @@ void editor::InspectorWindow::drawNavMeshSurfaceComponent(ComponentType cpType, 
         const std::string overlay = "Baking " + std::to_string((int)std::round(status.progress * 100.0f)) + "%";
         ImGui::ProgressBar(status.progress, ImVec2(-6.0f * ImGui::GetFontSize(), 0.0f), overlay.c_str());
         ImGui::SameLine();
-        if (ImGui::Button("Cancel##navbake", ImVec2(-1, 0))) navEditor.cancel(project, sceneProject->id, entity);
+        if (ImGui::Button(ICON_FA_XMARK " Cancel##navbake", ImVec2(-1, 0))) navEditor.cancel(project, sceneProject->id, entity);
         return;
     }
 
@@ -829,7 +829,7 @@ void editor::InspectorWindow::drawNavGridComponent(ComponentType cpType, ScenePr
     ImGui::SameLine();
     const int overrides = map->countOverrides();
     ImGui::BeginDisabled(overrides == 0);
-    if (ImGui::Button("Reset Overrides")) {
+    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Reset Overrides")) {
         NavigationEditor::get().resetGridOverrides(project, sceneProject->id, entity);
     }
     ImGui::EndDisabled();

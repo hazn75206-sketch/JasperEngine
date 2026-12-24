@@ -432,16 +432,16 @@ void ModelClipSettingsView::drawSettings(){
         else ImGui::TextColored(Theme::Colors::WarningText, "Suggestion: %zu clips look like loops", loops.size());
         ImGui::SetItemTooltip("A cycle's name and a Loop Match under %.0f mm: Use sets Wrap Mode to Loop (then Apply)", LOOP_SUGGESTION_MM);
         ImGui::SameLine();
-        if (ImGui::SmallButton("Use##model_clip_suggestion")){
+        if (ImGui::SmallButton(ICON_FA_CHECK " Use##model_clip_suggestion")){
             for (const std::string& name : loops) working[name].wrap = ClipWrapMode::Loop;
         }
     }
 
     const bool pending = hasPendingEdits();
     ImGui::BeginDisabled(!pending);
-    if (ImGui::Button("Revert##model_clip_settings")) revert();
+    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Revert##model_clip_settings")) revert();
     ImGui::SameLine();
-    if (ImGui::Button("Apply##model_clip_settings")) apply();
+    if (ImGui::Button(ICON_FA_CHECK " Apply##model_clip_settings")) apply();
     ImGui::EndDisabled();
     ImGui::EndDisabled();
 }

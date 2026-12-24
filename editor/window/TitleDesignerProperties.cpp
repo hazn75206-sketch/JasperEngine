@@ -306,7 +306,7 @@ void TitleDesignerWindow::drawSearchResults() {
             ui::DocRowOptions options;
             options.label = entry.label.c_str();
             options.fieldPath = entry.fieldPath;
-            if (ui::docRowLink(entry.rowId.c_str(), options, "Open on its page")) jumpToHit(hits[i].entry);
+            if (ui::docRowLink(entry.rowId.c_str(), options, ICON_FA_UP_RIGHT_FROM_SQUARE " Open on its page")) jumpToHit(hits[i].entry);
         } else {
             titledesigner::fieldRow(ctx, entry.targets, {.label = entry.label.c_str()});
         }
@@ -316,7 +316,7 @@ void TitleDesignerWindow::drawSearchResults() {
         }
         ImGui::PopID();
     }
-    if (hits.size() > shown && ImGui::Button(("Show more (" + std::to_string(hits.size() - shown) + ")").c_str())) resultLimit += 30;
+    if (hits.size() > shown && ImGui::Button((std::string(ICON_FA_ARROW_DOWN " Show more (") + std::to_string(hits.size() - shown) + ")").c_str())) resultLimit += 30;
     if (now() - editingHitAt > 0.25 && !doc.gestureActive()) editingHit.clear();
 
     // effects the layer does not have: + Add (R26)
@@ -364,8 +364,8 @@ void TitleDesignerWindow::drawSearchResults() {
         }
     }
     if (!searchEveryLayer) {
-        if (ImGui::SmallButton("Search every layer")) searchEveryLayer = true;
-    } else if (ImGui::SmallButton("Search the selection only")) {
+        if (ImGui::SmallButton(ICON_FA_MAGNIFYING_GLASS " Search every layer")) searchEveryLayer = true;
+    } else if (ImGui::SmallButton(ICON_FA_MAGNIFYING_GLASS " Search the selection only")) {
         searchEveryLayer = false;
     }
 }
@@ -557,7 +557,7 @@ void TitleDesignerWindow::drawLintPopup() {
         if (!f.measured.empty()) ImGui::TextDisabled("measured %s (threshold %s)", f.measured.c_str(), f.threshold.c_str());
         if (!f.at.empty()) {
             ImGui::SameLine();
-            if (ImGui::SmallButton("Look")) {
+            if (ImGui::SmallButton(ICON_FA_CROSSHAIRS " Look")) {
                 const double cx = f.at.x + f.at.width * 0.5 - doc.shown().canvasWidth() * 0.5;
                 const double cy = doc.shown().canvasHeight() * 0.5 - (f.at.y + f.at.height * 0.5);
                 view().fit = false;
@@ -567,7 +567,7 @@ void TitleDesignerWindow::drawLintPopup() {
         }
         if (!f.fix.is_null() && doc.editable()) {
             ImGui::SameLine();
-            if (ImGui::SmallButton("Fix")) {
+            if (ImGui::SmallButton(ICON_FA_WRENCH " Fix")) {
                 commitNamed(f.fix, f.fixName.empty() ? "Style Fix" : f.fixName);
                 lintDirtyAt = now() - 1.0;
             }
@@ -576,12 +576,12 @@ void TitleDesignerWindow::drawLintPopup() {
         ImGui::Separator();
         ImGui::PopID();
     }
-    if (!fixAll.empty() && doc.editable() && ImGui::Button("Fix All")) {
+    if (!fixAll.empty() && doc.editable() && ImGui::Button(ICON_FA_WRENCH " Fix All")) {
         commitNamed(fixAll, "Style Fix: All");
         lintDirtyAt = now() - 1.0;
     }
     ImGui::SameLine();
-    if (ImGui::Button("Check Rendered") || pixelChecksWaiting) refreshLint(true);
+    if (ImGui::Button(ICON_FA_EYE " Check Rendered") || pixelChecksWaiting) refreshLint(true);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Run the pixel checks too (contrast, legibility at the Device's height, clipping)");
     if (pixelChecksWaiting) ImGui::TextDisabled("Waiting for shaders to compile...");
     ImGui::TextDisabled("%s", TitleArtChecks::guidance());
@@ -611,7 +611,7 @@ void TitleDesignerWindow::drawExposeDialog() {
     ImGui::TextDisabled("Type: %s \xC2\xB7 path %s", type.c_str(), exposeTarget.path.c_str());
     if (exposeName.empty()) EditorModal::error("The parameter needs a name");
     ImGui::BeginDisabled(exposeName.empty());
-    const bool expose = EditorModal::button("Expose", "ok");
+    const bool expose = EditorModal::button(ICON_FA_EYE " Expose", "ok");
     ImGui::EndDisabled();
     if (expose && !exposeName.empty()) {
         ta::Json op = {{"op", "expose"}, {"name", exposeName}, {"type", type},
@@ -620,6 +620,6 @@ void TitleDesignerWindow::drawExposeDialog() {
         ImGui::CloseCurrentPopup();
     }
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel")) ImGui::CloseCurrentPopup();
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
 }

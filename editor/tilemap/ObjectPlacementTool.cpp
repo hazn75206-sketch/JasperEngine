@@ -32,6 +32,7 @@
 #include <cstdio>
 #include <set>
 #include <unordered_set>
+#include "external/IconsFontAwesome6.h"
 
 using namespace jasperengine;
 using namespace jasperengine::editor;
@@ -519,7 +520,7 @@ void ObjectBrush::drawSettings(Project* project, const fs::path& chosen) {
     }
     ImGui::SetItemTooltip("While placing, each new instance is set on this property of the one placed before");
 
-    if (own && ImGui::Button("Remove from Objects##objectRemove")) {
+    if (own && ImGui::Button(ICON_FA_MINUS " Remove from Objects##objectRemove")) {
         if (!op::setPlacement(project, chosen, std::nullopt, "Remove Placement " + chosen.stem().string(), error)) {
             TilemapTools::get().notify(error);
         }

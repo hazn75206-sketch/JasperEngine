@@ -364,7 +364,7 @@ void SkinningEditorWindow::drawSidePanel() {
     }
     UIProbe::item("skinning.auto_geometry");
     ImGui::SameLine();
-    if (ImGui::Button("Clear")) {
+    if (ImGui::Button(ICON_FA_XMARK " Clear")) {
         SpriteSkinGeometry edited = skin;
         edited.vertices.clear();
         edited.indices.clear();
@@ -394,9 +394,9 @@ void SkinningEditorWindow::drawSidePanel() {
     ImGui::Checkbox("Show Mesh", &showMesh);
 
     ImGui::SeparatorText("Pose");
-    if (ImGui::Button("Reset Pose")) std::fill(previewAngles.begin(), previewAngles.end(), 0.0f);
+    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Reset Pose")) std::fill(previewAngles.begin(), previewAngles.end(), 0.0f);
     ImGui::SameLine();
-    if (ImGui::Button("Bind GameObjects")) commit(skin, {}, "Bind Sprite Skin");
+    if (ImGui::Button(ICON_FA_LINK " Bind GameObjects")) commit(skin, {}, "Bind Sprite Skin");
     ImGui::SetItemTooltip("Bone GameObjects under the Sprite at the rest pose and its Sprite Skin bound to them");
 }
 

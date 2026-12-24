@@ -148,7 +148,7 @@ void ThumbnailGrid::draw(const char* id, const ThumbnailGridModel& model, const 
     } else if (shown.empty()) {
         ImGui::TextDisabled("Nothing matches \"%s\"", query.c_str());
         ImGui::SameLine();
-        if (ImGui::SmallButton("Clear")) query.clear();
+        if (ImGui::SmallButton(ICON_FA_XMARK " Clear")) query.clear();
     }
 
     const float scale = Theme::dpi(1.0f);

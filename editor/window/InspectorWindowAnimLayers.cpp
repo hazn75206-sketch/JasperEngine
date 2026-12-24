@@ -321,7 +321,7 @@ void editor::InspectorWindow::drawAnimationPlayerController(ComponentType cpType
                               "Enable it to play its own clips again.");
     }else{
         ImGui::BeginDisabled(!stopped || player->clips.empty());
-        if (textfit::button("Create Animator Controller from Clips##player_controller_create", ImVec2(ImGui::GetContentRegionAvail().x, 0))){
+        if (textfit::button(ICON_FA_PLUS " Create Animator Controller from Clips##player_controller_create", ImVec2(ImGui::GetContentRegionAvail().x, 0))){
             const std::string directory = project->normalizeToProjectRelative(project->getAssetsPath()).generic_string();
             const std::string name = scene->getEntityName(entity);
             const std::string suggested = animlayersui::freeAssetPath(project, directory, name.empty() ? "New Animator Controller" : name, anim::CONTROLLER_EXTENSION);

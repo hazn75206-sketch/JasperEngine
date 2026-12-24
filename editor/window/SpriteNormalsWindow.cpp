@@ -2674,7 +2674,7 @@ void SpriteNormalsWindow::drawSource() {
         ImGui::EndDragDropTarget();
     }
     ImGui::SameLine();
-    if (ImGui::Button("...##sourcePick", ImVec2(button, 0))) {
+    if (ImGui::Button(ICON_FA_FOLDER_OPEN "##sourcePick", ImVec2(button, 0))) {
         pickerFilter[0] = 0;
         ImGui::OpenPopup("##sourcePicker");
     }
@@ -2757,12 +2757,12 @@ void SpriteNormalsWindow::drawBatch() {
         }
         ImGui::EndTable();
     }
-    if (ImGui::SmallButton("All")) {
+    if (ImGui::SmallButton(ICON_FA_CHECK " All")) {
         for (Item& item : items) item.checked = true;
     }
     tooltip("Check every image");
     ImGui::SameLine();
-    if (ImGui::SmallButton("None")) {
+    if (ImGui::SmallButton(ICON_FA_XMARK " None")) {
         for (Item& item : items) item.checked = false;
     }
     tooltip("Uncheck every image");
@@ -2832,7 +2832,7 @@ void SpriteNormalsWindow::drawFrames() {
         const SpriteComponent* sprite = sp && sp->scene ? sp->scene->findComponent<SpriteComponent>(target.entity) : nullptr;
         ImGui::BeginDisabled(!sprite || sprite->numFramesRect == 0);
         std::vector<sn::Cell> c;
-        if (ImGui::Button("From Sprite Frames##fromSprite") && sprite) {
+        if (ImGui::Button(ICON_FA_TABLE_CELLS " From Sprite Frames##fromSprite") && sprite) {
             std::string texture, error;
             sn::framesFromSprite(sp->scene, target.entity, 0, texture, c, error);
         }
@@ -3231,7 +3231,7 @@ void SpriteNormalsWindow::drawAdvanced() {
     if (settings.version < sn::kSettingsVersion) {
         ImGui::Indent(labelWidth());
         subtle("Made before high-resolution support: regenerating keeps its old look (no resolution scaling, the old auto radius).");
-        if (ImGui::SmallButton("Use the current generator##settingsVersion")) {
+        if (ImGui::SmallButton(ICON_FA_CHECK " Use the current generator##settingsVersion")) {
             settings.version = sn::kSettingsVersion;
             changed = true;
         }
@@ -3492,14 +3492,15 @@ void SpriteNormalsWindow::drawWarnings() {
         UIProbe::item("spriteNormals.warning." + w.kind);
         // the fixes on the next line, side by side (each one undoable)
         for (size_t f = 0; f < w.fixes.size(); f++) {
-            const float width = ImGui::CalcTextSize(w.fixes[f].c_str()).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+            const std::string fixLabel = std::string(ICON_FA_WRENCH " ") + w.fixes[f] + "##fix" + std::to_string(f);
+            const float width = ImGui::CalcTextSize(fixLabel.c_str(), nullptr, true).x + ImGui::GetStyle().FramePadding.x * 2.0f;
             if (f > 0) {
                 ImGui::SameLine();
                 if (ImGui::GetContentRegionAvail().x < width) ImGui::NewLine();
             } else {
                 ImGui::Indent(ImGui::GetFontSize());
             }
-            if (ImGui::SmallButton((w.fixes[f] + "##fix" + std::to_string(f)).c_str())) {
+            if (ImGui::SmallButton(fixLabel.c_str())) {
                 std::string error;
                 const std::string kind = w.kind, fix = w.fixes[f];
                 if (!applyFix(kind, fix, error)) setStatus(error, true);
@@ -3689,7 +3690,7 @@ void SpriteNormalsWindow::drawToolbar() {
     next(buttonWidth("Orbit") + style.ItemSpacing.x);
     const bool wasOrbit = orbit;
     if (wasOrbit) ImGui::PushStyleColor(ImGuiCol_Button, Theme::Colors::ButtonActivated);
-    if (ImGui::Button("Orbit")) setOrbit(!orbit);
+    if (ImGui::Button(ICON_FA_ROTATE " Orbit")) setOrbit(!orbit);
     if (wasOrbit) ImGui::PopStyleColor();
     UIProbe::item("spriteNormals.orbit");
     tooltip("Circle the light around the sprite, one turn every 4 s (O)");
@@ -3702,7 +3703,7 @@ void SpriteNormalsWindow::drawToolbar() {
     char zoomText[32];
     std::snprintf(zoomText, sizeof(zoomText), "%.0f%%", zoom * 100.0f);
     next(buttonWidth("Fit") + style.ItemSpacing.x + ImGui::CalcTextSize("6400%").x);
-    if (ImGui::Button("Fit")) fitRequested = true;
+    if (ImGui::Button(ICON_FA_EXPAND " Fit")) fitRequested = true;
     UIProbe::item("spriteNormals.fit");
     tooltip("Fit the view (F, or a double click); 0: 100%. Mouse wheel zooms, right or middle drag pans");
     ImGui::SameLine();
@@ -3782,7 +3783,7 @@ void SpriteNormalsWindow::drawToolbar() {
         UIProbe::item("spriteNormals.lightSteps");
         tooltip("Light in flat bands, as the scene's Light Steps draw it: each light's brightness rounded up to N steps (Scene: the scene's own setting; Off: smooth)");
         next(buttonWidth("Reset light"));
-        if (ImGui::SmallButton("Reset light")) {
+        if (ImGui::SmallButton(ICON_FA_ROTATE_LEFT " Reset light")) {
             project->getSpriteNormalsSettings().lightHeight = 0.0f;
             light.placed = false;
             orbit = false;
@@ -4770,7 +4771,7 @@ void SpriteNormalsWindow::drawPaint() {
         if (hasUnsavedPaint()) tooltip("Unsaved paint: Save writes it into the normal map");
         ImGui::SameLine();
         ImGui::BeginDisabled(painted == 0);
-        if (ImGui::SmallButton("Clear##clearPaint")) {
+        if (ImGui::SmallButton(ICON_FA_XMARK " Clear##clearPaint")) {
             if (painted > 0) confirm("Clear Paint?", "Remove all " + std::to_string(painted) + " painted pixels? (Ctrl+Z puts them back.)", [this]() { clearPaint(); });
         }
         ImGui::EndDisabled();

@@ -135,7 +135,7 @@ void TitleDesignerWindow::drawToolbar() {
     ImGui::SameLine(0, 2);
     if (toolButton(ICON_FA_VECTOR_SQUARE, "toolRect", currentTool == titledesigner::Tool::Rect, "Rect Tool (T)")) setTool(titledesigner::Tool::Rect);
     ImGui::SameLine();
-    if (ImGui::Button(pivotMode ? "Pivot###pivot" : "Center###pivot")) pivotMode = !pivotMode;
+    if (ImGui::Button(pivotMode ? ICON_FA_CROSSHAIRS " Pivot###pivot" : ICON_FA_CROSSHAIRS " Center###pivot")) pivotMode = !pivotMode;
     tooltip("Toggle Pivot/Center (Z): rotate and scale about the layer's position or its centre");
 
     // Add
@@ -423,7 +423,7 @@ void TitleDesignerWindow::drawStatusBar() {
         const UndoTimeline::EntryView next = UndoTimeline::nextUndo(project->getSelectedSceneId());
         if (chipEntry && next && next.entry->info.id == chipEntry) {
             ImGui::SameLine();
-            if (ImGui::SmallButton("Undo###chipundo")) {
+            if (ImGui::SmallButton(ICON_FA_ROTATE_LEFT " Undo###chipundo")) {
                 std::string why;
                 if (!UndoTimeline::undo(project->getSelectedSceneId(), &why)) reportError(why);
                 chipText.clear();
@@ -434,12 +434,12 @@ void TitleDesignerWindow::drawStatusBar() {
         ImGui::SameLine();
         ImGui::Text("Rename title to %s?", renamePromptNew.c_str());
         ImGui::SameLine();
-        if (ImGui::SmallButton("Rename###renametitle")) {
+        if (ImGui::SmallButton(ICON_FA_PEN " Rename###renametitle")) {
             commitNamed(titledesigner::editsToOps({{std::string(), "name", renamePromptNew}}), "Rename Title");
             renamePromptOld.clear();
         }
         ImGui::SameLine();
-        if (ImGui::SmallButton("Keep###keeptitle")) renamePromptOld.clear();
+        if (ImGui::SmallButton(ICON_FA_CHECK " Keep###keeptitle")) renamePromptOld.clear();
     }
     if (settings.stats) drawStats();
 }

@@ -1710,10 +1710,10 @@ void VertexAnimationBakerWindow::drawClips() {
         subtle(hasErrors(issues) ? "No clips: see the problems below." : "The source has no clips.");
         return;
     }
-    if (ImGui::SmallButton("All")) setCheckedClips([&]() { std::vector<std::string> all; for (const ClipRow& row : clips) all.push_back(row.name); return all; }());
+    if (ImGui::SmallButton(ICON_FA_CHECK " All")) setCheckedClips([&]() { std::vector<std::string> all; for (const ClipRow& row : clips) all.push_back(row.name); return all; }());
     UIProbe::item("vatbaker.clipsAll");
     ImGui::SameLine();
-    if (ImGui::SmallButton("None")) setCheckedClips({});
+    if (ImGui::SmallButton(ICON_FA_XMARK " None")) setCheckedClips({});
     UIProbe::item("vatbaker.clipsNone");
     const ImGuiTableFlags flags = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp;
     if (!ImGui::BeginTable("##vat_clips", 5, flags)) return;
@@ -1780,7 +1780,7 @@ void VertexAnimationBakerWindow::drawClips() {
             ImGui::SameLine();
             ImGui::TextDisabled("(no interpolation)");
             ImGui::SameLine();
-            if (ImGui::SmallButton("Interpolate")) {
+            if (ImGui::SmallButton(ICON_FA_WAND_MAGIC_SPARKLES " Interpolate")) {
                 override->interpolate = true;
                 pruneOverrides(spec);
                 markChanged();
@@ -1910,7 +1910,8 @@ void VertexAnimationBakerWindow::drawIssues(const std::vector<jasperengine::edit
             if (f > 0) ImGui::SameLine();
             else ImGui::Indent(ImGui::GetFontSize());
             ImGui::PushID((int)f);
-            if (ImGui::SmallButton(fix.label.c_str())) {
+            const std::string fixLabel = std::string(ICON_FA_WRENCH " ") + fix.label;
+            if (ImGui::SmallButton(fixLabel.c_str())) {
                 std::string error;
                 if (!applyFix(fix, error)) setStatus(error, true);
             }

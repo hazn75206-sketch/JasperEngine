@@ -4159,14 +4159,14 @@ void CustomTextEditor::renderFindDialog(const ImVec2& editorPos, const ImVec2& e
 
             ImGui::SameLine();
 
-            if (ImGui::Button("Replace") || (replaceEnter && !replaceShiftEnter)) {
+            if (ImGui::Button(ICON_FA_ARROWS_ROTATE " Replace") || (replaceEnter && !replaceShiftEnter)) {
                 ReplaceNext();
             }
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("Replace Next (Enter)");
 
             ImGui::SameLine();
 
-            if (ImGui::Button("All") || replaceShiftEnter) {
+            if (ImGui::Button(ICON_FA_CHECK " All") || replaceShiftEnter) {
                 ReplaceAll(findInputBuffer, replaceInputBuffer, findCaseSensitive);
             }
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("Replace All (Shift+Enter)");

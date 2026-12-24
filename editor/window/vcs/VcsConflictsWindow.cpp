@@ -187,7 +187,7 @@ void VcsConflictsWindow::show() {
         ImGui::BeginDisabled(service.busy());
         for (const bool ours : {true, false}) {
             if (!ours) ImGui::SameLine();
-            if (ImGui::Button(ours ? "Use Ours" : "Use Theirs")) {
+            if (ImGui::Button(ours ? ICON_FA_CHECK " Use Ours" : ICON_FA_CHECK " Use Theirs")) {
                 service.run(ours ? "Using ours..." : "Using theirs...", [key, ours](IVcsProvider& provider, const jobs::CancelToken&) {
                     return provider.resolveWith(key, ours);
                 }, [this](const VcsResult& done) {
@@ -197,7 +197,7 @@ void VcsConflictsWindow::show() {
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Open in External Tool")) {
+        if (ImGui::Button(ICON_FA_UP_RIGHT_FROM_SQUARE " Open in External Tool")) {
             std::string why;
             if (!Platform::openWithSystemDefault(service.toAbsolute(key).string(), &why)) error = why;
         }

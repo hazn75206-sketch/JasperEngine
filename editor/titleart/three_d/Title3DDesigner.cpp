@@ -873,7 +873,7 @@ namespace {
             const ta::Json* layer = layerById(doc, layerId);
             const ta::Json& lighting = layer ? objectAt(objectAt(*layer, "style_3d"), "lighting") : objectAt(ta::Json(), "");
             if (lighting.contains("lights")) {
-                if (!ctx.collecting() && !ctx.readOnly && ImGui::SmallButton("Inherit Lights")) {
+                if (!ctx.collecting() && !ctx.readOnly && ImGui::SmallButton(ICON_FA_LIGHTBULB " Inherit Lights")) {
                     ta::Json rest = lighting;
                     rest.erase("lights");
                     commit(ctx, editsToOps({{layerId, "style_3d.lighting", rest}}), "Inherit Lights");
@@ -882,7 +882,7 @@ namespace {
             } else if (!ctx.collecting()) {
                 const ta::Json scene = objectAt(doc.root, "scene_3d").value("lights", schemaDefault("scene_3d", "lights"));
                 ImGui::TextDisabled("Inherited: %zu light%s of the document", scene.size(), scene.size() == 1 ? "" : "s");
-                if (!ctx.readOnly && ImGui::SmallButton("Override Lights")) commit(ctx, editsToOps({{layerId, "style_3d.lighting.lights", scene}}), "Override Lights");
+                if (!ctx.readOnly && ImGui::SmallButton(ICON_FA_LIGHTBULB " Override Lights")) commit(ctx, editsToOps({{layerId, "style_3d.lighting.lights", scene}}), "Override Lights");
             }
             endSection(ctx);
         }
@@ -981,7 +981,7 @@ namespace {
         const ta::Json& style = objectAt(*layer, "style_3d");
         if (!layer->contains("style_3d") || !(*layer)["style_3d"].is_object()) {
             ImGui::TextDisabled("Its 3D style is derived from the 2D one");
-            if (!ctx.readOnly && ImGui::SmallButton("Make 3D Style")) {
+            if (!ctx.readOnly && ImGui::SmallButton(ICON_FA_CUBE " Make 3D Style")) {
                 commit(ctx, ta::Json::array({ta::Json{{"op", "set_dimension"}, {"layer", "id:" + layers[0]}, {"dimension", "3d"}}}), "Set Dimension 3D");
             }
             return;

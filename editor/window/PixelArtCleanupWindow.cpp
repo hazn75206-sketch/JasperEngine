@@ -1205,7 +1205,7 @@ void PixelArtCleanupWindow::drawEmptyState(const ImVec2& area) {
     ImGui::SetCursorPosX(start.x + (area.x - ImGui::CalcTextSize(hint).x) * 0.5f);
     ImGui::TextColored(Theme::Colors::SubtleText, "%s", hint);
     ImGui::SetCursorPosX(start.x + (area.x - buttonWidth * 2.0f - ImGui::GetStyle().ItemSpacing.x) * 0.5f);
-    if (ImGui::Button("Open Image...", ImVec2(buttonWidth, 0))) {
+    if (ImGui::Button(ICON_FA_FOLDER_OPEN " Open Image...", ImVec2(buttonWidth, 0))) {
         const std::string chosen = FileDialogs::openFileDialogFiltered(project ? FileUtils::pathToUtf8(project->getAssetsPath()) : std::string(), "Images and Aseprite",
                                                                        "png,jpg,jpeg,bmp,tga,psd,gif,aseprite,ase");
         if (!chosen.empty()) {
@@ -1214,7 +1214,7 @@ void PixelArtCleanupWindow::drawEmptyState(const ImVec2& area) {
         }
     }
     ImGui::SameLine();
-    if (ImGui::Button("Try a Demo", ImVec2(buttonWidth, 0))) openDemo();
+    if (ImGui::Button(ICON_FA_PLAY " Try a Demo", ImVec2(buttonWidth, 0))) openDemo();
     ImGui::SetItemTooltip("A fake AI sprite (CleanupSynthetic): see what the cleanup does in one click");
     if (!statusMessage.empty()) ImGui::TextColored(statusError ? Theme::Colors::ErrorText : Theme::Colors::SubtleText, "%s", statusMessage.c_str());
 }
@@ -1280,7 +1280,7 @@ void PixelArtCleanupWindow::drawToolbar() {
         applyEdit([&](cu::Recipe& r) { r.outlines = static_cast<cu::Outlines>(outlines); }, true);
     }
     ImGui::SameLine();
-    if (ImGui::Button("Detect Again")) {
+    if (ImGui::Button(ICON_FA_MAGNIFYING_GLASS " Detect Again")) {
         applyEdit([](cu::Recipe& r) {
             r.grid = cu::GridChoice();
             r.moved.clear();
@@ -1339,7 +1339,7 @@ void PixelArtCleanupWindow::drawFooter() {
     ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::BeginDisabled(!shown || isDemo);
-    if (ImGui::Button("Write")) {
+    if (ImGui::Button(ICON_FA_FLOPPY_DISK " Write")) {
         std::string error;
         if (!write(error)) setStatus(error, true);
     }
@@ -1347,14 +1347,14 @@ void PixelArtCleanupWindow::drawFooter() {
     ImGui::SetItemTooltip("Write the result (%s). One undo step in the Project window.", CommandCatalog::editor().menuShortcutText("pixelArtCleanup.write").c_str());
     ImGui::SameLine();
     ImGui::BeginDisabled(!shown || isDemo || (prepared && isCleanupAsepritePath(prepared->sourceAbsolute)));
-    if (ImGui::Button("Save as Import Step")) {
+    if (ImGui::Button(ICON_FA_FLOPPY_DISK " Save as Import Step")) {
         std::string error;
         if (!saveAsImportStep(error)) setStatus(error, true);
     }
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("Cook this cleanup instead of the source when the texture is imported. The source stays as it is.");
     ImGui::SameLine();
-    if (ImGui::Button("Copy Recipe")) {
+    if (ImGui::Button(ICON_FA_COPY " Copy Recipe")) {
         copiedRecipe = recipeJson();
         ImGui::SetClipboardText(copiedRecipe.c_str());
         setStatus("The recipe is on the clipboard.", false);
@@ -1362,7 +1362,7 @@ void PixelArtCleanupWindow::drawFooter() {
     ImGui::SetItemTooltip("The recipe as JSON, for fix_pixel_art or fix-pixel-art");
     ImGui::SameLine();
     ImGui::BeginDisabled(written.empty());
-    if (ImGui::Button("Open in Aseprite")) {
+    if (ImGui::Button(ICON_FA_UP_RIGHT_FROM_SQUARE " Open in Aseprite")) {
         pixelart::aseprite::openInAsepriteOrFallback(project, {written.front()}, false);
     }
     ImGui::EndDisabled();
@@ -2000,7 +2000,7 @@ void PixelArtCleanupWindow::drawLostColorsTab() {
         ImGui::SameLine();
         ImGui::ColorButton("##became", ImVec4(entry.became.r / 255.0f, entry.became.g / 255.0f, entry.became.b / 255.0f, 1.0f), ImGuiColorEditFlags_NoTooltip, ImVec2(size, size));
         ImGui::SameLine();
-        if (ImGui::SmallButton("Add to Palette")) {
+        if (ImGui::SmallButton(ICON_FA_PALETTE " Add to Palette")) {
             const jasperengine::pixelart::Rgba8 add = entry.color;
             const std::optional<cu::RecipePalette> palette = shown->result.resolved.palette;
             applyEdit([&](cu::Recipe& r) {
@@ -2091,7 +2091,7 @@ void PixelArtCleanupWindow::drawCleanupTab() {
         ImGui::SameLine();
     };
     toolButton(ICON_FA_ERASER " Erase", HandTool::Erase);
-    toolButton("Restore", HandTool::Restore);
+    toolButton(ICON_FA_ROTATE_LEFT " Restore", HandTool::Restore);
     toolButton(ICON_FA_PAINTBRUSH " Paint", HandTool::Paint);
     toolButton(ICON_FA_EYE_DROPPER " Pick", HandTool::Pick);
     ImGui::NewLine();
@@ -2273,7 +2273,7 @@ void PixelArtCleanupWindow::drawFramesTab() {
         ImGui::SameLine();
         // the player's frame is in the selected animation: only its row can split there
         ImGui::BeginDisabled(i != animationSelected);
-        const bool splitClicked = ImGui::SmallButton("Split Here");
+        const bool splitClicked = ImGui::SmallButton(ICON_FA_SCISSORS " Split Here");
         ImGui::EndDisabled();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
             ImGui::SetTooltip("%s", i == animationSelected ? "Split at the player's frame" : "Select this animation and pick a frame in the player first");
@@ -2301,7 +2301,7 @@ void PixelArtCleanupWindow::drawFramesTab() {
         }
         ImGui::SameLine();
         ImGui::BeginDisabled(i + 1 >= static_cast<int>(sheet->animations.size()));
-        if (ImGui::SmallButton("Join With Next")) {
+        if (ImGui::SmallButton(ICON_FA_LINK " Join With Next")) {
             applyEdit([&](cu::Recipe& r) {
                 cu::Sheet& edit = givenSheet(r, currentResult);
                 if (i + 1 >= static_cast<int>(edit.animations.size())) return;
@@ -2367,15 +2367,15 @@ void PixelArtCleanupWindow::show() {
             if (on) ImGui::PopStyleColor();
             ImGui::SameLine();
         };
-        viewButton("Source", View::Source);
-        viewButton("Result", View::Result);
-        viewButton("Compare", View::Compare);
+        viewButton(ICON_FA_IMAGE " Source", View::Source);
+        viewButton(ICON_FA_EYE " Result", View::Result);
+        viewButton(ICON_FA_ARROWS_LEFT_RIGHT " Compare", View::Compare);
         ImGui::Checkbox("Grid", &showGrid);
         ImGui::SameLine();
         ImGui::Checkbox("Lines", &showLines);
         ImGui::SetItemTooltip("Drag a grid line to move it. A bent line moves as a whole.");
         ImGui::SameLine();
-        if (ImGui::Button("Fit")) fitRequested = true;
+        if (ImGui::Button(ICON_FA_EXPAND " Fit")) fitRequested = true;
 
         const float footerHeight = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y;
         ImGui::BeginChild("##cleanup_body", ImVec2(0, -footerHeight), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);

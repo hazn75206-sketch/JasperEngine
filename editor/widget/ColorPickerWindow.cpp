@@ -418,7 +418,7 @@ void ColorPickerWindow::drawPicker() {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", CommandCatalog::editor().tooltip("colorPicker.eyedropper", "Eyedropper").c_str());
         ImGui::SameLine();
     }
-    if (ImGui::Button(hueWheel ? "Square" : "Wheel")) hueWheel = !hueWheel;
+    if (ImGui::Button(hueWheel ? ICON_FA_VECTOR_SQUARE " Square" : ICON_FA_CIRCLE " Wheel")) hueWheel = !hueWheel;
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(hueWheel ? "Show the saturation/value square" : "Show the hue wheel");
 
     float rgba[4] = {current.shown().x, current.shown().y, current.shown().z, current.shown().w};
@@ -534,7 +534,7 @@ void ColorPickerWindow::drawHexAlphaIntensity() {
     const bool hexActivated = ImGui::IsItemActivated(), hexDeactivated = ImGui::IsItemDeactivated(),
                hexEdited = ImGui::IsItemDeactivatedAfterEdit();
     ImGui::SameLine();
-    if (ImGui::Button("Copy##hex")) ImGui::SetClipboardText(("#" + current.hex()).c_str());
+    if (ImGui::Button(ICON_FA_COPY " Copy##hex")) ImGui::SetClipboardText(("#" + current.hex()).c_str());
     if (hexActivated) hexEditing = true;
     if (hexDeactivated) {
         hexEditing = false;
@@ -612,7 +612,7 @@ void ColorPickerWindow::drawLibraryMenu() {
         EditorModal::message(std::strcmp(popup, "New Library") == 0 ? "The name of the new swatch library." : "The new name of this swatch library.");
         if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
         const bool entered = EditorModal::inputText("Name", "name", nameText.data(), nameText.size(), ImGuiInputTextFlags_EnterReturnsTrue);
-        if (entered || EditorModal::button("OK", "ok")) {
+        if (entered || EditorModal::button(ICON_FA_CHECK " OK", "ok")) {
             std::string error;
             bool ok;
             if (std::strcmp(popup, "New Library") == 0) {
@@ -632,7 +632,7 @@ void ColorPickerWindow::drawLibraryMenu() {
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }
 }
@@ -711,7 +711,7 @@ void ColorPickerWindow::drawSwatches() {
         EditorModal::message("The new name of this swatch.");
         if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
         const bool entered = EditorModal::inputText("Name", "name", nameText.data(), nameText.size(), ImGuiInputTextFlags_EnterReturnsTrue);
-        if (entered || EditorModal::button("OK", "ok")) {
+        if (entered || EditorModal::button(ICON_FA_CHECK " OK", "ok")) {
             std::string error;
             if (swatches::rename(library, (size_t)renameSwatch, nameText.data(), error)) saveActive();
             else warning = error;
@@ -719,7 +719,7 @@ void ColorPickerWindow::drawSwatches() {
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
             renameSwatch = -1;
             ImGui::CloseCurrentPopup();
         }
@@ -878,7 +878,7 @@ void ColorPickerWindow::drawPalettes() {
     ImGui::SameLine();
     const bool canAdd = !entry.palette.readOnly && entry.palette.count() < jasperengine::pixelart::Palette::kMaxColors;
     ImGui::BeginDisabled(!canAdd);
-    if (ImGui::Button("Add to Palette")) addToPalette(palettes[activePalette]);
+    if (ImGui::Button(ICON_FA_PALETTE " Add to Palette")) addToPalette(palettes[activePalette]);
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("Append the current colour to this palette (one undo step)");
 

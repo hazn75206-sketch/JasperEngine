@@ -163,7 +163,7 @@ void editor::InspectorWindow::drawTitleArtRendererComponent(ComponentType cpType
     // R49: where a marker's sound plays
     if (single && TitleArtSystem::animationHasMarkerSounds(scene, entity) && !(scene->isComponentRegistered<AudioSourceComponent>() && scene->findComponent<AudioSourceComponent>(entity))){
         ImGui::TextWrapped(ICON_FA_TRIANGLE_EXCLAMATION " Marker sounds play 2D on Master without an Audio Source");
-        if (ImGui::SmallButton("Add Audio Source"))
+        if (ImGui::SmallButton(ICON_FA_PLUS " Add Audio Source"))
             CommandHandle::get(sceneProject->id)->addCommandNoMerge(new AddComponentCmd(project, sceneProject->id, entity, ComponentType::AudioSourceComponent));
     }
     if (single) ImGui::TextColored(Theme::Colors::SubtleText, "%s", costLine(*title, instance).c_str());
@@ -273,7 +273,7 @@ void editor::InspectorWindow::drawTitleArtRendererComponent(ComponentType cpType
                                               entry.name.c_str(), param->type.c_str(), entry.type.c_str());
                 else ImGui::TextColored(Theme::Colors::WarningText, ICON_FA_TRIANGLE_EXCLAMATION " Missing parameter '%s'", entry.name.c_str());
                 ImGui::SameLine();
-                if (ImGui::SmallButton(("Remove##ta_missing_" + entry.name).c_str())){
+                if (ImGui::SmallButton((std::string(ICON_FA_MINUS " Remove##ta_missing_") + entry.name).c_str())){
                     std::vector<TitleArtOverride> next = title->overrides;
                     next.erase(std::remove_if(next.begin(), next.end(), [&](const TitleArtOverride& o){ return o.name == entry.name; }), next.end());
                     cmd = new PropertyCmd<std::vector<TitleArtOverride>>(project, sceneProject->id, entity, cpType, "overrides", next);

@@ -483,9 +483,9 @@ void editor::InspectorWindow::drawPrefabBar(SceneProject* sceneProject, const st
     }
 
 
-    const char* openLabel = "Open";
-    const char* selectLabel = "Select";
-    const char* overridesLabel = "Overrides " ICON_FA_CARET_DOWN;
+    const char* openLabel = ICON_FA_CUBE " Open";
+    const char* selectLabel = ICON_FA_ARROW_POINTER " Select";
+    const char* overridesLabel = ICON_FA_LIST " Overrides " ICON_FA_CARET_DOWN;
     const bool showOverrides = oneInstance && !mixedAsset;
     const float buttonsWidth = ImGui::CalcTextSize(openLabel).x + ImGui::CalcTextSize(selectLabel).x + ImGui::CalcTextSize(overridesLabel).x +
         style.FramePadding.x * 6.0f + style.ItemInnerSpacing.x * 2.0f;
@@ -696,11 +696,11 @@ void editor::InspectorWindow::drawPrefabComparison(SceneProject* sceneProject, c
     ImGui::SameLine();
     const ImGuiStyle& style = ImGui::GetStyle();
     const bool menuApply = targets.size() > 1;
-    const char* applyLabel = menuApply ? "Apply " ICON_FA_CARET_DOWN : "Apply";
+    const char* applyLabel = menuApply ? ICON_FA_CHECK " Apply " ICON_FA_CARET_DOWN : ICON_FA_CHECK " Apply";
     const float buttonsWidth = ImGui::CalcTextSize("Revert").x + ImGui::CalcTextSize(applyLabel).x + style.FramePadding.x * 4.0f + style.ItemInnerSpacing.x;
     ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowContentRegionMax().x - buttonsWidth));
     ImGui::BeginDisabled(locked);
-    if (ImGui::Button("Revert")) {
+    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Revert")) {
         addCommand(revertCommand());
         prefabOverridesSelection.clear();
     }
@@ -914,7 +914,7 @@ void editor::InspectorWindow::drawPrefabOverridesPopup(SceneProject* sceneProjec
     std::string reason;
     const bool canApply = !locked && project->canApplyPrefabOverrides(&reason);
     ImGui::BeginDisabled(locked);
-    if (ImGui::Button("Revert All")) {
+    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Revert All")) {
         CommandHandle::get(project->getSelectedSceneId())->addCommandNoMerge(PrefabOverridesCmd::revertAll(project, sceneId, root));
         prefabOverridesSelection.clear();
     }
@@ -922,7 +922,7 @@ void editor::InspectorWindow::drawPrefabOverridesPopup(SceneProject* sceneProjec
     ImGui::SetItemTooltip("Discard every override: the instance becomes its Prefab again");
     ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
     ImGui::BeginDisabled(!canApply);
-    if (ImGui::Button("Apply All")) {
+    if (ImGui::Button(ICON_FA_CHECK " Apply All")) {
         PoseEditSession::suspendActive();
         if (PrefabOverridesCmd* command = PrefabOverridesCmd::applyAll(project, sceneId, root)) {
             CommandHandle::get(project->getSelectedSceneId())->addCommandNoMerge(command);

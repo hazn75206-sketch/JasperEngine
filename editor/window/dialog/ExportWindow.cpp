@@ -680,9 +680,9 @@ void ExportWindow::drawScenesInBuild(float height) {
     ImGui::EndChild();
     ImGui::PopStyleColor();
 
-    const char* addOpenLabel = "Add Open Scenes";
-    const char* startLabel = "Set As Start Scene";
-    const char* editLabel = "Edit Scenes In Build...";
+    const char* addOpenLabel = ICON_FA_PLUS " Add Open Scenes";
+    const char* startLabel = ICON_FA_CHECK " Set As Start Scene";
+    const char* editLabel = ICON_FA_PEN " Edit Scenes In Build...";
     const float addOpenWidth = textButtonWidth(addOpenLabel);
     const float startWidth = textButtonWidth(startLabel);
     const float editWidth = textButtonWidth(editLabel);
@@ -884,7 +884,7 @@ void ExportWindow::drawOutputDirRow(const char* label) {
         Widgets::pathDisplay("##TargetPath", m_targetDir, pathSize);
 
         ImGui::SameLine();
-        if (ImGui::Button("Browse##target")) {
+        if (ImGui::Button(ICON_FA_FOLDER_OPEN " Browse##target")) {
             std::string homeDirPath;
             #ifdef _WIN32
             const char* homeDir = getenv("USERPROFILE");
@@ -1032,7 +1032,7 @@ void ExportWindow::drawShaderSection() {
     ImGui::EndChild();
 
     ImGui::BeginDisabled(m_shaderAdditions.empty() && m_shaderExclusions.empty());
-    if (ImGui::Button("Reset Shader Overrides")) {
+    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Reset Shader Overrides")) {
         applyShaderOverrides({}, {});
     }
     ImGui::EndDisabled();
@@ -1137,7 +1137,7 @@ void ExportWindow::drawTargetPlatformNotice() {
     ImGui::Text("%s %s is not a target platform of this game.", ICON_FA_CIRCLE_INFO, platformName(m_platform));
     ImGui::PopStyleColor();
     ImGui::SameLine();
-    if (ImGui::Button("Add to Target Platforms")) {
+    if (ImGui::Button(ICON_FA_PLUS " Add to Target Platforms")) {
         setTargetPlatformsUndoable(m_project, (uint8_t)(m_project->getTargetPlatforms() | Project::targetPlatformBit(shipPlatform())));
     }
     UIProbe::item("build_settings.add_target");
@@ -1281,7 +1281,7 @@ bool ExportWindow::drawPlatformSettings(bool& targetNotEmpty) {
             ImGui::TextColored(warningColor, ICON_FA_TRIANGLE_EXCLAMATION " Scene '%s' has never been saved: the build ships it as it is now",
                                scene.name.c_str());
             ImGui::SameLine();
-            if (ImGui::SmallButton("Save...")) m_project->saveScene(scene.id);
+            if (ImGui::SmallButton(ICON_FA_FLOPPY_DISK " Save...")) m_project->saveScene(scene.id);
             ImGui::PopID();
         }
     }
@@ -1397,7 +1397,7 @@ void ExportWindow::drawTextureSection() {
         ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.0f, 1.0f), ICON_FA_TRIANGLE_EXCLAMATION
                            " Android ETC2 Fallback is on: the APK carries every texture twice (ASTC and ETC2)");
     }
-    if (ImGui::Button("Cook Textures Now")) {
+    if (ImGui::Button(ICON_FA_FIRE " Cook Textures Now")) {
         cooks.requestAll(families, TextureCookQueue::Selected);
     }
     ImGui::SetItemTooltip("Cooks every texture for these families in the background, so the export finds them in the cache");
@@ -1485,7 +1485,7 @@ void ExportWindow::drawBuildTab() {
 
     // --- Footer: Player Settings... on the left, Build / Build And Run on the right ---
     ImGui::SetCursorPosY(ImGui::GetWindowHeight() - style.WindowPadding.y - ImGui::GetFrameHeight());
-    if (ImGui::Button("Player Settings...")) {
+    if (ImGui::Button(ICON_FA_GEAR " Player Settings...")) {
         m_playerSettingsRequested = true;
         m_isOpen = false;
         ImGui::CloseCurrentPopup();
@@ -1519,7 +1519,9 @@ void ExportWindow::drawBuildTab() {
                             (m_mode == ExportMode::Player || m_profiles.hasSelection());
     if (offerPatch && m_patchStateDirty) refreshPatchState();
 
-    const float actionWidth = Theme::dpi(120.0f);
+    const float actionWidth = std::max({Theme::dpi(120.0f), textButtonWidth(ICON_FA_HAMMER " Build Bundle"),
+                                         textButtonWidth(ICON_FA_HAMMER " Build"), textButtonWidth(ICON_FA_PLAY " Patch And Run"),
+                                         textButtonWidth(ICON_FA_PLAY " Build And Run")});
     const float buttonsWidth = actionWidth * (offerPatch ? 3.0f : 2.0f) + style.ItemSpacing.x * (offerPatch ? 2.0f : 1.0f);
     ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - buttonsWidth);
 
@@ -1547,12 +1549,12 @@ void ExportWindow::drawBuildTab() {
                              std::string(offerPatch ? " (patch_and_run: push only the changed content)" : "") + ". A target that is not empty asks first." +
                              (m_profiles.hasSelection() && !m_profiles.agentNotice().empty() ? " " + m_profiles.agentNotice() : std::string()));
     }
-    if (EditorModal::button(bundleSelected ? "Build Bundle" : "Build", "ok", ImVec2(actionWidth, 0))) startBuild(false, false);
+    if (EditorModal::button(bundleSelected ? ICON_FA_HAMMER " Build Bundle" : ICON_FA_HAMMER " Build", "ok", ImVec2(actionWidth, 0))) startBuild(false, false);
     if (bundleSelected && !canExport && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", m_bundleWhy.c_str());
     if (offerPatch) {
         ImGui::SameLine();
         ImGui::BeginDisabled(!m_patchAvailable || !runnable);
-        if (EditorModal::button("Patch And Run", "patch_and_run", ImVec2(actionWidth, 0))) startBuild(true, true);
+        if (EditorModal::button(ICON_FA_PLAY " Patch And Run", "patch_and_run", ImVec2(actionWidth, 0))) startBuild(true, true);
         ImGui::EndDisabled();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
             if (m_patchAvailable && runnable) ImGui::SetTooltip("Push only the changed content to the installed app and restart it: no reinstall, no signing.");
@@ -1561,7 +1563,7 @@ void ExportWindow::drawBuildTab() {
     }
     ImGui::SameLine();
     ImGui::BeginDisabled(!runnable);
-    if (EditorModal::button("Build And Run", "build_and_run", ImVec2(actionWidth, 0))) startBuild(true, false);
+    if (EditorModal::button(ICON_FA_PLAY " Build And Run", "build_and_run", ImVec2(actionWidth, 0))) startBuild(true, false);
     ImGui::EndDisabled();
     ImGui::EndDisabled();
     if (!runnable && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
@@ -1612,12 +1614,12 @@ void ExportWindow::drawOverwriteConfirmDialog() {
     float buttonsWidth = actionWidth * 2.0f + ImGui::GetStyle().ItemSpacing.x;
     ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - buttonsWidth);
 
-    if (EditorModal::button("Overwrite", "yes", ImVec2(actionWidth, 0))) {
+    if (EditorModal::button(ICON_FA_TRIANGLE_EXCLAMATION " Overwrite", "yes", ImVec2(actionWidth, 0))) {
         ImGui::CloseCurrentPopup();
         startConfiguredExport(true);
     }
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(actionWidth, 0)) ||
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(actionWidth, 0)) ||
         (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Escape, false))) {
         ImGui::CloseCurrentPopup();
     }
@@ -1935,7 +1937,7 @@ void ExportWindow::drawAddShaderDialog() {
         ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - buttonsWidth);
 
         ImGui::BeginDisabled(isDuplicate || (selectedType == ShaderType::UI_EFFECT && !effect));
-        if (EditorModal::button("Add", "yes", ImVec2(actionWidth, 0))) {
+        if (EditorModal::button(ICON_FA_PLUS " Add", "yes", ImVec2(actionWidth, 0))) {
             includeShader(newKey);
             m_addShaderOpen = false;
             ImGui::CloseCurrentPopup();
@@ -1943,7 +1945,7 @@ void ExportWindow::drawAddShaderDialog() {
         ImGui::EndDisabled();
         ImGui::SameLine();
 
-        if (EditorModal::button("Cancel", "cancel", ImVec2(actionWidth, 0)) ||
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(actionWidth, 0)) ||
             (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Escape, false))) {
             m_addShaderOpen = false;
             ImGui::CloseCurrentPopup();
@@ -2031,18 +2033,18 @@ void ExportWindow::drawProgress() {
         ImGui::Spacing();
         drawBuildErrors(progress);
 
-        const float closeWidth = Theme::dpi(120.0f);
-        const float copyWidth = Theme::dpi(120.0f);
+        const float closeWidth = std::max(Theme::dpi(120.0f), textButtonWidth(ICON_FA_XMARK " Close"));
+        const float copyWidth = std::max(Theme::dpi(120.0f), textButtonWidth(ICON_FA_COPY " Copy Errors"));
         ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - closeWidth - (progress.errors.empty() ? 0.0f : copyWidth + ImGui::GetStyle().ItemSpacing.x));
         if (!progress.errors.empty()) {
-            if (ImGui::Button("Copy Errors", ImVec2(copyWidth, 0))) {
+            if (ImGui::Button(ICON_FA_COPY " Copy Errors", ImVec2(copyWidth, 0))) {
                 std::string text;
                 for (const BuildDiagnostic& error : progress.errors) text += error.text + "\n";
                 ImGui::SetClipboardText(text.c_str());
             }
             ImGui::SameLine();
         }
-        if (EditorModal::button("Close", "ok", ImVec2(closeWidth, 0))) {
+        if (EditorModal::button(ICON_FA_XMARK " Close", "ok", ImVec2(closeWidth, 0))) {
             m_isOpen = false;
             ImGui::CloseCurrentPopup();
         }
@@ -2136,7 +2138,7 @@ void ExportWindow::drawProgress() {
 
         float closeWidth = Theme::dpi(120.0f);
         ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - closeWidth);
-        if (EditorModal::button("Close", "ok", ImVec2(closeWidth, 0))) {
+        if (EditorModal::button(ICON_FA_XMARK " Close", "ok", ImVec2(closeWidth, 0))) {
             m_isOpen = false;
             ImGui::CloseCurrentPopup();
         }
@@ -2144,7 +2146,7 @@ void ExportWindow::drawProgress() {
         // Still running: cancelling also terminates the compiler subprocess.
         float cancelWidth = Theme::dpi(120.0f);
         ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - cancelWidth);
-        if (EditorModal::button("Cancel", "cancel", ImVec2(cancelWidth, 0))) {
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(cancelWidth, 0))) {
             m_exporter.cancelExport();
         }
     }

@@ -16,6 +16,7 @@
 #include "window/dialog/EditorSettingsWindow.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <algorithm>
 #include <cctype>
@@ -248,7 +249,7 @@ void CrashReportsWindow::drawToolbar() {
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", FileUtils::pathToUtf8(shownFolder).c_str());
     ImGui::SameLine();
-    if (ImGui::Button("Open Folder...")) {
+    if (ImGui::Button(ICON_FA_FOLDER_OPEN " Open Folder...")) {
         const std::string picked = FileDialogs::openFileDialog(FileUtils::pathToUtf8(folder.empty() ? shownFolder : folder), FILE_DIALOG_ALL, true);
         if (!picked.empty()) {
             folder = FileUtils::pathFromUtf8(picked);
@@ -263,7 +264,7 @@ void CrashReportsWindow::drawToolbar() {
     ImGui::Checkbox("Group Similar", &groupSimilar);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("One row per signature: the kind, the signal and the first 3 frames of the game");
     ImGui::SameLine();
-    if (ImGui::Button("Kinds")) ImGui::OpenPopup("##crash_reports_kinds");
+    if (ImGui::Button(ICON_FA_LIST " Kinds")) ImGui::OpenPopup("##crash_reports_kinds");
     if (ImGui::BeginPopup("##crash_reports_kinds")) {
         for (size_t i = 0; i < 4; i++) ImGui::Checkbox(kCrashReportKindLabels[i], &kindShown[i]);
         ImGui::EndPopup();
@@ -275,7 +276,7 @@ void CrashReportsWindow::drawToolbar() {
     const float right = ImGui::GetWindowPos().x + ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x;
     ImGui::InputTextWithHint("##crash_reports_search", "Search", search, sizeof(search));
     textfit::flowNext(textfit::buttonWidth("Refresh"), right);
-    if (ImGui::Button("Refresh")) refresh();
+    if (ImGui::Button(ICON_FA_ROTATE " Refresh")) refresh();
 }
 
 void CrashReportsWindow::drawTable(const std::vector<Row>& shown) {
@@ -321,22 +322,22 @@ void CrashReportsWindow::drawTable(const std::vector<Row>& shown) {
 void CrashReportsWindow::drawDetail() {
     const diag::crash::ReportInfo* report = selectedReport();
     ImGui::BeginDisabled(report == nullptr);
-    if (ImGui::Button("Show in Folder") && report) EditorSettingsWindow::openInFileManager(report->folder);
+    if (ImGui::Button(ICON_FA_FOLDER_OPEN " Show in Folder") && report) EditorSettingsWindow::openInFileManager(report->folder);
     ImGui::SameLine();
-    if (ImGui::Button("Copy Path") && report) ImGui::SetClipboardText(FileUtils::pathToUtf8(report->folder).c_str());
+    if (ImGui::Button(ICON_FA_COPY " Copy Path") && report) ImGui::SetClipboardText(FileUtils::pathToUtf8(report->folder).c_str());
     ImGui::SameLine();
     ImGui::BeginDisabled(report && unhandledSelection().empty());
-    if (ImGui::Button("Mark Handled")) markHandled();
+    if (ImGui::Button(ICON_FA_CHECK " Mark Handled")) markHandled();
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("Writes `handled` in the report's folder: it is not offered again");
     ImGui::SameLine();
-    if (ImGui::Button("Copy Symbolicate Command")) ImGui::SetClipboardText(symbolicateCommand().c_str());
+    if (ImGui::Button(ICON_FA_COPY " Copy Symbolicate Command")) ImGui::SetClipboardText(symbolicateCommand().c_str());
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
         ImGui::SetTooltip("tools/crash/symbolicate.py --group names the frames from your build's symbols");
     }
     ImGui::SameLine();
-    if (ImGui::Button("Symbols Folder...")) {
+    if (ImGui::Button(ICON_FA_FOLDER_OPEN " Symbols Folder...")) {
         const std::string picked = FileDialogs::openFileDialog(FileUtils::pathToUtf8(symbols), FILE_DIALOG_ALL, true);
         if (!picked.empty()) {
             symbols = FileUtils::pathFromUtf8(picked);

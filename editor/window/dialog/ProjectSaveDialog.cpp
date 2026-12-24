@@ -91,7 +91,7 @@ void ProjectSaveDialog::show() {
         Widgets::pathDisplay("##ProjectPath", m_projectPath, pathDisplaySize);
 
         ImGui::SameLine();
-        if (ImGui::Button("Browse")) {
+        if (ImGui::Button(ICON_FA_FOLDER_OPEN " Browse")) {
             // the user's home folder (none when the system has none to give)
             const std::string homeDirPath = FileUtils::pathToUtf8(ShellEnv::homeDirectory());
 
@@ -124,7 +124,7 @@ void ProjectSaveDialog::show() {
 
         ImGui::BeginDisabled(!canSave);
         bool finished = false;
-        if (EditorModal::button("Save", "ok", ImVec2(120, 0))) {
+        if (EditorModal::button(ICON_FA_FLOPPY_DISK " Save", "ok", ImVec2(120, 0))) {
             ImGui::CloseCurrentPopup();
             finishSave(projectName, m_projectPath);
             finished = true;
@@ -132,7 +132,7 @@ void ProjectSaveDialog::show() {
         ImGui::EndDisabled();
 
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel", ImVec2(120, 0)) || m_cancelRequested ||
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(120, 0)) || m_cancelRequested ||
             (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Escape, false))) {
             if (!finished) {
                 ImGui::CloseCurrentPopup();

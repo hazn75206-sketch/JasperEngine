@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <string>
+#include "external/IconsFontAwesome6.h"
 
 namespace jasperengine::editor {
 
@@ -81,7 +82,7 @@ void AboutWindow::drawAbout() {
 
     float okWidth = Theme::dpi(buttonWidth);
     ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowContentRegionMax().x - okWidth));
-    if (EditorModal::button("OK", "ok", ImVec2(okWidth, 0)) ||
+    if (EditorModal::button(ICON_FA_CHECK " OK", "ok", ImVec2(okWidth, 0)) ||
         (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Escape, false))) {
         m_isOpen = false;
         ImGui::CloseCurrentPopup();

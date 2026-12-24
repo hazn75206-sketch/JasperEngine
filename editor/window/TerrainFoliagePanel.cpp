@@ -29,6 +29,7 @@
 #include "window/ProjectWindow.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <algorithm>
 #include <chrono>
@@ -329,24 +330,24 @@ void editor::TerrainFoliagePanel::drawPrototypeGrid(SceneProject* sceneProject, 
     if (EditorModal::begin("Remove Tree Prototype", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         EditorModal::message("Remove this prototype's trees on the Terrain with it?");
         ImGui::TextUnformatted("Remove this prototype's trees on the Terrain with it?");
-        if (EditorModal::button("Remove", "ok")) {
+        if (EditorModal::button(ICON_FA_MINUS " Remove", "ok")) {
             removePrototype(sceneProject, entity, terrain, removeIndex);
             removeIndex = -1;
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel")) {
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) {
             removeIndex = -1;
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
     }
 
-    if (ImGui::Button("Add##tree_prototype")) ImGui::OpenPopup("##tree_add");
+    if (ImGui::Button(ICON_FA_PLUS " Add##tree_prototype")) ImGui::OpenPopup("##tree_add");
     if (ImGui::BeginPopup("##tree_add")) {
         static char path[512] = "";
         ImGui::InputText("Model", path, sizeof(path));
-        if (ImGui::Button("Add") && path[0]) {
+        if (ImGui::Button(ICON_FA_PLUS " Add") && path[0]) {
             addPrototype(sceneProject, entity, terrain, path);
             path[0] = 0;
             ImGui::CloseCurrentPopup();
@@ -400,9 +401,9 @@ void editor::TerrainFoliagePanel::drawImpostor(SceneProject* sceneProject, Entit
         bakeStatus = started ? std::string() : error;
         if (!started) bakeShare = -1.0;
     };
-    if (ImGui::Button("Bake Impostor")) startBake({prototype});
+    if (ImGui::Button(ICON_FA_FIRE " Bake Impostor")) startBake({prototype});
     ImGui::SameLine();
-    if (ImGui::Button("Bake All")) {
+    if (ImGui::Button(ICON_FA_FIRE " Bake All")) {
         std::vector<int> all;
         for (int i = 0; i < static_cast<int>(terrain.treePrototypes.size()); i++) all.push_back(i);
         startBake(std::move(all));
@@ -410,7 +411,7 @@ void editor::TerrainFoliagePanel::drawImpostor(SceneProject* sceneProject, Entit
     ImGui::EndDisabled();
     if (baking) {
         ImGui::ProgressBar(static_cast<float>(std::max(bakeShare, 0.0)), ImVec2(-FLT_MIN, 0.0f));
-        if (ImGui::Button("Cancel##bake")) ImpostorBaker::cancel();
+        if (ImGui::Button(ICON_FA_XMARK " Cancel##bake")) ImpostorBaker::cancel();
     }
     if (!bakeStatus.empty()) ImGui::TextWrapped("%s", bakeStatus.c_str());
 
@@ -484,7 +485,7 @@ void editor::TerrainFoliagePanel::drawPrototypeFoldout(SceneProject* sceneProjec
         foliageRowLabel("Height");
         changed |= ImGui::DragFloat("##collision_height", &authored.collisionHeight, 0.05f, 0.01f, 500.0f, "%.2f");
         foliageRowLabel("Fit");
-        if (ImGui::Button("Fit from Mesh")) {
+        if (ImGui::Button(ICON_FA_EXPAND " Fit from Mesh")) {
             FoliageSystem* foliage = sceneProject->scene->getSystem<FoliageSystem>().get();
             const Entity meshEntity = foliage->getPrototypeEntity(entity, prototype);
             if (const MeshComponent* mesh = meshEntity != NULL_ENTITY ? sceneProject->scene->findComponent<MeshComponent>(meshEntity) : nullptr) {
@@ -512,7 +513,7 @@ void editor::TerrainFoliagePanel::drawPrototypeFoldout(SceneProject* sceneProjec
 }
 
 void editor::TerrainFoliagePanel::drawMassPlace(SceneProject* sceneProject, Entity entity, TerrainComponent& terrain) {
-    if (ImGui::Button("Mass Place Trees...")) {
+    if (ImGui::Button(ICON_FA_TREE " Mass Place Trees...")) {
         massOpen = true;
         ImGui::OpenPopup("Mass Place Trees");
     }
@@ -581,7 +582,7 @@ void editor::TerrainFoliagePanel::drawMassPlace(SceneProject* sceneProject, Enti
 
     const bool running = massRunner != nullptr;
     ImGui::BeginDisabled(running || terrain.treePrototypes.empty());
-    if (EditorModal::button("Preview Count", "preview")) {
+    if (EditorModal::button(ICON_FA_EYE " Preview Count", "preview")) {
         std::string* status = &massStatus;
         massStatus = "Counting...";
         massRunner = FoliageOpRunner::start(project, makeRequest(true), [status](const FoliageOpRunner::Outcome& outcome) {
@@ -595,7 +596,7 @@ void editor::TerrainFoliagePanel::drawMassPlace(SceneProject* sceneProject, Enti
         });
     }
     ImGui::SameLine();
-    if (EditorModal::button("Place", "ok")) {
+    if (EditorModal::button(ICON_FA_LOCATION_DOT " Place", "ok")) {
         std::string* status = &massStatus;
         massStatus = "Placing...";
         massRunner = FoliageOpRunner::start(project, makeRequest(false), [status](const FoliageOpRunner::Outcome& outcome) {
@@ -605,7 +606,7 @@ void editor::TerrainFoliagePanel::drawMassPlace(SceneProject* sceneProject, Enti
     ImGui::EndDisabled();
     if (running) {
         ImGui::SameLine();
-        if (EditorModal::button("Cancel##mass", "stop")) massRunner->cancel();
+        if (EditorModal::button(ICON_FA_XMARK " Cancel##mass", "stop")) massRunner->cancel();
         ImGui::ProgressBar(-1.0f * static_cast<float>(ImGui::GetTime()), ImVec2(-FLT_MIN, 0.0f));
     }
     if (!massStatus.empty()) {
@@ -613,7 +614,7 @@ void editor::TerrainFoliagePanel::drawMassPlace(SceneProject* sceneProject, Enti
         ImGui::TextWrapped("%s", massStatus.c_str());
     }
     // the job goes on without the dialog: its end lands in the panel's update
-    if (EditorModal::button("Close##mass", "close")) {
+    if (EditorModal::button(ICON_FA_XMARK " Close##mass", "close")) {
         massOpen = false;
         ImGui::CloseCurrentPopup();
     }
@@ -730,7 +731,7 @@ void editor::TerrainFoliagePanel::drawWarnings(SceneProject* sceneProject, Entit
     std::string refusal;
     if (foliage->isTreeStoreRefused(entity, &refusal)) {
         ImGui::TextColored(warning, "The tree file was refused (%s). It draws no trees and will not be overwritten.", refusal.c_str());
-        if (ImGui::Button("Overwrite on Next Save")) foliage->allowOverwriteRefusedStore(entity);
+        if (ImGui::Button(ICON_FA_TRIANGLE_EXCLAMATION " Overwrite on Next Save")) foliage->allowOverwriteRefusedStore(entity);
     }
 }
 
@@ -741,7 +742,7 @@ void editor::TerrainFoliagePanel::drawConvert(SceneProject* sceneProject, Entity
         if (placed.instances.empty()) continue;
         ImGui::PushID(key.c_str());
         // a host needs a prototype of its model to become trees
-        std::string label = "Convert Placed Instances to Trees (" + placed.name + ")";
+        std::string label = std::string(ICON_FA_TREE " Convert Placed Instances to Trees (") + placed.name + ")";
         bool hasPrototype = false;
         for (const terraincore::FoliageOpHost::Prototype& prototypeEntry : host.prototypes) hasPrototype = hasPrototype || prototypeEntry.id == placed.prototypeId;
         ImGui::BeginDisabled(!hasPrototype || terrain.treePrototypes.empty());

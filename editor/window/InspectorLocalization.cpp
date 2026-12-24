@@ -97,7 +97,7 @@ void editor::InspectorWindow::drawTextLocalizationRows(ComponentType cpType, Sce
             }
         }
         ImGui::EndChild();
-        if (!text.localizationKey.empty() && ImGui::Button("Clear Key")) {
+        if (!text.localizationKey.empty() && ImGui::Button(ICON_FA_XMARK " Clear Key")) {
             ilCommit(project, sceneProject, entities, "");
             ImGui::CloseCurrentPopup();
         }

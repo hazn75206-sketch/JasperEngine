@@ -11,6 +11,7 @@
 #include "util/FileUtils.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <ctime>
 #include <string>
@@ -106,11 +107,11 @@ void McpActivityWindow::drawStatus() {
     if (status.httpRunning) {
         ImGui::Text("HTTP: %s", httpUrl(status.httpPort).c_str());
         ImGui::SameLine();
-        if (ImGui::SmallButton("Copy URL")) {
+        if (ImGui::SmallButton(ICON_FA_COPY " Copy URL")) {
             ImGui::SetClipboardText(httpUrl(status.httpPort).c_str());
         }
         ImGui::SameLine();
-        if (ImGui::SmallButton("Copy connect command")) {
+        if (ImGui::SmallButton(ICON_FA_COPY " Copy connect command")) {
             ImGui::SetClipboardText(connectCommand(status.httpPort, token).c_str());
         }
         if (ImGui::IsItemHovered()) {
@@ -134,7 +135,7 @@ void McpActivityWindow::drawStatus() {
     const bool changed = httpEnabled != AppSettings::getMcpHttpEnabled() || httpPort != AppSettings::getMcpHttpPort() ||
                          httpEnabled != status.httpRunning || (httpEnabled && httpPort != status.httpPort);
     ImGui::BeginDisabled(!changed);
-    if (ImGui::Button("Apply")) {
+    if (ImGui::Button(ICON_FA_CHECK " Apply")) {
         AppSettings::setMcpHttp(httpEnabled, httpPort);
         server.setHttpEnabled(httpEnabled, httpPort);
     }
@@ -149,21 +150,22 @@ void McpActivityWindow::drawStatus() {
         const float right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
         const float framePadding = 2.0f * ImGui::GetStyle().FramePadding.x;
         ImGui::Text("Token: %s", shown.c_str());
-        textfit::flowNext(ImGui::CalcTextSize(showToken ? "Hide" : "Show").x + framePadding, right);
-        if (ImGui::SmallButton(showToken ? "Hide" : "Show")) showToken = !showToken;
+        const char* showLabel = showToken ? ICON_FA_EYE_SLASH " Hide" : ICON_FA_EYE " Show";
+        textfit::flowNext(ImGui::CalcTextSize(showLabel).x + framePadding, right);
+        if (ImGui::SmallButton(showLabel)) showToken = !showToken;
         textfit::flowNext(ImGui::CalcTextSize("Copy token").x + framePadding, right);
-        if (ImGui::SmallButton("Copy token")) ImGui::SetClipboardText(token.c_str());
+        if (ImGui::SmallButton(ICON_FA_COPY " Copy token")) ImGui::SetClipboardText(token.c_str());
         textfit::flowNext(ImGui::CalcTextSize("New token").x + framePadding, right);
-        if (ImGui::SmallButton("New token")) ImGui::OpenPopup("##McpNewToken");
+        if (ImGui::SmallButton(ICON_FA_KEY " New token")) ImGui::OpenPopup("##McpNewToken");
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Replaces the token: HTTP clients stop working until they get the new one.");
         if (ImGui::BeginPopup("##McpNewToken")) {
             ImGui::TextUnformatted("Make a new token? HTTP clients need the new one to keep working.");
-            if (ImGui::Button("New token")) {
+            if (ImGui::Button(ICON_FA_KEY " New token")) {
                 server.newHttpToken();
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
-            if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+            if (ImGui::Button(ICON_FA_XMARK " Cancel")) ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
         }
     }
@@ -254,7 +256,7 @@ void McpActivityWindow::drawToolCounts() {
 void McpActivityWindow::drawActivity() {
     McpServer& server = McpServer::get();
     drawCallLog();
-    if (ImGui::SmallButton("Clear")) server.clearActivity();
+    if (ImGui::SmallButton(ICON_FA_XMARK " Clear")) server.clearActivity();
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Clears the finished calls and the per-tool counts.");
     ImGui::SameLine();
     ImGui::Checkbox("Auto-scroll", &autoScroll);

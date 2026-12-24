@@ -11,6 +11,7 @@
 #include "animation/ModelSubClips.h"
 #include "command/type/ClipSceneActions.h"
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 #include "util/FileUtils.h"
 #include "window/EditorModal.h"
 
@@ -91,7 +92,7 @@ void HumanoidConvertDialog::draw(Project* project){
     }
     if (!s.error.empty()) ImGui::TextColored(Theme::Colors::ErrorText, "%s", s.error.c_str());
     ImGui::BeginDisabled(s.model[0] == '\0' || s.output[0] == '\0');
-    if (EditorModal::button("Convert", "ok")){
+    if (EditorModal::button(ICON_FA_ARROWS_ROTATE " Convert", "ok")){
         ClipActionResult result;
         std::string error;
         const bool use = s.player != NULL_ENTITY && s.usePlayer;
@@ -105,6 +106,6 @@ void HumanoidConvertDialog::draw(Project* project){
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel")) ImGui::CloseCurrentPopup();
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
 }

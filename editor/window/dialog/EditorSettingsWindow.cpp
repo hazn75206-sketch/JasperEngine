@@ -170,14 +170,17 @@ namespace {
         const std::function<void()>& onAuto
     ) {
         const ImGuiStyle& style = ImGui::GetStyle();
-        float browseWidth = buttonVisibleWidth(browseId);
-        float autoWidth = buttonVisibleWidth(autoId);
+        const std::string browseLabel = std::string(ICON_FA_FOLDER_OPEN " ") + browseId;
+        const bool autoIsClear = std::string(autoId).rfind("Clear", 0) == 0;
+        const std::string autoLabel = std::string(autoIsClear ? ICON_FA_XMARK " " : ICON_FA_ROTATE_LEFT " ") + autoId;
+        float browseWidth = buttonVisibleWidth(browseLabel.c_str());
+        float autoWidth = buttonVisibleWidth(autoLabel.c_str());
         float pathWidth = std::max(1.0f, ImGui::GetContentRegionAvail().x - browseWidth - autoWidth - style.ItemSpacing.x * 2.0f);
 
         Widgets::pathDisplay(id, displayPath, Vector2(pathWidth, ImGui::GetFrameHeight()));
 
         ImGui::SameLine();
-        if (ImGui::Button(browseId)) {
+        if (ImGui::Button(browseLabel.c_str())) {
             std::string startDir;
             if (!displayPath.empty() && displayPath.string().rfind("<", 0) != 0) {
                 startDir = displayPath.parent_path().string();
@@ -190,7 +193,7 @@ namespace {
 
         ImGui::SameLine();
         ImGui::BeginDisabled(!canAuto);
-        if (ImGui::Button(autoId)) {
+        if (ImGui::Button(autoLabel.c_str())) {
             onAuto();
         }
         ImGui::EndDisabled();
@@ -405,7 +408,7 @@ void EditorSettingsWindow::drawSettings() {
     const float buttonsWidth = buttonWidth * 2.0f + style.ItemSpacing.x;
     ImGui::SetCursorPos(ImVec2(std::max(style.WindowPadding.x, ImGui::GetWindowContentRegionMax().x - buttonsWidth), footerY));
 
-    if (EditorModal::button("OK", "ok", ImVec2(buttonWidth, 0))) {
+    if (EditorModal::button(ICON_FA_CHECK " OK", "ok", ImVec2(buttonWidth, 0))) {
         if (applySettings()) {
             m_isOpen = false;
             ImGui::CloseCurrentPopup();
@@ -413,7 +416,7 @@ void EditorSettingsWindow::drawSettings() {
     }
 
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(buttonWidth, 0)) ||
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(buttonWidth, 0)) ||
         (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Escape, false))) {
         m_isOpen = false;
         ImGui::CloseCurrentPopup();
@@ -543,7 +546,7 @@ void EditorSettingsWindow::drawGeneralSettings() {
         if (settingsui::beginRow("preferences.backups")) {
             prefsBeginSettingsRow("Backups", "The project's auto-saved backups, and what a crash left half-written (orphans).");
             ImGui::BeginDisabled(!m_project || m_project->getProjectPath().empty());
-            if (ImGui::Button("Open Backup Folder")) {
+            if (ImGui::Button(ICON_FA_FOLDER_OPEN " Open Backup Folder")) {
                 const fs::path folder = SceneBackups::root(m_project->getProjectPath());
                 std::error_code ec;
                 fs::create_directories(folder, ec);
@@ -979,13 +982,13 @@ void EditorSettingsWindow::drawAsepriteSettings() {
     std::snprintf(buffer, sizeof(buffer), "%s", value.c_str());
     if (ImGui::InputTextWithHint("##AsepritePath", "<Auto-detect>", buffer, sizeof(buffer))) value = buffer;
     ImGui::SameLine();
-    if (ImGui::Button("Browse...##aseprite")) {
+    if (ImGui::Button(ICON_FA_FOLDER_OPEN " Browse...##aseprite")) {
         const std::string start = value.empty() ? std::string() : fs::path(value).parent_path().string();
         const std::string selected = FileDialogs::openFileDialog(start, FILE_DIALOG_ALL, false);
         if (!selected.empty()) value = selected;
     }
     ImGui::SameLine();
-    if (ImGui::Button("Detect##aseprite")) {
+    if (ImGui::Button(ICON_FA_MAGNIFYING_GLASS " Detect##aseprite")) {
         locator.invalidate();
         locator.start(value);
     }
@@ -1082,7 +1085,7 @@ void EditorSettingsWindow::drawShippingSettings() {
                 ImGui::TableNextColumn();
                 const bool removable = info.dir.parent_path() == PlayerRuntimes::installRoot();
                 ImGui::BeginDisabled(!removable);
-                if (ImGui::SmallButton((std::string("Remove##") + info.id).c_str())) removeId = info.id;
+                if (ImGui::SmallButton((std::string(ICON_FA_MINUS " Remove##") + info.id).c_str())) removeId = info.id;
                 ImGui::EndDisabled();
                 if (!removable) ImGui::SetItemTooltip("Installed with the editor or from JASPER_PLAYERS_DIR: remove it there.");
             }
@@ -1093,7 +1096,7 @@ void EditorSettingsWindow::drawShippingSettings() {
                 refreshPlayerRuntimes();
             }
         }
-        if (ImGui::Button("Install from file...")) {
+        if (ImGui::Button(ICON_FA_FILE_IMPORT " Install from file...")) {
             const std::string archive = FileDialogs::openFileDialog("", FILE_DIALOG_ALL, false);
             if (!archive.empty()) {
                 std::string installed, error;
@@ -1109,7 +1112,7 @@ void EditorSettingsWindow::drawShippingSettings() {
             }
         }
         ImGui::SameLine();
-        if (ImGui::Button("Refresh##PlayerRuntimes")) refreshPlayerRuntimes();
+        if (ImGui::Button(ICON_FA_ROTATE " Refresh##PlayerRuntimes")) refreshPlayerRuntimes();
         if (!m_playerRuntimeStatus.empty()) {
             ImGui::PushTextWrapPos(0.0f);
             ImGui::TextDisabled("%s", m_playerRuntimeStatus.c_str());
@@ -1138,7 +1141,7 @@ void EditorSettingsWindow::drawShippingSettings() {
                 ImGui::TableNextColumn();
                 const bool removable = info.dir.parent_path() == EngineLibrary::installRoot();
                 ImGui::BeginDisabled(!removable);
-                if (ImGui::SmallButton((std::string("Remove##enginelib-") + info.id).c_str())) removeId = info.id;
+                if (ImGui::SmallButton((std::string(ICON_FA_MINUS " Remove##enginelib-") + info.id).c_str())) removeId = info.id;
                 ImGui::EndDisabled();
                 if (!removable) ImGui::SetItemTooltip("From JASPER_ENGINE_LIBS_DIR: remove it there.");
             }
@@ -1149,7 +1152,7 @@ void EditorSettingsWindow::drawShippingSettings() {
                 refreshPlayerRuntimes();
             }
         }
-        if (ImGui::Button("Install from file...##EngineLibraries")) {
+        if (ImGui::Button(ICON_FA_FILE_IMPORT " Install from file...##EngineLibraries")) {
             const std::string archive = FileDialogs::openFileDialog("", FILE_DIALOG_ALL, false);
             if (!archive.empty()) {
                 std::string installed, error;
@@ -1219,8 +1222,9 @@ void EditorSettingsWindow::drawToolchainSettings() {
                                      p.action == tc::Action::InstallCommandLineTools;
             if (!installable) continue;
             const char* label = p.action == tc::Action::UpdateVisualStudio ? "Update" : p.action == tc::Action::AcceptLicences ? "Accept..." : "Install";
+            const char* icon = p.action == tc::Action::AcceptLicences ? ICON_FA_CHECK : ICON_FA_DOWNLOAD;
             ImGui::BeginDisabled(state.running);
-            if (ImGui::SmallButton((std::string(label) + "##" + p.tool).c_str())) install = p.tool;
+            if (ImGui::SmallButton((std::string(icon) + " " + label + "##" + p.tool).c_str())) install = p.tool;
             ImGui::EndDisabled();
         }
         ImGui::EndTable();
@@ -1238,13 +1242,13 @@ void EditorSettingsWindow::drawToolchainSettings() {
                                   : std::string());
         ImGui::ProgressBar(state.progress.total ? fraction : -1.0f * float(ImGui::GetTime()), ImVec2(-80.0f, 0.0f), overlay.c_str());
         ImGui::SameLine();
-        if (ImGui::Button("Cancel##Toolchains")) task.cancel();
+        if (ImGui::Button(ICON_FA_XMARK " Cancel##Toolchains")) task.cancel();
     } else if (state.result && !state.result->ok) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.0f, 1.0f), "%s", state.result->error.c_str());
         ImGui::PopTextWrapPos();
     }
-    if (!state.running && ImGui::Button("Refresh##Toolchains")) m_toolchainsProbed = false;
+    if (!state.running && ImGui::Button(ICON_FA_ROTATE " Refresh##Toolchains")) m_toolchainsProbed = false;
 }
 
 void EditorSettingsWindow::drawCMakeSettings() {
@@ -1512,7 +1516,7 @@ void EditorSettingsWindow::drawLoggingSettings() {
         if (settingsui::beginRow("preferences.logging.reset")) {
             prefsBeginSettingsRow("Reset", "Every category back to Info.");
             ImGui::BeginDisabled(m_logging.categoryLevels.empty());
-            if (ImGui::Button("Reset All##LogLevels")) {
+            if (ImGui::Button(ICON_FA_ROTATE_LEFT " Reset All##LogLevels")) {
                 m_logging.categoryLevels.clear();
             }
             ImGui::EndDisabled();
@@ -1601,7 +1605,7 @@ void EditorSettingsWindow::drawDiagnosticsSettings() {
         sectionRow("Reports");
         if (settingsui::beginRow("preferences.diagnostics.reports_folder")) {
             prefsBeginSettingsRow("Crash Reports", "Crash and hang reports of this editor, one folder per session.");
-            if (ImGui::Button("Open Crash Reports Folder")) {
+            if (ImGui::Button(ICON_FA_FOLDER_OPEN " Open Crash Reports Folder")) {
                 const std::filesystem::path folder = diag::crash::reportsDirectory();
                 std::error_code ec;
                 std::filesystem::create_directories(folder, ec);
@@ -1703,7 +1707,7 @@ void EditorSettingsWindow::drawVersionControlSettings() {
             vcs::VcsService* service = m_project ? &m_project->getVcs() : nullptr;
             const bool canSetUp = service && service->active() && service->caps().mergeDriver;
             ImGui::BeginDisabled(!canSetUp);
-            if (ImGui::Button("Set Up Smart Merge")) {
+            if (ImGui::Button(ICON_FA_CODE_MERGE " Set Up Smart Merge")) {
                 const std::filesystem::path editor = FileUtils::getExecutablePath();
                 m_smartMergeStatus = "Setting up...";
                 service->run("Setting up Smart Merge...", [editor](vcs::IVcsProvider& provider, const jobs::CancelToken&) {
@@ -1730,7 +1734,7 @@ void EditorSettingsWindow::drawAdvancedSettings() {
         if (settingsui::beginRow("preferences.shader_cache")) {
             prefsBeginSettingsRow("Shader Cache", "Shared by projects for this editor version. Shaders are rebuilt when needed.");
             ImGui::BeginDisabled(m_project && m_project->isAnyScenePlaying());
-            if (ImGui::Button("Clear Shader Cache")) {
+            if (ImGui::Button(ICON_FA_XMARK " Clear Shader Cache")) {
                 std::error_code ec;
                 std::filesystem::remove_all(App::getUserShaderCacheDir(), ec);
                 m_cacheStatus = ec ? "Could not clear the shader cache: " + ec.message() : "Shader cache cleared.";

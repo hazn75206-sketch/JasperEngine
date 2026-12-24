@@ -22,6 +22,7 @@
 #include "util/TitleArtLanguage.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <algorithm>
 #include <cctype>
@@ -129,7 +130,7 @@ void LocalizationTablesWindow::drawGrid(l10n::StringTableSet& set) {
     ImGui::InputTextWithHint("##newKey", "menu.play", newKey, sizeof(newKey));
     ImGui::SameLine();
     ImGui::BeginDisabled(!l10n::isValidKey(newKey) || set.table.find(newKey));
-    if (ImGui::Button("Add Entry")) {
+    if (ImGui::Button(ICON_FA_PLUS " Add Entry")) {
         apply(l10n::Json::array({{{"op", "set"}, {"key", newKey}, {"text", ""}}}), "Add Entry " + std::string(newKey));
         newKey[0] = '\0';
     }
@@ -139,7 +140,7 @@ void LocalizationTablesWindow::drawGrid(l10n::StringTableSet& set) {
     ImGui::InputTextWithHint("##newLanguage", "de", newLanguage, sizeof(newLanguage));
     ImGui::SameLine();
     ImGui::BeginDisabled(!TitleArtLanguage::isValid(newLanguage));
-    if (ImGui::Button("Add Language")) {
+    if (ImGui::Button(ICON_FA_LANGUAGE " Add Language")) {
         apply(l10n::Json::array({{{"op", "add_language"}, {"language", newLanguage}}}), "Add Language " + std::string(newLanguage));
         newLanguage[0] = '\0';
     }
@@ -244,14 +245,14 @@ void LocalizationTablesWindow::drawGrid(l10n::StringTableSet& set) {
                     ImGui::TextColored(kMissing, "%zu/%d", codePointCount(text), entry.maxChars);
                 }
                 if (editing && !editProblem.empty()) ImGui::TextColored(kMissing, "%s", editProblem.c_str());
-                if (ImGui::SmallButton("Insert Plural")) {
+                if (ImGui::SmallButton(ICON_FA_PLUS " Insert Plural")) {
                     l10n::Json op = {{"op", "set"}, {"key", entry.key}, {"text", l10n::pluralSkeleton(code)}};
                     if (!source) op["language"] = code;
                     apply(l10n::Json::array({op}), "Insert Plural " + set.table.ns + "." + entry.key + " (" + code + ")");
                 }
                 if (review) {
                     ImGui::SameLine();
-                    if (ImGui::SmallButton("Mark Reviewed")) {
+                    if (ImGui::SmallButton(ICON_FA_CHECK " Mark Reviewed")) {
                         apply(l10n::Json::array({{{"op", "mark_reviewed"}, {"key", entry.key}, {"language", code}}}),
                               "Mark Reviewed " + set.table.ns + "." + entry.key + " (" + code + ")");
                     }
@@ -263,7 +264,7 @@ void LocalizationTablesWindow::drawGrid(l10n::StringTableSet& set) {
                 ImGui::TextWrapped("%s", Localization::pseudoLocalize(entry.text, "en-XA", set.table.sourceLanguage).c_str());
             }
             ImGui::TableNextColumn();
-            if (ImGui::SmallButton("Remove")) removeKey = entry.key;
+            if (ImGui::SmallButton(ICON_FA_MINUS " Remove")) removeKey = entry.key;
             ImGui::PopID();
         }
         ImGui::EndTable();
@@ -285,12 +286,12 @@ void LocalizationTablesWindow::report(const std::string& title, std::vector<std:
 void LocalizationTablesWindow::drawToolbar(l10n::StringTableSet& set) {
     const std::string global = selectedKey.empty() ? std::string() : set.table.ns + "." + selectedKey;
     ImGui::BeginDisabled(selectedKey.empty() || !set.table.find(selectedKey));
-    if (ImGui::Button("Rename Key...")) {
+    if (ImGui::Button(ICON_FA_PEN " Rename Key...")) {
         std::snprintf(renameTo, sizeof(renameTo), "%s", selectedKey.c_str());
         ImGui::OpenPopup("Rename Key##l10n");
     }
     ImGui::SameLine();
-    if (ImGui::Button("Find References")) {
+    if (ImGui::Button(ICON_FA_MAGNIFYING_GLASS " Find References")) {
         std::vector<std::string> lines;
         for (const l10n::KeyReference& reference : l10n::findReferences(project->getProjectPath(), global)) {
             lines.push_back(reference.file + ":" + std::to_string(reference.line) + " (" + reference.kind + ")");
@@ -300,9 +301,9 @@ void LocalizationTablesWindow::drawToolbar(l10n::StringTableSet& set) {
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (ImGui::Button("Import...")) ImGui::OpenPopup("Import##l10n");
+    if (ImGui::Button(ICON_FA_FILE_IMPORT " Import...")) ImGui::OpenPopup("Import##l10n");
     ImGui::SameLine();
-    if (ImGui::Button("Export...")) {
+    if (ImGui::Button(ICON_FA_FILE_EXPORT " Export...")) {
         exportLanguages.clear();
         for (const auto& entry : set.translations) exportLanguages.push_back(entry.first);
         ImGui::OpenPopup("Export##l10n");
@@ -318,7 +319,7 @@ void LocalizationTablesWindow::drawToolbar(l10n::StringTableSet& set) {
         ImGui::InputText("##renameTo", renameTo, sizeof(renameTo));
         const bool valid = l10n::isValidKey(renameTo) && !set.table.find(renameTo);
         ImGui::BeginDisabled(!valid);
-        if (ImGui::Button("Rename")) {
+        if (ImGui::Button(ICON_FA_PEN " Rename")) {
             const std::string from = selectedKey;
             const std::string to = renameTo;
             const std::vector<l10n::KeyReference> references = l10n::findReferences(project->getProjectPath(), set.table.ns + "." + from);
@@ -341,7 +342,7 @@ void LocalizationTablesWindow::drawToolbar(l10n::StringTableSet& set) {
     // Import: a CSV or XLIFF file into this table, one undo step; the notes are listed
     if (ImGui::BeginPopup("Import##l10n")) {
         ImGui::Checkbox("Add new languages", &importAddLanguages);
-        if (ImGui::Button("Choose File...")) {
+        if (ImGui::Button(ICON_FA_FOLDER_OPEN " Choose File...")) {
             const std::string chosen = FileDialogs::openFileDialogFiltered(project->getProjectPath().string(), "Strings", "csv,xlf,xliff,tsv,txt");
             if (!chosen.empty()) {
                 std::string body;
@@ -381,7 +382,7 @@ void LocalizationTablesWindow::drawToolbar(l10n::StringTableSet& set) {
             }
         }
         ImGui::BeginDisabled(exportLanguages.empty());
-        if (ImGui::Button("Export...")) {
+        if (ImGui::Button(ICON_FA_FILE_EXPORT " Export...")) {
             const std::string name = set.table.ns + (exportFormat == 0 ? ".csv" : ".xlf");
             const std::string chosen = FileDialogs::saveFileDialog(project->getProjectPath().string(), name, exportFormat == 0 ? "CSV" : "XLIFF",
                                                                    exportFormat == 0 ? "csv" : "xlf");
@@ -418,7 +419,7 @@ void LocalizationTablesWindow::drawDialogs(l10n::StringTableSet&) {
         ImGui::TextUnformatted(dialogTitle.c_str());
         ImGui::Separator();
         for (const std::string& line : dialogLines) ImGui::TextUnformatted(line.c_str());
-        if (ImGui::Button("Close")) ImGui::CloseCurrentPopup();
+        if (ImGui::Button(ICON_FA_XMARK " Close")) ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }
 }
@@ -468,7 +469,7 @@ void LocalizationTablesWindow::drawMisses() {
                 if (!document) continue;
                 for (const auto& [where, text] : htmlui::HtmlL10n::reportOf(sceneProject.scene, entity).literal) {
                     ImGui::PushID(row++);
-                    if (ImGui::SmallButton("Extract to Table")) {
+                    if (ImGui::SmallButton(ICON_FA_FILE_EXPORT " Extract to Table")) {
                         std::string error;
                         const std::string key = extractToTable(project, tables[selected].owner, document->filename, text, error);
                         report("Extract to Table", {key.empty() ? "Not extracted: " + error : "Added " + key + " and data-l10n-id on " + where + " in " + document->filename + "."});

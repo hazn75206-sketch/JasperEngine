@@ -500,7 +500,7 @@ void CurveWindow::drawPresets() {
     CurvePresetLibrary& library = loaded[activeLibrary];
     ImGui::SameLine();
     ImGui::BeginDisabled(library.readOnly || curves.empty());
-    if (ImGui::Button("Save Current as Preset")) {
+    if (ImGui::Button(ICON_FA_FLOPPY_DISK " Save Current as Preset")) {
         std::string error;
         if (!curvepresets::addPreset(library, std::string(), curveops::normalise(curves[0], options.range), error)) warning = error;
     }

@@ -246,7 +246,7 @@ void SceneCheckWindow::drawToolbar() {
     ImGui::SetItemTooltip("Scene: every GameObject. Visible Only: active ones the Scene view's camera sees. Selection Only: the "
                           "selected GameObjects and their children");
     ImGui::SameLine();
-    const std::string rulesLabel = rules.empty() ? std::string("Default Rules") : std::to_string(rules.size()) + " Rules";
+    const std::string rulesLabel = std::string(ICON_FA_LIST " ") + (rules.empty() ? std::string("Default Rules") : std::to_string(rules.size()) + " Rules");
     if (ImGui::Button((rulesLabel + "##SceneCheckRules").c_str())) ImGui::OpenPopup("##SceneCheckRulesPopup");
     if (ImGui::BeginPopup("##SceneCheckRulesPopup")) {
         bool changed = false;
@@ -266,7 +266,7 @@ void SceneCheckWindow::drawToolbar() {
                 changed = true;
             }
         }
-        if (ImGui::SmallButton("Default")) {
+        if (ImGui::SmallButton(ICON_FA_ROTATE_LEFT " Default")) {
             next.clear();
             changed = true;
         }
@@ -288,7 +288,7 @@ void SceneCheckWindow::drawToolbar() {
     const size_t fixable = lc::planFixes(current, {"all"}).fixes.size();
     ImGui::SameLine();
     ImGui::BeginDisabled(fixable == 0);
-    if (ImGui::Button(("Fix All (" + std::to_string(fixable) + ")").c_str())) fixAll();
+    if (ImGui::Button((std::string(ICON_FA_WRENCH " Fix All (") + std::to_string(fixable) + ")").c_str())) fixAll();
     if (UIProbe::enabled()) UIProbe::item("sceneCheck.fixAll");
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("Apply every fix the check can make, as one undo step");
@@ -315,7 +315,7 @@ void SceneCheckWindow::drawFindings() {
         size_t fixableHere = 0;
         for (const lc::Finding& finding : current.findings) fixableHere += finding.rule == rule.rule && finding.fixable() ? 1 : 0;
         if (fixableHere > 1) {
-            if (ImGui::SmallButton(("Fix All of Kind (" + std::to_string(fixableHere) + ")##kind_" + rule.rule).c_str())) fixRule = rule.rule;
+            if (ImGui::SmallButton((std::string(ICON_FA_WRENCH " Fix All of Kind (") + std::to_string(fixableHere) + ")##kind_" + rule.rule).c_str())) fixRule = rule.rule;
             ImGui::SetItemTooltip("Fix every %s finding, as one undo step", sceneCheckRuleLabel(rule.rule).c_str());
         }
         if (!ImGui::BeginTable(("##findings_" + rule.rule).c_str(), 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV))
@@ -350,7 +350,7 @@ void SceneCheckWindow::drawFindings() {
             ImGui::TextWrapped("%s", finding.message.c_str());
             ImGui::TableNextColumn();
             if (finding.fixable()) {
-                if (ImGui::SmallButton(("Fix##" + finding.id).c_str())) fixId = finding.id;
+                if (ImGui::SmallButton((std::string(ICON_FA_WRENCH " Fix##") + finding.id).c_str())) fixId = finding.id;
                 ImGui::SetItemTooltip("%s (one undo step)", finding.fixAction.c_str());
             } else {
                 ImGui::TextColored(Theme::Colors::SubtleText, "Can't Fix");

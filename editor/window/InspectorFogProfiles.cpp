@@ -677,10 +677,10 @@ void editor::InspectorWindow::drawFogLookSectionButtons(SceneProject* sceneProje
     ImGui::AlignTextToFramePadding();
     ImGui::TextDisabled("Set by profile:");
     ImGui::SameLine();
-    const bool all = ImGui::SmallButton("All");
+    const bool all = ImGui::SmallButton(ICON_FA_CHECK " All");
     ImGui::SetItemTooltip("Every row above edits the profile (their values copied from this Fog where it set none).");
     ImGui::SameLine();
-    const bool none = ImGui::SmallButton("None");
+    const bool none = ImGui::SmallButton(ICON_FA_XMARK " None");
     ImGui::SetItemTooltip("Every row above edits this Fog (the profile stops setting them).");
     ImGui::EndDisabled();
     ImGui::PopID();

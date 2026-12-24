@@ -251,10 +251,10 @@ void BookmarksWindow::show() {
 
         if (missing) {
             ImGui::SameLine();
-            if (ImGui::SmallButton("Locate")) locateIndex = static_cast<int>(i);
+            if (ImGui::SmallButton(ICON_FA_FOLDER_OPEN " Locate")) locateIndex = static_cast<int>(i);
             ImGui::SetItemTooltip("Show the folder it was last seen in");
             ImGui::SameLine();
-            if (ImGui::SmallButton("Remove")) removeIndex = static_cast<int>(i);
+            if (ImGui::SmallButton(ICON_FA_MINUS " Remove")) removeIndex = static_cast<int>(i);
             ImGui::SetItemTooltip("Remove this bookmark");
         }
         if (ImGui::BeginPopupContextItem("##BookmarkMenu")) {

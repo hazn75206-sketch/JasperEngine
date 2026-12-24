@@ -204,7 +204,7 @@ void ExportWindow::drawRunDeviceRow() {
     UIProbe::item("build_settings.run_device");
     if (selected && !selected->usable) ImGui::SetItemTooltip("%s", selected->why.c_str());
     ImGui::SameLine();
-    if (EditorModal::button("Refresh", "refresh_devices")) pollRunDevices(true);
+    if (EditorModal::button(ICON_FA_ROTATE " Refresh", "refresh_devices")) pollRunDevices(true);
     ImGui::SetItemTooltip("Look for devices again (adb devices, simctl list); Build Settings looks every 3 s while it shows them.");
     if (platform == ShipPlatform::IOS) {
         ImGui::TextDisabled("Physical iPhones: build the .ipa and install it with Xcode");

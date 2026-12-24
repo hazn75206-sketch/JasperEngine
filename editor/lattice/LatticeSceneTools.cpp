@@ -125,7 +125,7 @@ namespace{
         ImGui::Checkbox("Replace offsets##LatticePresetReplace", &presetParams.replace);
         ImGui::SetItemTooltip("Off: adds to the current offsets. On: replaces them.");
 
-        const std::string apply = selected.empty() ? "Apply to All Points" : "Apply to " + std::to_string(selected.size()) + " Selected";
+        const std::string apply = std::string(ICON_FA_WAND_MAGIC_SPARKLES " ") + (selected.empty() ? "Apply to All Points" : "Apply to " + std::to_string(selected.size()) + " Selected");
         if (ImGui::Button(apply.c_str())){
             std::string error;
             report(LatticeEditorOps::applyPreset(project, sceneId, lattice, presetParams, selected, &error), "Lattice preset", error);
@@ -325,7 +325,7 @@ void LatticeSceneTools::drawContextMenu(Project* project, uint32_t sceneId, Enti
         if (ImGui::DragFloat("Padding##LatticeFitPadding", &percent, 0.1f, 0.0f, 100.0f, "%.1f %%", ImGuiSliderFlags_AlwaysClamp)){
             fitPadding = percent / 100.0f;
         }
-        if (ImGui::Button("Fit")){
+        if (ImGui::Button(ICON_FA_EXPAND " Fit")){
             report(LatticeEditorOps::fitTo(project, sceneId, lattice, others, fitPadding, &error), "Lattice fit", error);
             ImGui::CloseCurrentPopup();
         }

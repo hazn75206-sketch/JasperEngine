@@ -905,7 +905,7 @@ void GraphEditorWindow::drawToolbar(){
     UIProbe::item("graph.path");
     if (document) ImGui::SetItemTooltip("%s", document->projectPath().c_str());
     ImGui::SameLine();
-    if (ImGui::Button("Open...")){
+    if (ImGui::Button(ICON_FA_FOLDER_OPEN " Open...")){
         std::string extension;
         if (auto kind = graph::GraphRegistry::get().kind(kindFilter)) extension = kind->fileExtension;
         const std::string path = extension.empty() ? FileDialogs::openFileDialog(project->getAssetsPath().string())
@@ -948,7 +948,7 @@ void GraphEditorWindow::drawProblems(){
             const Problem& problem = rows[i];
             ImGui::PushID((int)i);
             if (!problem.fix.empty() || problem.fixAction){
-                if (ImGui::SmallButton("Fix")) fixProblem(problem);
+                if (ImGui::SmallButton(ICON_FA_WRENCH " Fix")) fixProblem(problem);
                 ImGui::SetItemTooltip("%s", problem.fixLabel.c_str());
                 UIProbe::item("graph.problem." + std::to_string(i) + ".fix");
                 ImGui::SameLine();

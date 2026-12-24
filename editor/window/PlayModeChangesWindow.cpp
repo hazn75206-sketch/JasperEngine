@@ -10,6 +10,7 @@
 #include "command/PlayChangeReview.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <algorithm>
 #include <string>
@@ -188,11 +189,11 @@ void PlayModeChangesWindow::show() {
         ImGui::EndTable();
     }
 
-    if (ImGui::Button("Keep Selected")) keep(false);
+    if (ImGui::Button(ICON_FA_CHECK " Keep Selected")) keep(false);
     ImGui::SameLine();
-    if (ImGui::Button("Keep All")) keep(true);
+    if (ImGui::Button(ICON_FA_CHECK " Keep All")) keep(true);
     ImGui::SameLine();
-    if (ImGui::Button("Discard")) discard();
+    if (ImGui::Button(ICON_FA_TRASH_CAN " Discard")) discard();
 
     ImGui::End();
     if (!open) setOpen(false);

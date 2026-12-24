@@ -115,7 +115,7 @@ inline editor::Command* textureAssignmentCmd(editor::Project* project, editor::S
     inline void inspectorBakedAOButton(){
         const auto* command = editor::CommandCatalog::editor().find("lighting.bakedAO");
         if (!command || !command->run) return;
-        if (ImGui::Button(command->name.c_str())) command->run({});
+        if (ImGui::Button((std::string(ICON_FA_FIRE " ") + command->name).c_str())) command->run({});
         ImGui::SetItemTooltip("Open Lighting to bake AO into vertex colors or a texture. Baked AO remains visible with SSAO off.");
     }
 }

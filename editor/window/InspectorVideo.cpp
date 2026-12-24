@@ -465,7 +465,7 @@ void editor::InspectorWindow::drawVideoPlayerComponent(ComponentType cpType, Sce
         if (!readOnly && entities.size() == 1 && (first.renderTextureWidth != 0 || first.renderTextureHeight != 0)){
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(1);
-            if (ImGui::SmallButton("Native##videosize")){
+            if (ImGui::SmallButton(ICON_FA_VIDEO " Native##videosize")){
                 // both sizes back to the video's: one undo step
                 MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
                 multiCmd->addPropertyCmd<unsigned int>(project, sceneProject->id, entities[0], cpType, "renderTextureWidth", 0u);
@@ -631,7 +631,7 @@ void editor::InspectorWindow::drawVideoAsset(const fs::path& asset){
         if (!probe->fastStart && !probe->fragmented){
             ImGui::SameLine();
             ImGui::BeginDisabled(optimizing());
-            if (ImGui::SmallButton("Optimize for streaming")){
+            if (ImGui::SmallButton(ICON_FA_BOLT " Optimize for streaming")){
                 // not over a file the preview has open
                 if (preview().path == asset.string())
                     preview().close();

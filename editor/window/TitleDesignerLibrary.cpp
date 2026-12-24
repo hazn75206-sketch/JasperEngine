@@ -401,7 +401,7 @@ void TitleDesignerWindow::drawLibrary(float width, float height) {
         const char* noun = tab == titledesigner::LibraryTab::Looks ? "Looks" : tab == titledesigner::LibraryTab::ColorSchemes ? "Color Schemes" : "Templates";
         ImGui::TextDisabled("No %s match \"%s\"", noun, v.libraryQuery.c_str());
         ImGui::SameLine();
-        if (ImGui::SmallButton("Clear")) {
+        if (ImGui::SmallButton(ICON_FA_XMARK " Clear")) {
             v.libraryQuery.clear();
             v.libraryFamily.clear();
         }
@@ -485,7 +485,7 @@ void TitleDesignerWindow::drawLibrary(float width, float height) {
     if (EditorModal::begin("Replace the whole title?###replacetitle", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         EditorModal::message("Replace the whole title? Undo brings it back.");
         ImGui::TextUnformatted("Replace the whole title? Undo brings it back.");
-        if (EditorModal::button("Replace", "yes")) {
+        if (EditorModal::button(ICON_FA_ARROWS_ROTATE " Replace", "yes")) {
             for (const titledesigner::LibraryItem& item : items) {
                 if (item.id == pendingTemplate) {
                     applyLibraryItem(titledesigner::LibraryTab::Templates, item, false);
@@ -496,7 +496,7 @@ void TitleDesignerWindow::drawLibrary(float width, float height) {
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel")) {
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) {
             pendingTemplate.clear();
             ImGui::CloseCurrentPopup();
         }

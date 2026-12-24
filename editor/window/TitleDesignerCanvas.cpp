@@ -847,9 +847,9 @@ void TitleDesignerWindow::drawEmptyState(ImDrawList* dl) {
         ImGui::EndPopup();
     }
     next("Image...");
-    if (ImGui::Button("Image...###emptyimage")) openAddPalette("layers");
+    if (ImGui::Button(ICON_FA_IMAGE " Image...###emptyimage")) openAddPalette("layers");
     next("Vector (SVG)...");
-    if (ImGui::Button("Vector (SVG)...###emptysvg")) openAddPalette("layers");
+    if (ImGui::Button(ICON_FA_VECTOR_SQUARE " Vector (SVG)...###emptysvg")) openAddPalette("layers");
     if (!editable) ImGui::EndDisabled();
     if (library) {
         ImGui::Spacing();
@@ -870,7 +870,7 @@ void TitleDesignerWindow::drawEmptyState(ImDrawList* dl) {
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", featured[i].name.c_str());
             ImGui::PopID();
         }
-        if (ImGui::Button("All Templates...###alltemplates")) setLibrary("templates", {}, {});
+        if (ImGui::Button(ICON_FA_LAYER_GROUP " All Templates...###alltemplates")) setLibrary("templates", {}, {});
         ImGui::TextDisabled("Or pick a Look below: it adds a text in that look.");
     }
     ImGui::EndGroup();
@@ -1439,7 +1439,7 @@ void TitleDesignerWindow::drawCanvas(float width, float height) {
     // the tiny layout's Panels button (R3)
     if (width < 480.0f * ImGui::GetFontSize() / 16.0f) {
         ImGui::SetCursorScreenPos(ImVec2(canvasMax.x - 80.0f, canvasMin.y + 6.0f));
-        if (ImGui::SmallButton("Panels###panels")) narrowPanelsOpen = true;
+        if (ImGui::SmallButton(ICON_FA_TABLE_CELLS_LARGE " Panels###panels")) narrowPanelsOpen = true;
     }
     ImGui::EndChild();
 }

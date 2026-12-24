@@ -632,7 +632,7 @@ void editor::InspectorWindow::drawModelComponent(ComponentType cpType, SceneProj
             float bw = 120;
             float ww = ImGui::GetWindowSize().x;
             ImGui::SetCursorPosX((ww - bw) * 0.5f);
-            if (EditorModal::button("OK", "ok", ImVec2(120, 0))) {
+            if (EditorModal::button(ICON_FA_CHECK " OK", "ok", ImVec2(120, 0))) {
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndPopup();
@@ -710,7 +710,7 @@ void editor::InspectorWindow::drawModelComponent(ComponentType cpType, SceneProj
             ImGui::BeginDisabled(sceneProject->playState != ScenePlayState::STOPPED);
             for (size_t i = 0; i < model.removedParts.size(); i++) {
                 ImGui::PushID(static_cast<int>(i));
-                if (ImGui::SmallButton("Restore")) {
+                if (ImGui::SmallButton(ICON_FA_ROTATE_LEFT " Restore")) {
                     restored = model.removedParts;
                     restored.erase(restored.begin() + static_cast<std::ptrdiff_t>(i));
                     restore = true;
@@ -728,7 +728,7 @@ void editor::InspectorWindow::drawModelComponent(ComponentType cpType, SceneProj
                                 sceneProject, entities);
                 ImGui::PopID();
             }
-            if (ImGui::Button("Restore All")) {
+            if (ImGui::Button(ICON_FA_ROTATE_LEFT " Restore All")) {
                 restored.clear();
                 restore = true;
             }
@@ -818,7 +818,7 @@ void editor::InspectorWindow::drawModelComponent(ComponentType cpType, SceneProj
     propertyHeader("Animations", -1, false, false);
     ImGui::Text("%zu", model.animations.size());
     // a model played by an Animation Player has no entity animations (R15)
-    if (drawSummaryAddButton("Add Animation##model_animations_add", 0.0f, model.animationEntities,
+    if (drawSummaryAddButton(ICON_FA_PLUS " Add Animation##model_animations_add", 0.0f, model.animationEntities,
                              "The model is played by an Animation Player (no entity animations)")) {
         MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
         for (Entity entity : entities) {
@@ -942,7 +942,7 @@ void editor::InspectorWindow::drawTerrainComponent(ComponentType cpType, ScenePr
     const bool world = terrain.world != nullptr;
     if (entities.size() == 1 && !world && !sceneProject->scene->findComponent<TerrainWorldComponent>(entities[0])){
         // R33: the Terrain becomes a World at its place; it stays, inactive
-        if (ImGui::Button("Convert to Terrain World...", ImVec2(-1, 0))){
+        if (ImGui::Button(ICON_FA_ARROWS_ROTATE " Convert to Terrain World...", ImVec2(-1, 0))){
             ConvertTerrainWorldDialog::instance().open(project, sceneProject->id, entities[0]);
         }
     }
@@ -1561,7 +1561,7 @@ void editor::InspectorWindow::drawShadowCaster2DComponent(ComponentType cpType, 
 void editor::InspectorWindow::drawAtmospherePresetsMenu(ComponentType cpType, SceneProject* sceneProject, const std::vector<Entity>& entities,
                                                         const std::vector<AtmospherePreset>& presets, const char* current){
     const std::string popup = "atmosphere_presets_" + std::to_string((int)cpType);
-    const std::string button = std::string(current ? current : "Presets") + " " ICON_FA_CARET_DOWN "##" + popup;
+    const std::string button = std::string(ICON_FA_SUN " ") + (current ? current : "Presets") + " " ICON_FA_CARET_DOWN "##" + popup;
     ImGui::TextUnformatted("Preset");
     ImGui::SameLine();
     if (ImGui::Button(button.c_str()))
@@ -1816,7 +1816,7 @@ void editor::InspectorWindow::drawTrackValues(ComponentType cpType, SceneProject
 
     ImGui::Text("%zu", (comp.*memberPtr).size());
     float trackValuesArrowWidth = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x;
-    std::string addValueLabel = std::string("Add Value##add_") + idPrefix + "_values";
+    std::string addValueLabel = std::string(ICON_FA_PLUS " Add Value##add_") + idPrefix + "_values";
     if (drawSummaryAddButton(addValueLabel, trackValuesArrowWidth)) {
         MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
         for (Entity entity : entities){

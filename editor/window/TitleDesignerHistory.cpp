@@ -123,7 +123,7 @@ void TitleDesignerWindow::drawHistory() {
         std::string list;
         for (size_t i = 0; i < historyInterleaved.size() && i < 5; i++) list += (i ? ", " : "") + historyInterleaved[i];
         ImGui::Text("Also undoes %zu other step%s: %s", historyInterleaved.size(), historyInterleaved.size() == 1 ? "" : "s", list.c_str());
-        if (ImGui::Button("Jump Anyway")) {
+        if (ImGui::Button(ICON_FA_ARROW_RIGHT " Jump Anyway")) {
             std::string why;
             const uint64_t target = historyJumpEntry == ~0ull ? (rows.front().timelineIndex > 0 ? all[rows.front().timelineIndex - 1].entry->info.id : 0)
                                                              : historyJumpEntry;
@@ -132,7 +132,7 @@ void TitleDesignerWindow::drawHistory() {
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Restore This Version") && historyJumpEntry && historyJumpEntry != ~0ull) {
+        if (ImGui::Button(ICON_FA_ROTATE_LEFT " Restore This Version") && historyJumpEntry && historyJumpEntry != ~0ull) {
             // that version's text as one new step, leaving everything else alone
             const UndoEntry* entry = nullptr;
             for (const Row& row : rows) {

@@ -9,6 +9,7 @@
 #include "Theme.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -216,7 +217,7 @@ namespace jasperengine::editor::tilemapimport {
         }
         ImGui::Separator();
         ImGui::BeginDisabled(!canImport);
-        if (EditorModal::button("Import", "ok")) {
+        if (EditorModal::button(ICON_FA_FILE_IMPORT " Import", "ok")) {
             const MapImportResult result = applyMapImport(plan, options());
             if (!result.ok) {
                 problem = result.problem;
@@ -228,7 +229,7 @@ namespace jasperengine::editor::tilemapimport {
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel")) ImGui::CloseCurrentPopup();
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }
 

@@ -334,7 +334,7 @@ namespace {
             ImGui::TextColored(ImVec4(0.95f, 0.65f, 0.2f, 1.0f), ICON_FA_TRIANGLE_EXCLAMATION " %s",
                                follow.empty() && def.follow == ta::FollowMode::Required ? "Follows no layer: it draws nothing" : "Follows a deleted layer");
             ImGui::SameLine();
-            if (!ctx.readOnly && ImGui::SmallButton("Pick Layer")) ImGui::OpenPopup("##followpick");
+            if (!ctx.readOnly && ImGui::SmallButton(ICON_FA_LAYER_GROUP " Pick Layer")) ImGui::OpenPopup("##followpick");
         }
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted("Follow Layer");
@@ -490,7 +490,7 @@ void jasperengine::editor::titledesigner::documentPage(RowContext& ctx) {
                                   exposed[i].value("targets", ta::Json::array()).size(),
                                   exposed[i].value("targets", ta::Json::array()).size() == 1 ? "" : "s");
                 ImGui::SameLine();
-                if (!ctx.readOnly && ImGui::SmallButton("Unexpose")) {
+                if (!ctx.readOnly && ImGui::SmallButton(ICON_FA_EYE_SLASH " Unexpose")) {
                     std::string error;
                     ctx.state->commit(ta::Json::array({ta::Json{{"op", "unexpose"}, {"name", name}}}), "Unexpose Parameter " + name, &error);
                     if (!error.empty() && ctx.host) ctx.host->reportError(error);
@@ -781,7 +781,7 @@ void jasperengine::editor::titledesigner::layerPage(RowContext& ctx, const std::
                         ImGui::PushID(it.key().c_str());
                         ImGui::BulletText("Character %s: %s", it.key().c_str(), objectSummary("char_adjust", it.value()).c_str());
                         ImGui::SameLine();
-                        if (!ctx.readOnly && ImGui::SmallButton("Reset")) {
+                        if (!ctx.readOnly && ImGui::SmallButton(ICON_FA_ROTATE_LEFT " Reset")) {
                             ta::Json rest = chars;
                             rest.erase(it.key());
                             std::string error;
@@ -789,7 +789,7 @@ void jasperengine::editor::titledesigner::layerPage(RowContext& ctx, const std::
                         }
                         ImGui::PopID();
                     }
-                    if (!chars.empty() && !ctx.readOnly && ImGui::Button("Reset All")) {
+                    if (!chars.empty() && !ctx.readOnly && ImGui::Button(ICON_FA_ROTATE_LEFT " Reset All")) {
                         std::string error;
                         ctx.state->commit(editsToOps({{layers[0], "chars", ta::Json::object()}}), "Reset All Letters", &error);
                     }
@@ -1013,7 +1013,7 @@ void jasperengine::editor::titledesigner::maskPage(RowContext& ctx, const NodeRe
         objectRows(ctx, {node.layer}, path + ".shape", "shape_geometry");
         endSection(ctx);
     }
-    if (!ctx.collecting() && !ctx.readOnly && ImGui::Button("Remove Mask")) {
+    if (!ctx.collecting() && !ctx.readOnly && ImGui::Button(ICON_FA_MINUS " Remove Mask")) {
         std::string error;
         ctx.state->commit(ta::Json::array({ta::Json{{"op", "remove_mask"}, {"layer", "id:" + node.layer}, {"mask", "mask#" + std::to_string(index)}}}), "Remove Mask",
                           &error);

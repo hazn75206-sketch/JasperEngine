@@ -78,7 +78,7 @@ void VcsHistoryWindow::show() {
     ImGui::Text("%s", file.empty() ? "The project's history" : ("History of " + file.filename().string()).c_str());
     if (!file.empty()) {
         ImGui::SameLine();
-        if (ImGui::SmallButton("Show the Project's")) open({});
+        if (ImGui::SmallButton(ICON_FA_CODE_BRANCH " Show the Project's")) open({});
     }
     ImGui::SameLine();
     if (ImGui::SmallButton(ICON_FA_ROTATE " Refresh")) {
@@ -140,7 +140,7 @@ void VcsHistoryWindow::show() {
     if (loading) {
         ImGui::TextDisabled("Reading the history...");
     } else if (!exhausted && !entries.empty()) {
-        if (ImGui::Button("Load More")) load(true);
+        if (ImGui::Button(ICON_FA_ARROW_DOWN " Load More")) load(true);
     } else {
         ImGui::TextDisabled("%zu revision(s)", entries.size());
     }

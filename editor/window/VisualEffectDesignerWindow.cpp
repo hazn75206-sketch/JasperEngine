@@ -708,8 +708,8 @@ void VisualEffectDesignerWindow::drawToolbar() {
     if (ImGui::Button(ICON_FA_PLUS " Add Layer")) ImGui::OpenPopup("##vfx_add_layer");
     UIProbe::item("vfx_designer.add_layer");
     drawAddLayerMenu();
-    vfxDesignerToolbarSameLine(right, "Variations");
-    if (ImGui::Button("Variations") && library) library->openVariations();
+    vfxDesignerToolbarSameLine(right, ICON_FA_IMAGE " Variations");
+    if (ImGui::Button(ICON_FA_IMAGE " Variations") && library) library->openVariations();
     ImGui::SetItemTooltip("Nine seeded variants of this effect; a click adopts one (one undo step)");
     vfxDesignerToolbarSameLine(right, ICON_FA_BOOKMARK " Save To Library");
     if (ImGui::Button(ICON_FA_BOOKMARK " Save To Library") && library) library->openSaveToLibrary();
@@ -720,9 +720,9 @@ void VisualEffectDesignerWindow::drawToolbar() {
     vfxDesignerToolbarSameLine(right, ICON_FA_CAMERA " Record");
     if (ImGui::Button(ICON_FA_CAMERA " Record") && bake) bake->open(vfxedit::VfxBakePanel::Kind::Record);
     ImGui::SetItemTooltip("A video of the preview (MP4 or MOV, through FFmpeg)");
-    vfxDesignerToolbarSameLine(right, "In Context");
+    vfxDesignerToolbarSameLine(right, ICON_FA_EYE " In Context");
     const bool inContext = isInContext();
-    if (vfxDesignerToggle("In Context", inContext, "Previews the effect at the selected GameObject in the open scene, with its post-processing (Scene view)")) {
+    if (vfxDesignerToggle(ICON_FA_EYE " In Context", inContext, "Previews the effect at the selected GameObject in the open scene, with its post-processing (Scene view)")) {
         std::string error;
         if (!setInContext(!inContext, &error)) statusMessage = error;
     }
@@ -826,13 +826,13 @@ void VisualEffectDesignerWindow::drawViewport(float width, float height) {
     ImGui::BeginChild("##vfx_viewport", ImVec2(width, height), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     if (stage) {
         // the view toggles, backgrounds, Reroll and Reframe
-        if (vfxDesignerToggle("Paths", stage->getShowPaths(), "Draw the effect's paths")) stage->setShowPaths(!stage->getShowPaths());
+        if (vfxDesignerToggle(ICON_FA_ROUTE " Paths", stage->getShowPaths(), "Draw the effect's paths")) stage->setShowPaths(!stage->getShowPaths());
         ImGui::SameLine();
-        if (vfxDesignerToggle("Grid", stage->getShowGrid(), "Draw the floor grid")) stage->setShowGrid(!stage->getShowGrid());
+        if (vfxDesignerToggle(ICON_FA_TABLE_CELLS " Grid", stage->getShowGrid(), "Draw the floor grid")) stage->setShowGrid(!stage->getShowGrid());
         ImGui::SameLine();
-        if (vfxDesignerToggle("Figure", stage->getShowFigure(), "A 1.75 m figure for scale")) stage->setShowFigure(!stage->getShowFigure());
+        if (vfxDesignerToggle(ICON_FA_PERSON " Figure", stage->getShowFigure(), "A 1.75 m figure for scale")) stage->setShowFigure(!stage->getShowFigure());
         ImGui::SameLine();
-        if (vfxDesignerToggle("Bloom", stage->getBloom(), "Bloom on the preview")) stage->setBloom(!stage->getBloom());
+        if (vfxDesignerToggle(ICON_FA_SUN " Bloom", stage->getBloom(), "Bloom on the preview")) stage->setBloom(!stage->getBloom());
         ImGui::SameLine();
         ImGui::SetNextItemWidth(Theme::dpi(100.0f));
         if (ImGui::BeginCombo("##vfx_background", vfxDesignerBackgroundLabel(stage->getBackground()))) {

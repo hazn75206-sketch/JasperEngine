@@ -223,12 +223,12 @@ void BuildProfilesPane::drawList(Project* project, float height) {
             if (confirmDelete == entry.name) {
                 ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "Delete '%s'?", entry.name.c_str());
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Delete")) {
+                if (ImGui::SmallButton(ICON_FA_TRASH_CAN " Delete")) {
                     if (writeFiles(project, "Delete Build Profile '" + entry.name + "'", {}, {entry.file}) && selected == entry.name) selected.clear();
                     confirmDelete.clear();
                 }
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Cancel")) confirmDelete.clear();
+                if (ImGui::SmallButton(ICON_FA_XMARK " Cancel")) confirmDelete.clear();
             }
             ImGui::PopID();
         }
@@ -243,7 +243,7 @@ void BuildProfilesPane::drawList(Project* project, float height) {
     ImGui::SetNextItemWidth(-FLT_MIN);
     std::vector<std::string> platforms(std::begin(kProfilePlatformLabels), std::end(kProfilePlatformLabels));
     EditorModal::combo("##new_profile_platform", "new_profile_platform", &newPlatform, platforms);
-    if (EditorModal::button("Add Build Profile", "add_build_profile", ImVec2(-FLT_MIN, 0))) {
+    if (EditorModal::button(ICON_FA_PLUS " Add Build Profile", "add_build_profile", ImVec2(-FLT_MIN, 0))) {
         std::string why;
         const std::string name = newName;
         if (!BuildProfileFile::isValidName(name, &why)) {
@@ -460,7 +460,7 @@ void BuildProfilesPane::drawSceneList(Project* project, BuildProfile& next, bool
         changed = true;
         key = "scenes";
     }
-    if (ImGui::Button("Add Open Scenes")) {
+    if (ImGui::Button(ICON_FA_PLUS " Add Open Scenes")) {
         for (const SceneProject& scene : project->getScenes()) {
             const std::string guid = sceneGuidOf(project, scene);
             if (!scene.opened || guid.empty()) continue;
@@ -694,7 +694,7 @@ bool BuildProfilesPane::drawPane(Project* project) {
     if (active) {
         ImGui::AlignTextToFramePadding();
         ImGui::TextDisabled("Active");
-    } else if (EditorModal::button("Switch Profile", "switch_profile", ImVec2(Theme::dpi(120.0f), 0))) {
+    } else if (EditorModal::button(ICON_FA_SLIDERS " Switch Profile", "switch_profile", ImVec2(Theme::dpi(120.0f), 0))) {
         std::string error;
         if (!buildprofiles::setActiveName(projectPath, entry->name, error)) message = error;
     }

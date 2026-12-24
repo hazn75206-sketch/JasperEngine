@@ -273,7 +273,7 @@ void InputActionsWindow::show(){
         if (ImGui::Button(ICON_FA_PLUS " New Input Actions Asset")) createAsset();
     }else if (!loadError.empty()){
         ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s", loadError.c_str());
-        if (ImGui::Button("Reload")) reload();
+        if (ImGui::Button(ICON_FA_ROTATE " Reload")) reload();
     }else if (tab == 1){
         drawDebug();
     }else if (ImGui::BeginTable("##InputActionsPanes", 3, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV)){
@@ -768,7 +768,7 @@ void InputActionsWindow::drawPathField(const InputBindingDesc& binding){
     if (ImGui::Button((shown + "##PathButton").c_str())) ImGui::OpenPopup("##PathPicker");
     ImGui::SameLine();
     const bool listening = listeningBinding == binding.id;
-    if (ImGui::Button(listening ? "Listening... (Esc)" : "Listen")){
+    if (ImGui::Button(listening ? ICON_FA_EAR_LISTEN " Listening... (Esc)" : ICON_FA_EAR_LISTEN " Listen")){
         if (listening){
             listeningBinding.clear();
         }else{

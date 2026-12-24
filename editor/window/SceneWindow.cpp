@@ -3294,7 +3294,7 @@ void editor::SceneWindow::drawGizmosMenu(SceneProject& sceneProject) {
         ImGui::TableSetColumnIndex(1);
         NavPathTester& tester = NavPathTester::get();
         const bool testing = tester.isActive(sceneProject.id);
-        if (ImGui::Button(testing ? "Stop##navtester" : "Start##navtester", ImVec2(-1, 0))) tester.toggle(sceneProject);
+        if (ImGui::Button(testing ? ICON_FA_STOP " Stop##navtester" : ICON_FA_PLAY " Start##navtester", ImVec2(-1, 0))) tester.toggle(sceneProject);
         ImGui::EndTable();
     }
 
@@ -3721,7 +3721,7 @@ void editor::SceneWindow::show() {
 
             {
                 const std::string gizmosPopupId = "GizmosPopup" + std::to_string(sceneProject.id);
-                const std::string gizmosLabel = std::string("Gizmos ") + ICON_FA_CARET_DOWN + "##Gizmos" + std::to_string(sceneProject.id);
+                const std::string gizmosLabel = std::string(ICON_FA_EYE " Gizmos ") + ICON_FA_CARET_DOWN + "##Gizmos" + std::to_string(sceneProject.id);
                 const float gizmosWidth = ImGui::CalcTextSize(gizmosLabel.c_str(), nullptr, true).x + ImGui::GetStyle().FramePadding.x * 2.0f;
                 // the post-processing toggle left of Gizmos (not in UI scenes: never post-processed)
                 const bool postToggle = sceneProject.sceneType != SceneType::SCENE_UI;
@@ -4360,7 +4360,7 @@ void editor::SceneWindow::drawPixelZoomToolbar(SceneProject& sceneProject){
     bool& on = sceneProject.displaySettings.pixelZoom;
     ImGui::SameLine(0, Theme::dpi(8.0f));
     ImGui::PushStyleColor(ImGuiCol_Button, on ? Theme::Colors::ButtonActivated : ImGui::GetStyle().Colors[ImGuiCol_Button]);
-    if (ImGui::Button(("Pixel Zoom##PixelZoom" + id).c_str())){
+    if (ImGui::Button((std::string(ICON_FA_MAGNIFYING_GLASS " Pixel Zoom##PixelZoom") + id).c_str())){
         on = !on;
         project->saveWorkspaceFile();
     }
@@ -4416,7 +4416,7 @@ void editor::SceneWindow::drawPixelZoomToolbar(SceneProject& sceneProject){
         setPixelZoom(sceneProject, 1.0f);
     ImGui::SetItemTooltip("%s", ("One art pixel per screen pixel (" + sceneViewShortcut("sceneView.pixelZoom1x") + ")").c_str());
     ImGui::SameLine();
-    if (ImGui::Button(("Game##PixelZoomGame" + id).c_str()))
+    if (ImGui::Button((std::string(ICON_FA_GAMEPAD " Game##PixelZoomGame") + id).c_str()))
         setPixelZoom(sceneProject, gamePixelZoom(sceneProject));
     ImGui::SetItemTooltip("%s", ("The Game view's pixel scale (" + sceneViewShortcut("sceneView.pixelZoomGame") + ")").c_str());
 }

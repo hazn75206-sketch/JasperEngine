@@ -304,13 +304,13 @@ void FileBrowserDialog::show() {
     const float buttonsWidth = buttonWidth * 2.0f + style.ItemSpacing.x;
     ImGui::SetCursorPosX(style.WindowPadding.x + std::max(0.0f, footerWidth - buttonsWidth));
 
-    const char* primaryLabel = m_mode == Mode::Folder ? "Select Folder" : "Open";
+    const char* primaryLabel = m_mode == Mode::Folder ? ICON_FA_FOLDER_OPEN " Select Folder" : ICON_FA_FOLDER_OPEN " Open";
     const bool canPick = m_mode == Mode::Folder ? m_error.empty() : !m_selectedFile.empty();
     ImGui::BeginDisabled(!canPick);
     if (EditorModal::button(primaryLabel, "ok", ImVec2(buttonWidth, 0.0f))) pickRequested = true;
     ImGui::EndDisabled();
     ImGui::SameLine();
-    bool cancel = EditorModal::button("Cancel", "cancel", ImVec2(buttonWidth, 0.0f));
+    bool cancel = EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(buttonWidth, 0.0f));
     if (!cancel && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) cancel = true;
 
     if (cancel || pickRequested) ImGui::CloseCurrentPopup();

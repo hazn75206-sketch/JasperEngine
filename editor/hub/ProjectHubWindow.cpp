@@ -278,7 +278,7 @@ void ProjectHubWindow::drawProjectRemovalModal() {
     ImGui::Spacing();
     ImGui::TextWrapped("Remove from List only hides the project here. Delete Project permanently removes the project folder and everything in it.");
     ImGui::Spacing();
-    if (EditorModal::button("Remove from List", "remove_from_list")) {
+    if (EditorModal::button(ICON_FA_MINUS " Remove from List", "remove_from_list")) {
         hub::RecentProject project;
         project.path = removeConfirmPath;
         project.name = removeConfirmName;
@@ -288,7 +288,7 @@ void ProjectHubWindow::drawProjectRemovalModal() {
         ImGui::CloseCurrentPopup();
     }
     ImGui::SameLine();
-    if (EditorModal::button("Delete Project", "delete_project")) {
+    if (EditorModal::button(ICON_FA_TRASH_CAN " Delete Project", "delete_project")) {
         const fs::path dir = removeConfirmPath;
         const std::string name = removeConfirmName;
         removeConfirmPath.clear();
@@ -297,7 +297,7 @@ void ProjectHubWindow::drawProjectRemovalModal() {
         ImGui::CloseCurrentPopup();
     }
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
         removeConfirmPath.clear();
         removeConfirmName.clear();
         ImGui::CloseCurrentPopup();
@@ -391,7 +391,7 @@ void ProjectHubWindow::drawLeftovers() {
         textfit::wrappedDisabled(leftover.reason.c_str());
         ImGui::EndGroup();
         ImGui::BeginDisabled(working);
-        if (ImGui::SmallButton("Show in Folder")) {
+        if (ImGui::SmallButton(ICON_FA_FOLDER_OPEN " Show in Folder")) {
             std::string error;
             if (!Platform::openWithSystemDefault(FileUtils::pathToUtf8(leftover.folder), &error)) leftoverMessage = error;
         }
@@ -400,10 +400,10 @@ void ProjectHubWindow::drawLeftovers() {
         if (removalToConfirm == leftover.folder) {
             ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.3f, 1.0f), "Delete this folder and all its files?");
             ImGui::SameLine();
-            const bool remove = ImGui::SmallButton("Delete");
+            const bool remove = ImGui::SmallButton(ICON_FA_TRASH_CAN " Delete");
             UIProbe::item(probe + ".delete");
             ImGui::SameLine();
-            const bool keep = ImGui::SmallButton("Keep");
+            const bool keep = ImGui::SmallButton(ICON_FA_CHECK " Keep");
             UIProbe::item(probe + ".keep");
             if (remove) {
                 removalRequests.push_back(leftover.folder);
@@ -411,7 +411,7 @@ void ProjectHubWindow::drawLeftovers() {
             }
             if (remove || keep) removalToConfirm.clear();
         } else {
-            if (ImGui::SmallButton("Remove")) removalToConfirm = leftover.folder;
+            if (ImGui::SmallButton(ICON_FA_MINUS " Remove")) removalToConfirm = leftover.folder;
             UIProbe::item(probe + ".remove");
         }
         ImGui::EndDisabled();
@@ -443,7 +443,7 @@ void ProjectHubWindow::drawProjects() {
     const ImGuiStyle& style = ImGui::GetStyle();
     const float thumbWidth = Theme::dpi(160.0f), thumbHeight = Theme::dpi(90.0f);
     const float locateWidth = ImGui::CalcTextSize(ICON_FA_FOLDER_OPEN " Locate...").x + 2.0f * style.FramePadding.x;
-    const float removeWidth = ImGui::CalcTextSize("Remove from List").x + 2.0f * style.FramePadding.x;
+    const float removeWidth = ImGui::CalcTextSize(ICON_FA_MINUS " Remove from List").x + 2.0f * style.FramePadding.x;
     const float pinWidth = ImGui::CalcTextSize(ICON_FA_THUMBTACK).x + 2.0f * style.FramePadding.x;
     const float trashWidth = ImGui::CalcTextSize(ICON_FA_TRASH_CAN).x + 2.0f * style.FramePadding.x;
     const float normalActionsWidth = locateWidth + removeWidth + pinWidth + trashWidth + 3.0f * style.ItemSpacing.x;
@@ -526,7 +526,7 @@ void ProjectHubWindow::drawProjects() {
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("Locate project folder");
             ImGui::SameLine();
         }
-        if (ImGui::SmallButton("Remove from List##remove_list")) {
+        if (ImGui::SmallButton(ICON_FA_MINUS " Remove from List##remove_list")) {
             removeProjectFromList(project);
             removedFromList = true;
         }
@@ -641,10 +641,10 @@ void ProjectHubWindow::drawNewProject() {
     ImGui::SetNextItemWidth(std::min(Theme::dpi(320.0f), ImGui::GetContentRegionAvail().x));
     ImGui::InputText("##hubProjectName", projectName.data(), projectName.size());
     ImGui::TextUnformatted("Location");
-    ImGui::SetNextItemWidth(fieldBesideButton(Theme::dpi(420.0f), "Browse..."));
+    ImGui::SetNextItemWidth(fieldBesideButton(Theme::dpi(420.0f), ICON_FA_FOLDER_OPEN " Browse..."));
     ImGui::InputText("##hubLocation", location.data(), location.size());
     ImGui::SameLine();
-    if (ImGui::Button("Browse...##location")) {
+    if (ImGui::Button(ICON_FA_FOLDER_OPEN " Browse...##location")) {
         const fs::path start = location[0] == '\0' ? defaultLocation() : FileUtils::pathFromUtf8(location.data());
         fileBrowser.openFolder(start, "Choose Project Location", [this](const fs::path& dir) {
             copyPath(location, dir);
@@ -685,7 +685,7 @@ void ProjectHubWindow::drawNewProject() {
     if (!problem.empty()) textfit::wrappedColored(ImVec4(1.0f, 0.6f, 0.3f, 1.0f), problem.c_str());
     else textfit::wrappedDisabled(FileUtils::pathToUtf8(parent / hub::folderName(projectName.data())).c_str());
     ImGui::BeginDisabled(!problem.empty() || !chosen);
-    if (ImGui::Button("Create", ImVec2(Theme::dpi(120.0f), 0)) && chosen && actions.createProject) {
+    if (ImGui::Button(ICON_FA_PLUS " Create", ImVec2(Theme::dpi(120.0f), 0)) && chosen && actions.createProject) {
         std::error_code ec;
         fs::create_directories(parent, ec);
         AppSettings::setHubLastLocation(parent);
@@ -714,7 +714,7 @@ void ProjectHubWindow::drawOpen() {
     ImGui::TextUnformatted("Open");
     ImGui::Separator();
     ImGui::TextWrapped("A JasperEngine project is a folder with a project.yaml.");
-    if (ImGui::Button("Open Folder...", ImVec2(Theme::dpi(160.0f), 0))) {
+    if (ImGui::Button(ICON_FA_FOLDER_OPEN " Open Folder...", ImVec2(Theme::dpi(160.0f), 0))) {
         fileBrowser.openFolder(defaultLocation(), "Open Project", [this](const fs::path& dir) {
             openFolder(dir);
         });
@@ -728,7 +728,7 @@ void ProjectHubWindow::drawImport() {
     drawLeftovers();
     const bool running = import.running();
     ImGui::BeginDisabled(running);
-    if (ImGui::Button("From Zip...")) {
+    if (ImGui::Button(ICON_FA_FILE_ZIPPER " From Zip...")) {
         fileBrowser.openFile(defaultLocation(), "Import Zip Archive", {"zip"}, [this](const fs::path& file) {
             copyPath(importSource, file);
             openMessage.clear();
@@ -740,10 +740,10 @@ void ProjectHubWindow::drawImport() {
     ImGui::InputTextWithHint("##importSource", "https://github.com/team/game.git or a .zip", importSource.data(), importSource.size());
     ImGui::TextUnformatted("Into");
     ImGui::SameLine();
-    ImGui::SetNextItemWidth(fieldBesideButton(Theme::dpi(420.0f), "Browse..."));
+    ImGui::SetNextItemWidth(fieldBesideButton(Theme::dpi(420.0f), ICON_FA_FOLDER_OPEN " Browse..."));
     ImGui::InputText("##importLocation", importLocation.data(), importLocation.size());
     ImGui::SameLine();
-    if (ImGui::Button("Browse...##importLocation")) {
+    if (ImGui::Button(ICON_FA_FOLDER_OPEN " Browse...##importLocation")) {
         const fs::path start = importLocation[0] == '\0' ? defaultLocation() : FileUtils::pathFromUtf8(importLocation.data());
         fileBrowser.openFolder(start, "Choose Import Location", [this](const fs::path& dir) {
             copyPath(importLocation, dir);
@@ -754,7 +754,7 @@ void ProjectHubWindow::drawImport() {
     const bool sourceOk = hub::ProjectImporter::isZipSource(source) || hub::isAcceptedGitUrl(source, why);
     if (!source.empty() && !sourceOk) textfit::wrappedColored(ImVec4(1.0f, 0.6f, 0.3f, 1.0f), why.c_str());
     ImGui::BeginDisabled(source.empty() || !sourceOk);
-    if (ImGui::Button("Import", ImVec2(Theme::dpi(120.0f), 0))) {
+    if (ImGui::Button(ICON_FA_FILE_IMPORT " Import", ImVec2(Theme::dpi(120.0f), 0))) {
         const fs::path parent = FileUtils::pathFromUtf8(importLocation.data());
         std::error_code ec;
         fs::create_directories(parent, ec);
@@ -771,7 +771,7 @@ void ProjectHubWindow::drawImport() {
         ImGui::Separator();
         ImGui::ProgressBar(import.done() ? 1.0f : import.progress(), ImVec2(-FLT_MIN, 0));
         if (running) {
-            if (ImGui::Button("Cancel")) import.cancel();
+            if (ImGui::Button(ICON_FA_XMARK " Cancel")) import.cancel();
         } else if (!import.succeeded()) {
             textfit::wrappedColored(ImVec4(1.0f, 0.5f, 0.4f, 1.0f), ("Import failed: " + import.error()).c_str());
         }

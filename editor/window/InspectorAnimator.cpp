@@ -321,7 +321,7 @@ void editor::InspectorWindow::drawAnimatorComponent(ComponentType cpType, SceneP
             for (const anim::MeshSpaceWarning& warning : meshSpace){
                 ImGui::PushID(warning.layer);
                 warningText(warning.message);
-                if (ImGui::Button("Fix")){
+                if (ImGui::Button(ICON_FA_WRENCH " Fix")){
                     anim::ControllerDef def = document->controller();
                     anim::LayerDef& layer = def.layers[(size_t)warning.layer];
                     layer.meshSpaceRotation = true;
@@ -536,7 +536,7 @@ void editor::InspectorWindow::drawMaskAsset(const std::shared_ptr<AnimatorAssetD
     UIProbe::item("asset.mask.rootHierarchy");
     ImGui::SetItemTooltip("On: the masked GameObject and the transforms between it and the hips (an armature) take the Root weight "
                           "(upstream's rule); off: they take the default. Root motion always takes the Root weight.");
-    if (mask.usesHumanoid() && ImGui::SmallButton("Unset Every Part##mask_unset_parts")){
+    if (mask.usesHumanoid() && ImGui::SmallButton(ICON_FA_XMARK " Unset Every Part##mask_unset_parts")){
         for (std::optional<float>& part : mask.bodyParts) part.reset();
         changed = true;
         undo = "Unset Mask Body Parts";

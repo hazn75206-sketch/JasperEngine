@@ -14,6 +14,7 @@
 #include "model/ModelCookQueue.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 #include "imgui_internal.h"
 
 #include <cmath>
@@ -88,7 +89,7 @@ void StatusBar::show() {
             }
             ImGui::SameLine();
             ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, 0.0f));
-            if (ImGui::SmallButton("Cancel##texture_cooks")) {
+            if (ImGui::SmallButton(ICON_FA_XMARK " Cancel##texture_cooks")) {
                 TextureCookQueue::get().cancelAll();
                 ModelCookQueue::get().cancelAll();
             }
@@ -103,7 +104,7 @@ void StatusBar::show() {
             ImGui::TextUnformatted(atlasStatus.c_str());
             ImGui::SameLine();
             ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, 0.0f));
-            if (ImGui::SmallButton("Cancel##sprite_atlas")) sprite::SpriteAtlasBuilder::get().cancelAll();
+            if (ImGui::SmallButton(ICON_FA_XMARK " Cancel##sprite_atlas")) sprite::SpriteAtlasBuilder::get().cancelAll();
             ImGui::PopStyleVar();
             ImGui::SameLine();
         }

@@ -1909,7 +1909,7 @@ void editor::ProjectWindow::renderPathBreadcrumb(const ImVec2& size) {
     ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
 
     if (firstVisible > 0) {
-        if (ImGui::Button("...##BreadcrumbMore")) {
+        if (ImGui::Button(ICON_FA_ELLIPSIS "##BreadcrumbMore")) {
             ImGui::OpenPopup("##BreadcrumbMorePopup");
         }
         ImGui::SameLine();
@@ -3100,7 +3100,7 @@ void editor::ProjectWindow::renderFileListing(bool showDirectories){
             ImGui::TextColored(ImVec4(0.95f, 0.45f, 0.4f, 1.0f), "%s", refused.c_str());
             EditorModal::message(refused);
             ImGui::Separator();
-            if (EditorModal::button("OK", "ok", ImVec2(120.0f, 0))){
+            if (EditorModal::button(ICON_FA_CHECK " OK", "ok", ImVec2(120.0f, 0))){
                 showDeleteConfirmation = false;
                 ImGui::CloseCurrentPopup();
             }
@@ -3142,7 +3142,7 @@ void editor::ProjectWindow::renderFileListing(bool showDirectories){
         float windowWidth = ImGui::GetWindowSize().x;
         ImGui::SetCursorPosX((windowWidth - totalWidth) / 2.0f);
 
-        if (EditorModal::button("Yes", "yes", ImVec2(buttonWidth, 0))){
+        if (EditorModal::button(ICON_FA_CHECK " Yes", "yes", ImVec2(buttonWidth, 0))){
             std::vector<fs::path> pathsToDelete;
             for (const auto& fileName : selectedFiles){
                 fs::path filePath = currentPath / fileName;
@@ -3161,7 +3161,7 @@ void editor::ProjectWindow::renderFileListing(bool showDirectories){
 
         ImGui::SameLine();
 
-        if (EditorModal::button("No", "no", ImVec2(buttonWidth, 0))){
+        if (EditorModal::button(ICON_FA_XMARK " No", "no", ImVec2(buttonWidth, 0))){
             showDeleteConfirmation = false;
             ImGui::CloseCurrentPopup();
         }
@@ -3688,7 +3688,7 @@ void editor::ProjectWindow::handleRename(){
         float windowWidth = ImGui::GetWindowSize().x;
         ImGui::SetCursorPosX((windowWidth - totalWidth) * 0.5f);
 
-        bool confirmed = EditorModal::button("OK", "ok", ImVec2(buttonWidth, 0)) || enterPressed;
+        bool confirmed = EditorModal::button(ICON_FA_CHECK " OK", "ok", ImVec2(buttonWidth, 0)) || enterPressed;
         if (confirmed) {
             std::string newName = nameBuffer;
             if (!newName.empty() && newName != fileBeingRenamed) {
@@ -3735,7 +3735,7 @@ void editor::ProjectWindow::handleRename(){
             ImGui::CloseCurrentPopup();
         }
 
-        if (EditorModal::button("Cancel", "cancel", ImVec2(buttonWidth, 0))) {
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(buttonWidth, 0))) {
             isRenaming = false;
             ImGui::CloseCurrentPopup();
         }
@@ -3750,7 +3750,7 @@ void editor::ProjectWindow::handleRename(){
             float buttonWidth = 120.0f;
             ImGui::SetCursorPosX((popupWidth - buttonWidth) * 0.5f);
 
-            if (EditorModal::button("OK", "ok", ImVec2(buttonWidth, 0))) {
+            if (EditorModal::button(ICON_FA_CHECK " OK", "ok", ImVec2(buttonWidth, 0))) {
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndPopup();
@@ -3766,7 +3766,7 @@ void editor::ProjectWindow::handleRename(){
             float buttonWidth = 120.0f;
             ImGui::SetCursorPosX((popupWidth - buttonWidth) * 0.5f);
 
-            if (EditorModal::button("OK", "ok", ImVec2(buttonWidth, 0))) {
+            if (EditorModal::button(ICON_FA_CHECK " OK", "ok", ImVec2(buttonWidth, 0))) {
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndPopup();
@@ -3782,7 +3782,7 @@ void editor::ProjectWindow::handleRename(){
             float buttonWidth = 120.0f;
             ImGui::SetCursorPosX((popupWidth - buttonWidth) * 0.5f);
 
-            if (EditorModal::button("OK", "ok", ImVec2(buttonWidth, 0))) {
+            if (EditorModal::button(ICON_FA_CHECK " OK", "ok", ImVec2(buttonWidth, 0))) {
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndPopup();
@@ -4731,9 +4731,11 @@ void editor::ProjectWindow::showPrefabOrVariantPopup() {
         "Prefab instance roots of the selection become variants of their Prefabs; the other GameObjects original Prefabs" :
         ("'" + pendingPrefabDrop.firstInstance + "' is a Prefab instance").c_str());
     ImGui::Spacing();
-    const float buttonWidth = Theme::dpi(130.0f);
+    const float buttonWidth = std::max(Theme::dpi(130.0f),
+        std::max(ImGui::CalcTextSize(ICON_FA_CUBE " Original Prefab").x, ImGui::CalcTextSize(ICON_FA_CLONE " Prefab Variant").x) +
+            ImGui::GetStyle().FramePadding.x * 2.0f);
     bool done = false;
-    if (EditorModal::button("Original Prefab", "yes", ImVec2(buttonWidth, 0))) {
+    if (EditorModal::button(ICON_FA_CUBE " Original Prefab", "yes", ImVec2(buttonWidth, 0))) {
         PoseEditSession::suspendActive();
         PoseEditSession::suspendActiveFor(pendingPrefabDrop.sceneId, prefabEntities(pendingPrefabDrop.prefabs));
         CommandHandle::get(pendingPrefabDrop.sceneId)->addCommandNoMerge(new CreatePrefabCmd(project, pendingPrefabDrop.sceneId, pendingPrefabDrop.prefabs));
@@ -4741,7 +4743,7 @@ void editor::ProjectWindow::showPrefabOrVariantPopup() {
     }
     ImGui::SetItemTooltip("A new Prefab of these GameObjects: the instance is unpacked into it (nested Prefabs stay nested)");
     ImGui::SameLine();
-    if (EditorModal::button("Prefab Variant", "no", ImVec2(buttonWidth, 0))) {
+    if (EditorModal::button(ICON_FA_CLONE " Prefab Variant", "no", ImVec2(buttonWidth, 0))) {
         std::vector<std::pair<fs::path, YAML::Node>> prefabs = pendingPrefabDrop.prefabs;
         for (size_t i = 0; i < prefabs.size(); i++) {
             if (i < pendingPrefabDrop.instanceRoots.size() && pendingPrefabDrop.instanceRoots[i]) {
@@ -4759,7 +4761,7 @@ void editor::ProjectWindow::showPrefabOrVariantPopup() {
     }
     ImGui::SetItemTooltip("A Prefab Variant of the instance's Prefab: its overrides become the variant's, and it is an instance of the variant");
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(buttonWidth, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(buttonWidth, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
         done = true;
     }
     if (done) {
@@ -6622,9 +6624,9 @@ void editor::ProjectWindow::handleNewItem() {
         EditorModal::error(pendingNewItem.error);
     }
     const float buttonWidth = Theme::dpi(120.0f);
-    const bool create = EditorModal::button("Create", "yes", ImVec2(buttonWidth, 0)) || enter;
+    const bool create = EditorModal::button(ICON_FA_PLUS " Create", "yes", ImVec2(buttonWidth, 0)) || enter;
     ImGui::SameLine();
-    const bool cancel = EditorModal::button("Cancel", "cancel", ImVec2(buttonWidth, 0)) || (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Escape));
+    const bool cancel = EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(buttonWidth, 0)) || (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Escape));
     if (create) {
         const std::string name = newItemName(kind, nameBuffer);
         pendingNewItem.error = newItemProblem(kind, pendingNewItem.directory, name);

@@ -241,10 +241,10 @@ bool SpriteAtlasInspector::draw(const std::vector<fs::path>& selection) {
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("Packs the settings below in memory (nothing written) for the selected platform tab");
     ImGui::SameLine();
     ImGui::BeginDisabled(!dirty);
-    if (ImGui::Button("Revert")) revert();
+    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Revert")) revert();
     UIProbe::item("spriteAtlas.revert");
     ImGui::SameLine();
-    if (ImGui::Button("Apply")) apply();
+    if (ImGui::Button(ICON_FA_CHECK " Apply")) apply();
     UIProbe::item("spriteAtlas.apply");
     ImGui::EndDisabled();
 
@@ -447,7 +447,7 @@ void SpriteAtlasInspector::drawWarnings(const sprite::AtlasBuildResult* result) 
             for (const sprite::SpriteAtlasMember& m : working.members) member = member || (!m.isFolder() && m.path == p.field) || (m.isFolder() && m.folder == p.field);
             if (member || p.kind == "double_packed") {
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Fix: remove it")) {
+                if (ImGui::SmallButton(ICON_FA_WRENCH " Fix: remove it")) {
                     const size_t before = working.members.size();
                     working.members.erase(std::remove_if(working.members.begin(), working.members.end(), [&](const sprite::SpriteAtlasMember& m) {
                         return (m.isFolder() ? m.folder : m.path) == p.field;
@@ -458,7 +458,7 @@ void SpriteAtlasInspector::drawWarnings(const sprite::AtlasBuildResult* result) 
             }
         } else if (p.kind == "frame_too_large" && working.settings.maxSize < 8192) {
             ImGui::SameLine();
-            if (ImGui::SmallButton("Fix: raise Max Size")) {
+            if (ImGui::SmallButton(ICON_FA_WRENCH " Fix: raise Max Size")) {
                 working.settings.maxSize = std::min(8192, working.settings.maxSize * 2);
                 dirty = true;
             }

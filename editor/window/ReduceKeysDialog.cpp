@@ -18,6 +18,7 @@
 #include "window/EditorModal.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <algorithm>
 #include <atomic>
@@ -316,14 +317,14 @@ void ReduceKeysDialog::draw(Project* project){
 
     if (!written){
         ImGui::BeginDisabled(!ready || project->isAnyScenePlaying());
-        if (EditorModal::button("Reduce##reduce_write", "ok")){
+        if (EditorModal::button(ICON_FA_COMPRESS " Reduce##reduce_write", "ok")){
             s.error.clear();
             if (!writeResult(project, s, s.error) && s.error.empty()) s.error = "The clip could not be written";
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
     }
-    if (EditorModal::button(written ? "Close##reduce_close" : "Cancel##reduce_close", "cancel")){
+    if (EditorModal::button(written ? ICON_FA_XMARK " Close##reduce_close" : ICON_FA_XMARK " Cancel##reduce_close", "cancel")){
         if (s.run) s.run->cancel = true;
         ImGui::CloseCurrentPopup();
     }

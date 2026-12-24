@@ -154,7 +154,7 @@ void ShortcutsWindow::drawConflictPopup() {
     ImGui::TextDisabled("Reassign takes it from that command.");
     ImGui::Separator();
     const float width = ImGui::GetFontSize() * 6.0f;
-    if (EditorModal::button("Reassign", "ok", ImVec2(width, 0.0f))) {
+    if (EditorModal::button(ICON_FA_LINK " Reassign", "ok", ImVec2(width, 0.0f))) {
         std::string error;
         if (!reassign(catalog, captureId, pendingChords, &error)) Out::warning("Shortcuts: %s", error.c_str());
         conflictPending = false;
@@ -162,7 +162,7 @@ void ShortcutsWindow::drawConflictPopup() {
         ImGui::CloseCurrentPopup();
     }
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel", ImVec2(width, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(width, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
         // both bindings stay as they were
         conflictPending = false;
         captureId.clear();
@@ -302,10 +302,10 @@ void ShortcutsWindow::show() {
         ImGui::InputTextWithHint("##ShortcutSearch", "Search commands and keys", searchBuffer, sizeof(searchBuffer));
         ImGui::SameLine();
         if (reference) {
-            if (ImGui::Button("Edit Shortcuts...")) reference = false;
+            if (ImGui::Button(ICON_FA_PEN " Edit Shortcuts...")) reference = false;
             ImGui::SetItemTooltip("Edit > Shortcuts...: rebind them");
         } else {
-            if (ImGui::Button("Reset All to Default")) {
+            if (ImGui::Button(ICON_FA_ROTATE_LEFT " Reset All to Default")) {
                 catalog.resetAll();
                 save(catalog, nullptr);
             }

@@ -545,10 +545,10 @@ void editor::PoseAnimationWindow::drawTemplatePopups(){
         }
         ImGui::Separator();
         ImGui::BeginDisabled(target.empty() || taken);
-        const bool create = EditorModal::button("Create", "ok", ImVec2(Theme::dpi(120.0f), 0)) || (enter && !target.empty() && !taken);
+        const bool create = EditorModal::button(ICON_FA_PLUS " Create", "ok", ImVec2(Theme::dpi(120.0f), 0)) || (enter && !target.empty() && !taken);
         ImGui::EndDisabled();
         ImGui::SameLine();
-        const bool cancel = EditorModal::button("Cancel", "cancel", ImVec2(Theme::dpi(120.0f), 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false);
+        const bool cancel = EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(Theme::dpi(120.0f), 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false);
         if (create){
             std::string error;
             if (createFromTemplate(templateCreateName, target, &error)){
@@ -581,13 +581,13 @@ void editor::PoseAnimationWindow::drawTemplatePopups(){
         if (!file.empty()) ImGui::TextColored(Theme::Colors::SubtleText, "%s (Ctrl/Cmd+Z brings it back)", file.c_str());
         if (!templateDeleteError.empty()) ImGui::TextColored(Theme::Colors::ErrorText, "%s", templateDeleteError.c_str());
         ImGui::Separator();
-        if (EditorModal::button("Delete", "yes", ImVec2(Theme::dpi(120.0f), 0))){
+        if (EditorModal::button(ICON_FA_TRASH_CAN " Delete", "yes", ImVec2(Theme::dpi(120.0f), 0))){
             std::string error;
             if (deleteTemplate(templateDeleteName, &error)) ImGui::CloseCurrentPopup();
             else templateDeleteError = error;
         }
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel", ImVec2(Theme::dpi(120.0f), 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)){
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(Theme::dpi(120.0f), 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)){
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
@@ -650,10 +650,10 @@ void editor::PoseAnimationWindow::drawTemplatePopups(){
         if (!templateSaveError.empty()) ImGui::TextColored(Theme::Colors::ErrorText, "%s", templateSaveError.c_str());
         ImGui::Separator();
         ImGui::BeginDisabled(!valid);
-        const bool save = EditorModal::button("Save", "ok", ImVec2(Theme::dpi(120.0f), 0));
+        const bool save = EditorModal::button(ICON_FA_FLOPPY_DISK " Save", "ok", ImVec2(Theme::dpi(120.0f), 0));
         ImGui::EndDisabled();
         ImGui::SameLine();
-        const bool cancel = EditorModal::button("Cancel", "cancel", ImVec2(Theme::dpi(120.0f), 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false);
+        const bool cancel = EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(Theme::dpi(120.0f), 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false);
         if (save){
             std::string error;
             if (saveAsTemplate(templateSaveName, templateSaveDescription, templateSaveCategory, &error)) ImGui::CloseCurrentPopup();

@@ -660,12 +660,12 @@ void editor::AvatarWindow::drawHeader(){
         ImGui::SetItemTooltip("These overrides do not validate: auto-detect is used, and Apply refuses them");
     }
     ImGui::BeginDisabled(!isDirty() || !sidecarProblem.empty());
-    if (ImGui::Button("Apply")){
+    if (ImGui::Button(ICON_FA_CHECK " Apply")){
         std::string error;
         apply(&error);
     }
     ImGui::SameLine();
-    if (ImGui::Button("Discard")) discard();
+    if (ImGui::Button(ICON_FA_TRASH_CAN " Discard")) discard();
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("Back to the sidecar as saved");
     if (!status.empty()){
@@ -676,10 +676,10 @@ void editor::AvatarWindow::drawHeader(){
 }
 
 void editor::AvatarWindow::drawMapping(){
-    if (ImGui::Button("Auto Map All")) autoMapAll();
+    if (ImGui::Button(ICON_FA_WAND_MAGIC_SPARKLES " Auto Map All")) autoMapAll();
     ImGui::SetItemTooltip("Every body and hand bone back to the name-based detection");
     ImGui::SameLine();
-    if (ImGui::Button("Clear Overrides")) clearOverrides();
+    if (ImGui::Button(ICON_FA_XMARK " Clear Overrides")) clearOverrides();
     ImGui::SetItemTooltip("The mapping back to auto-detect and no twist corrections (the Animation Type stays)");
     ImGui::SameLine();
     ImGui::SetNextItemWidth(Theme::dpi(180.0f));
@@ -796,7 +796,7 @@ void editor::AvatarWindow::drawPose(){
             ImGui::SameLine();
             const bool off = (std::isfinite(left) && std::fabs(left) >= 1.0f) || (std::isfinite(right) && std::fabs(right) >= 1.0f);
             ImGui::BeginDisabled(!off);
-            if (ImGui::Button("Turn Palms to the Body")){
+            if (ImGui::Button(ICON_FA_ARROWS_ROTATE " Turn Palms to the Body")){
                 if (std::isfinite(left)) setTwist(pose::HumanBone::LeftHand, pose::wrapAngle(current.rig->twist(pose::HumanBone::LeftHand) + std::round(left)));
                 if (std::isfinite(right)) setTwist(pose::HumanBone::RightHand, pose::wrapAngle(current.rig->twist(pose::HumanBone::RightHand) + std::round(right)));
             }
@@ -863,7 +863,7 @@ void editor::AvatarWindow::drawClosePrompt(){
         };
         // a failed Apply keeps the prompt (and the pending open) with its reason; Discard or Cancel
         if (statusError && !status.empty()) ImGui::TextColored(Theme::Colors::ErrorText, "%s", status.c_str());
-        if (EditorModal::button("Apply", "yes")){
+        if (EditorModal::button(ICON_FA_CHECK " Apply", "yes")){
             std::string error;
             if (apply(&error)){
                 next();
@@ -871,13 +871,13 @@ void editor::AvatarWindow::drawClosePrompt(){
             }
         }
         ImGui::SameLine();
-        if (EditorModal::button("Discard", "no")){
+        if (EditorModal::button(ICON_FA_TRASH_CAN " Discard", "no")){
             discard();
             next();
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel")){
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")){
             pendingOpen = false;
             ImGui::CloseCurrentPopup();
         }

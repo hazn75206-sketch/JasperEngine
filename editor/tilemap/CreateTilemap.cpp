@@ -28,6 +28,7 @@
 #include "window/EditorModal.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -506,7 +507,7 @@ bool CreateTilemapDialog::showCreate() {
     }
     ImGui::Separator();
     bool created = false;
-    if (EditorModal::button("Create", "ok")) {
+    if (EditorModal::button(ICON_FA_PLUS " Create", "ok")) {
         CreateTilemapResult result;
         std::string why;
         if (createTilemap(project, sceneId, request, result, why)) {
@@ -518,7 +519,7 @@ bool CreateTilemapDialog::showCreate() {
         }
     }
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel")) ImGui::CloseCurrentPopup();
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
     return created;
 }
@@ -534,7 +535,7 @@ void CreateTilemapDialog::showChoose() {
     ImGui::SetNextItemWidth(Theme::dpi(280.0f));
     EditorModal::combo("##ChooseTilesetList", "tileset", &chooseIndex, chooseList);
     ImGui::Separator();
-    if (EditorModal::button("Assign", "ok")) {
+    if (EditorModal::button(ICON_FA_LINK " Assign", "ok")) {
         SceneProject* sceneProject = project ? project->getScene(chooseScene) : nullptr;
         if (sceneProject && sceneProject->scene && sceneProject->scene->isEntityCreated(chooseLayer) && chooseIndex >= 0 &&
             chooseIndex < (int)chooseList.size()) {
@@ -545,7 +546,7 @@ void CreateTilemapDialog::showChoose() {
         ImGui::CloseCurrentPopup();
     }
     ImGui::SameLine();
-    if (EditorModal::button("Cancel", "cancel")) ImGui::CloseCurrentPopup();
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel")) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
 }
 

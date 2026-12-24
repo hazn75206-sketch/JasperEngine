@@ -944,21 +944,21 @@ void ConsoleWindow::showToolbar() {
     ImGui::SetCursorScreenPos(ImVec2(barMin.x + barPadX, barMin.y + barPadY));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(Theme::dpi(2.0f), style.ItemSpacing.y));
 
-    if (toolbarButton("Clear", false, "Clear all messages")) {
+    if (toolbarButton(ICON_FA_XMARK " Clear", false, "Clear all messages")) {
         // and what Out keeps for structured reads (the MCP console tools)
         Out::clearConsole();
     }
     toolbarSeparator();
-    if (toolbarButton("Collapse", collapse, "Merge identical messages into one row with a count")) {
+    if (toolbarButton(ICON_FA_COMPRESS " Collapse", collapse, "Merge identical messages into one row with a count")) {
         collapse = !collapse;
         needsRebuild = true;
     }
     ImGui::SameLine();
-    if (toolbarButton("Clear on Play", clearOnPlay, "Clear the Console when entering Play mode")) {
+    if (toolbarButton(ICON_FA_XMARK " Clear on Play", clearOnPlay, "Clear the Console when entering Play mode")) {
         clearOnPlay = !clearOnPlay;
     }
     ImGui::SameLine();
-    if (toolbarButton("Error Pause", errorPause, "Pause Play mode when an error is logged")) {
+    if (toolbarButton(ICON_FA_PAUSE " Error Pause", errorPause, "Pause Play mode when an error is logged")) {
         errorPause = !errorPause;
     }
     toolbarSeparator();
@@ -968,7 +968,7 @@ void ConsoleWindow::showToolbar() {
     }
     ImGui::SameLine();
     // Events: the Event dispatch trace alone, turned on while shown (script-debugging R36)
-    if (toolbarButton("Events", eventsOnly, "Show only the events log (every Event dispatch: sender, listeners, arguments) and "
+    if (toolbarButton(ICON_FA_LIST " Events", eventsOnly, "Show only the events log (every Event dispatch: sender, listeners, arguments) and "
                                             "log it while this is on; click a line to select its GameObject")) {
         eventsOnly = !eventsOnly;
         if (eventsOnly && Logger::categoryLevel(logCategoryEvents()) > LogLevel::Info) {

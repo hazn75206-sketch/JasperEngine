@@ -675,7 +675,7 @@ void VertexPaintWindow::drawMaterialWarnings(uint32_t sceneId) {
             ImGui::TextColored(Theme::Colors::WarningText, ICON_FA_TRIANGLE_EXCLAMATION " %s", warning.message.c_str());
             ImGui::PopTextWrapPos();
             ImGui::SameLine();
-            if (ImGui::SmallButton("Fix")) {
+            if (ImGui::SmallButton(ICON_FA_WRENCH " Fix")) {
                 std::string error;
                 if (!fixMaterialWarning(projectPtr, sceneId, entity, warning, &error)) Out::warning("Vertex Paint: %s", error.c_str());
             }
@@ -921,13 +921,13 @@ void VertexPaintWindow::drawSelection(uint32_t sceneId) {
         if (ImGui::SmallButton(buttons[i].label)) tools.selectCommand(sceneId, buttons[i].cmd);
         ImGui::SetItemTooltip("%s", catalog.tooltip(buttons[i].command, buttons[i].label).c_str());
     }
-    if (ImGui::SmallButton("Flat Region")) tools.selectCommand(sceneId, Cmd::FlatRegion);
+    if (ImGui::SmallButton(ICON_FA_FILL " Flat Region")) tools.selectCommand(sceneId, Cmd::FlatRegion);
     ImGui::SetItemTooltip("Adjacent faces within the angle of the clicked face: one side of a low-poly model");
     ImGui::SameLine();
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 4.0f);
     ImGui::DragFloat("##vp_flat_angle", &s.flatRegionAngle, 0.5f, 0.0f, 180.0f, "%.0f deg");
     ImGui::SameLine();
-    if (ImGui::SmallButton("Similar")) tools.selectCommand(sceneId, Cmd::Similar);
+    if (ImGui::SmallButton(ICON_FA_EYE_DROPPER " Similar")) tools.selectCommand(sceneId, Cmd::Similar);
     ImGui::SetItemTooltip("Elements of the selection's color, within the tolerance");
     ImGui::SameLine();
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 4.0f);
@@ -943,12 +943,12 @@ void VertexPaintWindow::drawSelection(uint32_t sceneId) {
     vpPercent("##vp_coverage", &s.similar.coverage);
     ImGui::SetItemTooltip("Coverage: the share of a face's corners that must match");
     vpRow("By Normal", "Faces within the angle of the clicked face's normal (up when none)");
-    if (ImGui::SmallButton("Select##vp_by_normal")) tools.selectCommand(sceneId, Cmd::ByNormal);
+    if (ImGui::SmallButton(ICON_FA_ARROW_POINTER " Select##vp_by_normal")) tools.selectCommand(sceneId, Cmd::ByNormal);
     ImGui::SameLine();
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 4.0f);
     ImGui::DragFloat("##vp_normal_angle", &s.byNormalAngle, 0.5f, 0.0f, 180.0f, "%.0f deg");
     vpRow("By Channel Range");
-    if (ImGui::SmallButton("Select##vp_by_range")) tools.selectCommand(sceneId, Cmd::ByChannelRange);
+    if (ImGui::SmallButton(ICON_FA_ARROW_POINTER " Select##vp_by_range")) tools.selectCommand(sceneId, Cmd::ByChannelRange);
     ImGui::SameLine();
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 3.0f);
     ImGui::Combo("##vp_range_channel", &s.rangeChannel, "R\0G\0B\0A\0");
@@ -964,10 +964,10 @@ void VertexPaintWindow::drawSelection(uint32_t sceneId) {
     UIProbe::item("vertexPaint.apply");
     ImGui::SetItemTooltip("Face and Corner mode: hard edges. Vertex mode: shared values.");
     ImGui::SameLine();
-    if (ImGui::Button("Gradient Across")) tools.gradientAcross(sceneId);
+    if (ImGui::Button(ICON_FA_ARROWS_LEFT_RIGHT " Gradient Across")) tools.gradientAcross(sceneId);
     ImGui::SetItemTooltip("Primary to secondary along the selection's longest side");
     ImGui::SameLine();
-    if (ImGui::Button("Copy Color")) {
+    if (ImGui::Button(ICON_FA_COPY " Copy Color")) {
         std::string hex;
         if (tools.copyColorFromSelection(sceneId, &hex)) ImGui::SetClipboardText(hex.c_str());
     }
@@ -1024,7 +1024,7 @@ void VertexPaintWindow::drawColorsOnMesh(uint32_t sceneId) {
         ImGui::AlignTextToFramePadding();
         ImGui::Text("%s  %u", vc::toHex(entry.value, entry.value.w < 1.0f).c_str(), entry.corners);
         ImGui::TableSetColumnIndex(2);
-        if (ImGui::SmallButton("Select")) {
+        if (ImGui::SmallButton(ICON_FA_ARROW_POINTER " Select")) {
             tools.selectByColor(sceneId, entry.value);
             if (!tools.isArmedIn(sceneId)) tools.armIn(sceneId, PaintTool::Select);
         }
@@ -1041,7 +1041,7 @@ void VertexPaintWindow::drawGenerate(uint32_t sceneId) {
                                         Dialog::Noise, Dialog::Direction, Dialog::TransferFrom, Dialog::Adjust, Dialog::Channels};
     float lineWidth = 0.0f;
     auto button = [&](Dialog d) {
-        const std::string label = std::string(dialogTitle(d)) + "...";
+        const std::string label = std::string(ICON_FA_WAND_MAGIC_SPARKLES " ") + dialogTitle(d) + "...";
         if (vpAction(label.c_str(), lineWidth)) openDialog(d);
         UIProbe::item(std::string("vertexPaint.generate.") + dialogTitle(d));
     };
@@ -1102,7 +1102,7 @@ void VertexPaintWindow::drawLightingAO(SceneProject& scene) {
     float lineWidth = 0.0f;
     auto action = [&](const char* label) { return vpAction(label, lineWidth); };
     auto showShaded = [&]() {
-        if (scene.displaySettings.drawMode == ViewDrawMode::VERTEX_COLOR && action("Show Shaded")) {
+        if (scene.displaySettings.drawMode == ViewDrawMode::VERTEX_COLOR && action(ICON_FA_EYE " Show Shaded")) {
             scene.displaySettings.drawMode = ViewDrawMode::SHADED;
             scene.needUpdateRender = true;
         }
@@ -1327,11 +1327,11 @@ void VertexPaintWindow::drawTextureAO(SceneProject& scene, const std::vector<Ent
         if (options.assign && target->occlusionChannels) ImGui::TextWrapped("The material already uses vertex AO. Assigning a texture combines both masks.");
     }
     float width = 0.0f;
-    if (vpAction(state->preview.ok ? "Refresh Preview" : "Preview AO", width)) startTextureAO(true);
+    if (vpAction(state->preview.ok ? ICON_FA_ROTATE " Refresh Preview" : ICON_FA_EYE " Preview AO", width)) startTextureAO(true);
     ImGui::SetItemTooltip("Trace up to %llu rays without changing the material or writing any files.",
                           (unsigned long long)options.size * options.size * options.rays);
     if (state->preview.ok) {
-        if (vpAction(options.assign ? "Apply Texture" : "Export PNG", width)) startTextureAO(false);
+        if (vpAction(options.assign ? ICON_FA_CHECK " Apply Texture" : ICON_FA_FILE_EXPORT " Export PNG", width)) startTextureAO(false);
         ImGui::SetItemTooltip("Trace again and save only if the result matches the preview.");
     }
     if (!state->note.empty()) {
@@ -1419,7 +1419,7 @@ void VertexPaintWindow::drawJob() {
     ImGui::SameLine();
     const bool texture = textureAO && textureAO->job.running;
     ImGui::BeginDisabled(texture ? textureAO->job.cancel.load() : job.cancel.load());
-    if (ImGui::Button("Cancel")) cancelJob();
+    if (ImGui::Button(ICON_FA_XMARK " Cancel")) cancelJob();
     UIProbe::item(texture ? "lighting.ao.cancel" : "vertexPaint.dialog.cancel");
     ImGui::EndDisabled();
 }
@@ -1659,11 +1659,11 @@ void VertexPaintWindow::drawDialog(uint32_t sceneId) {
         if (textureAO && textureAO->job.running) ImGui::TextDisabled("Lighting is baking an AO texture.");
         drawJob();
     } else {
-        const char* action = dialog == Dialog::ExportModel ? "Export" : dialog == Dialog::BakeTexture ? "Bake" : "Apply";
+        const char* action = dialog == Dialog::ExportModel ? ICON_FA_FILE_EXPORT " Export" : dialog == Dialog::BakeTexture ? ICON_FA_FIRE " Bake" : ICON_FA_CHECK " Apply";
         if (ImGui::Button(action)) runDialog();
         UIProbe::item("vertexPaint.dialog.run");
         ImGui::SameLine();
-        if (ImGui::Button("Close")) open = false;
+        if (ImGui::Button(ICON_FA_XMARK " Close")) open = false;
     }
     if (!dialogNote.empty()) {
         ImGui::PushTextWrapPos(ImGui::GetFontSize() * 24.0f);

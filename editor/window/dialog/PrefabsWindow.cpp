@@ -207,7 +207,7 @@ void PrefabsWindow::drawPrefabs() {
                     } else {
                         ImGui::TextDisabled("Variant of %s", entry.usage.base.stem().string().c_str());
                         ImGui::SameLine();
-                        if (ImGui::SmallButton("Select Base")) {
+                        if (ImGui::SmallButton(ICON_FA_ARROW_POINTER " Select Base")) {
                             if (ProjectWindow* projectWindow = Backend::getApp().getProjectWindow()) {
                                 projectWindow->revealAsset(m_project->getProjectPath() / entry.usage.base);
                             }
@@ -294,7 +294,7 @@ void PrefabsWindow::drawPrefabs() {
     // Unity-style footer: buttons on the right, primary first.
     ImGui::SetCursorPos(ImVec2(style.WindowPadding.x + std::max(0.0f, footerWidth - buttonsWidth), footerY));
 
-    if (EditorModal::button("OK", "ok", ImVec2(buttonWidth, 0))) {
+    if (EditorModal::button(ICON_FA_CHECK " OK", "ok", ImVec2(buttonWidth, 0))) {
         applyPrefabs();
         m_isOpen = false;
         ImGui::CloseCurrentPopup();
@@ -302,7 +302,7 @@ void PrefabsWindow::drawPrefabs() {
 
     ImGui::SameLine();
 
-    if (EditorModal::button("Cancel", "cancel", ImVec2(buttonWidth, 0)) ||
+    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(buttonWidth, 0)) ||
         (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Escape, false))) {
         m_isOpen = false;
         ImGui::CloseCurrentPopup();

@@ -237,7 +237,7 @@ void editor::InspectorWindow::drawRigidbodyComponent(ComponentType cpType, Scene
         settingsSensor.help = "Old body-wide trigger: prefer Is Trigger on the colliders";
         propertyRow(RowPropertyType::Bool, cpType, "sensor", "Is Trigger (body)", sceneProject, entities, settingsSensor);
         propertyHeader("");
-        if (ImGui::SmallButton("Convert to collider triggers##rigidbody")){
+        if (ImGui::SmallButton(ICON_FA_ARROWS_ROTATE " Convert to collider triggers##rigidbody")){
             MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
             for (Entity entity : entities){
                 if (RigidbodyComponent* bodyComp = sceneProject->scene->findComponent<RigidbodyComponent>(entity)){
@@ -386,7 +386,7 @@ void editor::InspectorWindow::drawRigidbodyComponent(ComponentType cpType, Scene
         ImGui::EndCombo();
     }
     ImGui::SameLine();
-    if (ImGui::Button("Add Collider##rigidbody")){
+    if (ImGui::Button(ICON_FA_PLUS " Add Collider##rigidbody")){
         MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
 
         for (Entity entity : entities){
@@ -480,7 +480,7 @@ void editor::InspectorWindow::drawRigidbodyComponent(ComponentType cpType, Scene
 
         separatorText(("Collider " + std::to_string(s + 1)).c_str());
         ImGui::PushID((int)s);
-        if (ImGui::Button("Remove Collider")){
+        if (ImGui::Button(ICON_FA_TRASH_CAN " Remove Collider")){
             MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
 
             for (Entity entity : entities){
@@ -615,7 +615,7 @@ void editor::InspectorWindow::drawRigidbodyComponent(ComponentType cpType, Scene
             ImGui::PopStyleColor();
             ImGui::SameLine();
 
-            std::string resetButtonId = "Reset##shape3d_pos_reset_" + std::to_string(s);
+            std::string resetButtonId = ICON_FA_ROTATE_LEFT " Reset##shape3d_pos_reset_" + std::to_string(s);
             if (ImGui::SmallButton(resetButtonId.c_str())){
                 MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
 
@@ -662,7 +662,7 @@ void editor::InspectorWindow::drawRigidbodyComponent(ComponentType cpType, Scene
                 propertyHeader("Vertices");
                 ImGui::Text("%zu", shape.vertices.size());
                 ImGui::SameLine();
-                if (ImGui::Button(("Add Vertex##convex_" + std::to_string(s)).c_str())){
+                if (ImGui::Button((std::string(ICON_FA_PLUS " Add Vertex##convex_") + std::to_string(s)).c_str())){
                     MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
                     for (Entity entity : entities){
                         if (RigidbodyComponent* bodyComp = sceneProject->scene->findComponent<RigidbodyComponent>(entity)){
@@ -731,12 +731,12 @@ void editor::InspectorWindow::drawRigidbodyComponent(ComponentType cpType, Scene
                     ImGui::ProgressBar((float)running->progress(), ImVec2(ImGui::GetContentRegionAvail().x - ImGui::GetFrameHeight() * 3.0f, 0.0f),
                                        stage.empty() ? "Decomposing" : stage.c_str());
                     ImGui::SameLine();
-                    if (ImGui::SmallButton(("Cancel##decompose_" + std::to_string(s)).c_str())){
+                    if (ImGui::SmallButton((std::string(ICON_FA_XMARK " Cancel##decompose_") + std::to_string(s)).c_str())){
                         running->cancel();
                     }
                 }else{
                     const std::string popupId = "decompose_collider_" + std::to_string(s);
-                    if (ImGui::Button(("Decompose Into Convex Hulls##" + std::to_string(s)).c_str())){
+                    if (ImGui::Button((std::string(ICON_FA_CUBES " Decompose Into Convex Hulls##") + std::to_string(s)).c_str())){
                         ImGui::OpenPopup(popupId.c_str());
                     }
                     if (ImGui::IsItemHovered()){
@@ -748,7 +748,7 @@ void editor::InspectorWindow::drawRigidbodyComponent(ComponentType cpType, Scene
                         const char* qualities[] = {"Low", "Medium", "High"};
                         ImGui::Combo("Quality", &decomposeQuality, qualities, 3);
                         ImGui::SliderInt("Max Hulls", &decomposeMaxHulls, 1, (int)ColliderDecomposition::MAX_HULLS);
-                        if (ImGui::Button("Decompose")){
+                        if (ImGui::Button(ICON_FA_CUBES " Decompose")){
                             ColliderDecomposition::Request request;
                             request.sceneId = sceneProject->id;
                             request.entity = entities[0];
@@ -822,7 +822,7 @@ void editor::InspectorWindow::drawRigidbodyComponent(ComponentType cpType, Scene
                 propertyHeader("Vertices");
                 ImGui::Text("%zu", shape.vertices.size());
                 ImGui::SameLine();
-                if (ImGui::Button(("Add Vertex##mesh_" + std::to_string(s)).c_str())){
+                if (ImGui::Button((std::string(ICON_FA_PLUS " Add Vertex##mesh_") + std::to_string(s)).c_str())){
                     MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
                     for (Entity entity : entities){
                         if (RigidbodyComponent* bodyComp = sceneProject->scene->findComponent<RigidbodyComponent>(entity)){
@@ -886,7 +886,7 @@ void editor::InspectorWindow::drawRigidbodyComponent(ComponentType cpType, Scene
                 propertyHeader("Triangles");
                 ImGui::Text("%d", triangleCount);
                 ImGui::SameLine();
-                if (ImGui::Button(("Add Triangle##mesh_tri_" + std::to_string(s)).c_str())){
+                if (ImGui::Button((std::string(ICON_FA_PLUS " Add Triangle##mesh_tri_") + std::to_string(s)).c_str())){
                     MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
                     for (Entity entity : entities){
                         if (RigidbodyComponent* bodyComp = sceneProject->scene->findComponent<RigidbodyComponent>(entity)){
@@ -1032,7 +1032,7 @@ void editor::InspectorWindow::drawJoint3DComponent(ComponentType cpType, ScenePr
     propertyRow(RowPropertyType::Enum, cpType, "anchorSpace", "Anchor Space", sceneProject, entities, settingsAnchorSpace);
     if (!local && entities.size() == 1){
         propertyHeader("");
-        if (ImGui::SmallButton("Convert to Local##joint3d")){
+        if (ImGui::SmallButton(ICON_FA_ARROWS_ROTATE " Convert to Local##joint3d")){
             // the world points and axes as the bodies' local ones, where the bodies stand now;
             // the joint behaves as before as long as the bodies start where they are
             Scene* scene = sceneProject->scene;
@@ -1255,7 +1255,7 @@ void editor::InspectorWindow::drawJoint3DComponent(ComponentType cpType, ScenePr
         ImGui::TableSetColumnIndex(1);
 
         ImGui::Text("%zu", joint.pathPoints.size());
-        if (drawSummaryAddButton("Add Point##joint3d_path_add")) {
+        if (drawSummaryAddButton(ICON_FA_PLUS " Add Point##joint3d_path_add")) {
             MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
             for (Entity entity : entities){
                 if (Joint3DComponent* jointComp = sceneProject->scene->findComponent<Joint3DComponent>(entity)){
@@ -1443,7 +1443,7 @@ void editor::InspectorWindow::drawJoint3DComponent(ComponentType cpType, ScenePr
         settingsAction.help = "Ignore: nothing. Callback Only: onJointBreak(force, joint). Disable: the joint is disabled, then the callback.\nDestroy: the callback, then the component is removed (Unity)";
         propertyRow(RowPropertyType::Enum, cpType, "breakAction", "Action", sceneProject, entities, settingsAction);
         propertyHeader("");
-        if (ImGui::SmallButton("Never##joint3d_break")){
+        if (ImGui::SmallButton(ICON_FA_XMARK " Never##joint3d_break")){
             MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
             for (Entity entity : entities){
                 multiCmd->addPropertyCmd<float>(project, sceneProject->id, entity, cpType, "breakForce", std::numeric_limits<float>::infinity());

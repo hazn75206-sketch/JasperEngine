@@ -785,12 +785,12 @@ void AsepriteImporterView::drawButtons(){
         EditorModal::message("Writes " + std::to_string(clips) + " .anim file(s) next to the selected file(s), one undo step: " + listed +
                              ". A file that exists already is updated and keeps its GUID.");
         ImGui::Separator();
-        if (EditorModal::button("Extract", "ok", ImVec2(Theme::dpi(100.0f), 0))){
+        if (EditorModal::button(ICON_FA_FILE_EXPORT " Extract", "ok", ImVec2(Theme::dpi(100.0f), 0))){
             extractClips();
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (EditorModal::button("Cancel", "cancel", ImVec2(Theme::dpi(100.0f), 0)))
+        if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel", ImVec2(Theme::dpi(100.0f), 0)))
             ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }
@@ -852,11 +852,11 @@ bool AsepriteImporterView::draw(const std::vector<fs::path>& selection){
         aseViewProblem(problem);
     ImGui::Separator();
     ImGui::BeginDisabled(touched.empty());
-    if (ImGui::Button("Revert"))
+    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Revert"))
         revert();
     UIProbe::item("asepriteImporter.revert");
     ImGui::SameLine();
-    if (ImGui::Button("Apply"))
+    if (ImGui::Button(ICON_FA_CHECK " Apply"))
         apply();
     UIProbe::item("asepriteImporter.apply");
     ImGui::EndDisabled();

@@ -16,6 +16,7 @@
 #include "window/EditorModal.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 
 #include <filesystem>
 #include <optional>
@@ -102,7 +103,7 @@ namespace {
             if (!Platform::openWithSystemDefault(kAsepriteSite, &error)) Out::warning("[Aseprite] %s", error.c_str());
         }
         ImGui::Separator();
-        if (EditorModal::button("Locate...", "locate")) {
+        if (EditorModal::button(ICON_FA_FOLDER_OPEN " Locate...", "locate")) {
             const std::string chosen = FileDialogs::openFileDialog("", FILE_DIALOG_ALL, false);
             if (!chosen.empty()) {
                 AppSettings::setExternalToolPath(kAsepriteToolKey, chosen);
@@ -114,7 +115,7 @@ namespace {
             }
         }
         ImGui::SameLine();
-        if (EditorModal::button("Close", "cancel")) {
+        if (EditorModal::button(ICON_FA_XMARK " Close", "cancel")) {
             state.failed.reset();
             ImGui::CloseCurrentPopup();
         }

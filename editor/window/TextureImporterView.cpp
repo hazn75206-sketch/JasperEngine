@@ -344,7 +344,7 @@ void TextureImporterView::drawGeneral(const ResolvedTextureSettings& r){
             if (assetPaths.size() == 1 && PsdLayerImporter::get().isLayered(assetPaths[0])){
                 std::shared_ptr<const SpriteSheetData> sheet = SpriteSheetPool::get(assetPaths[0]);
                 ImGui::TextDisabled("%d sprites; %s", sheet ? sheet->frameCount() : 0, PsdLayerImporter::prefabPathOf(assetPaths[0]).c_str());
-                if (ImGui::SmallButton("Reimport Layers")){
+                if (ImGui::SmallButton(ICON_FA_ROTATE " Reimport Layers")){
                     std::string error;
                     PsdLayerImporter::get().invalidate(assetPaths[0]);
                     if (!PsdLayerImporter::get().writePrefab(assetPaths[0], error)) Out::warning("%s: %s", assetPaths[0].c_str(), error.c_str());
@@ -367,7 +367,7 @@ void TextureImporterView::drawGeneral(const ResolvedTextureSettings& r){
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted("Presets");
     ImGui::TableSetColumnIndex(1);
-    if (ImGui::SmallButton("Presets##TexturePresets"))
+    if (ImGui::SmallButton(ICON_FA_BOOKMARK " Presets##TexturePresets"))
         ImGui::OpenPopup("##TextureImportPresets");
     if (ImGui::BeginPopup("##TextureImportPresets")){
         if (ImGui::MenuItem("Pixel Art")){
@@ -885,10 +885,10 @@ bool TextureImporterView::draw(const std::vector<fs::path>& selection){
 
     ImGui::Separator();
     ImGui::BeginDisabled(touched.empty());
-    if (ImGui::Button("Revert"))
+    if (ImGui::Button(ICON_FA_ROTATE_LEFT " Revert"))
         revert();
     ImGui::SameLine();
-    if (ImGui::Button("Apply"))
+    if (ImGui::Button(ICON_FA_CHECK " Apply"))
         apply();
     ImGui::EndDisabled();
     return true;
@@ -953,7 +953,7 @@ void TextureImporterView::drawPixelArtCleanup(const std::string& assetPath){
         ImGui::SetTooltip("Cook the fixed pixels instead of the source; the source file stays as it is. Applied at once as its own undo "
                           "step: Revert does not undo it, Ctrl+Z does.");
     ImGui::SameLine();
-    if (ImGui::SmallButton("Open in Cleanup Window"))
+    if (ImGui::SmallButton(ICON_FA_UP_RIGHT_FROM_SQUARE " Open in Cleanup Window"))
         getEditorHost().openPixelArtCleanup(project->normalizeToProjectRelative(project->getAssetsPath() / assetPath));
     if (!cleanupSummary.empty())
         ImGui::TextDisabled("%s", cleanupSummary.c_str());
@@ -1011,7 +1011,7 @@ void TextureImporterView::drawPixelArtNotes(const TextureImportSettings& setting
     }
     if (referenceCount > 0){
         const size_t count = referenceCount;
-        const std::string label = "Apply to " + std::to_string(count) + " Reference" + (count == 1 ? "" : "s");
+        const std::string label = std::string(ICON_FA_CHECK " Apply to ") + std::to_string(count) + " Reference" + (count == 1 ? "" : "s");
         ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
         ImGui::TextWrapped("%zu reference(s) in the open scenes are not filtered as this Filter Mode.", count);
         ImGui::PopStyleColor();

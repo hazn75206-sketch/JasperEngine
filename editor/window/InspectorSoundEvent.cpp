@@ -472,12 +472,12 @@ void editor::InspectorWindow::drawSoundEventAsset(const fs::path& asset) {
     separatorText("Audition");
     const bool layer = def.mode == SoundEventMode::Layer;
     ImGui::BeginDisabled(layer || def.clips.empty() || view.matching != nullptr);
-    if (ImGui::Button("Match Levels")) view.wantMatch = true;
+    if (ImGui::Button(ICON_FA_SLIDERS " Match Levels")) view.wantMatch = true;
     UIProbe::item("soundEvent.matchLevels");
     ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::BeginDisabled(def.clips.empty() || view.audition != nullptr);
-    if (ImGui::Button("Audition x8")) view.wantAudition = true;
+    if (ImGui::Button(ICON_FA_PLAY " Audition x8")) view.wantAudition = true;
     UIProbe::item("soundEvent.audition");
     ImGui::EndDisabled();
     if (view.playing >= 0) {

@@ -128,7 +128,7 @@ void RecorderWindow::show() {
         ImGui::TextColored(ImVec4(1.0f, 0.35f, 0.35f, 1.0f), "%s", session.overlayText().c_str());
     } else if (session.state() == recorder::State::Finalising) {
         ImGui::BeginDisabled();
-        ImGui::Button("Finalising...", ImVec2(-FLT_MIN, Theme::dpi(32.0f)));
+        ImGui::Button(ICON_FA_HOURGLASS " Finalising...", ImVec2(-FLT_MIN, Theme::dpi(32.0f)));
         ImGui::EndDisabled();
     } else {
         const bool blocked = current.kind == recorder::Kind::Movie && !movieAvailable;
@@ -239,9 +239,9 @@ void RecorderWindow::show() {
                 ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.6f, 0.3f, 1.0f));
                 ImGui::TextWrapped("Movie is not available: %s", ffmpeg.why.c_str());
                 ImGui::PopStyleColor();
-                if (ImGui::SmallButton("Open Preferences...") && openPreferences) openPreferences();
+                if (ImGui::SmallButton(ICON_FA_GEAR " Open Preferences...") && openPreferences) openPreferences();
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Look Again")) session.refreshFfmpeg();
+                if (ImGui::SmallButton(ICON_FA_MAGNIFYING_GLASS " Look Again")) session.refreshFfmpeg();
             }
         }
 
@@ -250,7 +250,7 @@ void RecorderWindow::show() {
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - browse);
         inputText("##folder", current.outputFolder);
         ImGui::SameLine();
-        if (ImGui::Button("Browse...")) {
+        if (ImGui::Button(ICON_FA_FOLDER_OPEN " Browse...")) {
             const std::string picked = FileDialogs::openFileDialog(FileUtils::pathToUtf8(outputFolder(current, projectPath)), FILE_DIALOG_ALL, true);
             if (!picked.empty()) current.outputFolder = picked;
         }
@@ -278,7 +278,7 @@ void RecorderWindow::show() {
     context.height = height;
     context.frame = current.kind == recorder::Kind::ImageSequence ? 0 : -1;
     ImGui::TextDisabled("%s", FileUtils::pathToUtf8(outputFile(current, projectPath, context)).c_str());
-    if (ImGui::SmallButton("Open Output Folder")) {
+    if (ImGui::SmallButton(ICON_FA_FOLDER_OPEN " Open Output Folder")) {
         std::error_code ec;
         const fs::path folder = outputFolder(current, projectPath);
         fs::create_directories(folder, ec);

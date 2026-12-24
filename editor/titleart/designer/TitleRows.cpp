@@ -12,6 +12,8 @@
 #include "math/Curve.h"
 #include "math/Vector3.h"
 
+#include "external/IconsFontAwesome6.h"
+
 #include "imgui.h"
 #include "imgui_internal.h"
 
@@ -915,7 +917,7 @@ void jasperengine::editor::titledesigner::fieldRow(RowContext& ctx, const std::v
         ctx.legendShown = true;
     }
     if (link) {
-        if (ui::docRowLink(rowId.c_str(), options, "Edit on its page" "##link") && ctx.host) ctx.host->selectNode(ctx.node);
+        if (ui::docRowLink(rowId.c_str(), options, ICON_FA_PEN " Edit on its page##link") && ctx.host) ctx.host->selectNode(ctx.node);
         return;
     }
 

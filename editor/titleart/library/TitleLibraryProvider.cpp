@@ -14,6 +14,7 @@
 #include "titleart/designer/TitleDesignerState.h"
 
 #include "imgui.h"
+#include "external/IconsFontAwesome6.h"
 #include "stb_image.h"
 #include "yaml-cpp/yaml.h"
 
@@ -267,7 +268,7 @@ namespace {
             ImGui::SameLine();
             bool closed = false;
             ImGui::BeginDisabled(!check.ok);
-            if (ImGui::Button("Save")) {
+            if (ImGui::Button(ICON_FA_FLOPPY_DISK " Save")) {
                 std::string error;
                 if (state.commit(titleart::Json::array({op}), check.undoName, &error)) {
                     closed = true;
@@ -278,7 +279,7 @@ namespace {
             }
             ImGui::EndDisabled();
             ImGui::SameLine();
-            if (ImGui::Button("Cancel")) closed = true;
+            if (ImGui::Button(ICON_FA_XMARK " Cancel")) closed = true;
             if (!check.ok) ImGui::TextColored(ImVec4(1, 0.45f, 0.35f, 1), "%s", check.error().c_str());
             else if (!dialogError.empty()) ImGui::TextColored(ImVec4(1, 0.45f, 0.35f, 1), "%s", dialogError.c_str());
             ImGui::InputText("Name", nameBuffer, sizeof(nameBuffer));
