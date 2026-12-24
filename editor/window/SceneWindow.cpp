@@ -2603,7 +2603,7 @@ void editor::SceneWindow::sceneEventHandler(SceneProject* sceneProject) {
             if (pendingIt != touchLookPending.end()){
                 sceneProject->needUpdateRender = true;
                 const float ease = sceneview::touchLookEase(io.DeltaTime);
-                const ImVec2 step = pendingIt->second * ease;
+                const ImVec2 step(pendingIt->second.x * ease, pendingIt->second.y * ease);
                 pendingIt->second.x -= step.x;
                 pendingIt->second.y -= step.y;
                 if (std::fabs(pendingIt->second.x) < 1e-4f && std::fabs(pendingIt->second.y) < 1e-4f){
