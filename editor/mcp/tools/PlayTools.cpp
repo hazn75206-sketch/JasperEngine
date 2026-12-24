@@ -2129,7 +2129,7 @@ void playStart(const CallPtr& call, const Json& sceneRef) {
                    "like the toolbar), or play the scene that loads it.");
         return;
     }
-    if (!cpp_support::kSupported && (!project->collectAllSceneCppScripts().empty() || project->hasNativeCppPlugins())) {
+    if (!cpp_support::kSupported && (!project->getBuildCppScripts().empty() || project->hasNativeCppPlugins())) {
         call->fail(cpp_support::kUnsupportedMessage);
         return;
     }

@@ -1212,7 +1212,7 @@ bool editor::Exporter::exportProject(Project* proj, const ExportConfig& cfg) {
 bool editor::Exporter::prepareBuildProfile() {
     if (!cpp_support::kSupported && project) {
         if (config.mode == ExportMode::SourceCode || config.method == BuildMethod::Compile ||
-            !project->collectAllSceneCppScripts().empty() || project->hasNativeCppPlugins()) {
+            !project->getBuildCppScripts().empty() || project->hasNativeCppPlugins()) {
             setError(std::string("Cannot export: ") + cpp_support::kUnsupportedMessage);
             return false;
         }
