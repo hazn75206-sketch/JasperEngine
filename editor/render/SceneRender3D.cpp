@@ -1667,7 +1667,6 @@ void editor::SceneRender3D::update(std::vector<Entity> selEntities, std::vector<
                 Transform& transform = scene->getComponent<Transform>(entity);
                 CameraComponent& cameraComp = scene->getComponent<CameraComponent>(entity);
                 if (transform.visible) {
-                    icons.add(GizmoIcon::Camera, transform.worldPosition, billboardScreenScale(transform.worldPosition, iconScale));
                     // a selected camera shows its whole frustum, near to far (Unity)
                     const bool cameraSelected = selectedEntities.find(entity) != selectedEntities.end();
                     Quaternion rotation;

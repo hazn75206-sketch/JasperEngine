@@ -51,6 +51,8 @@ namespace jasperengine::editor {
         std::map<uint32_t, ImVec2> lookReturnPos;
         // a right click that did not move the camera opens the lattice menu where it was
         std::map<uint32_t, float> rightClickTravel;
+        // pending rotation for touchscreen look drags (radians around the pivot)
+        std::map<uint32_t, ImVec2> touchLookPending;
         std::map<uint32_t, bool> latticeMenuRequested;
         std::map<uint32_t, ImVec2> latticeMenuPos;
         std::map<uint32_t, bool> focusCanvasOnNextFrame;
@@ -227,5 +229,7 @@ namespace jasperengine::editor {
         int getWidth(uint32_t sceneId) const;
         int getHeight(uint32_t sceneId) const;
         float getOverlayScale(uint32_t sceneId) const;
+        // the touch is on an active gizmo handle, so the drag must stay a left-button drag
+        bool isGizmoAtTouch(uint32_t sceneId) const;
     };
 }

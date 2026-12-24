@@ -26,9 +26,14 @@ std::string StatusBar::transientText;
 double StatusBar::transientUntil = 0.0;
 std::function<void()> StatusBar::versionControlSegment;
 std::function<void()> StatusBar::projectWorkSegment;
+std::function<void()> StatusBar::toolSegment;
 
 void StatusBar::setProjectWorkSegment(std::function<void()> draw) {
     projectWorkSegment = std::move(draw);
+}
+
+void StatusBar::setToolSegment(std::function<void()> draw) {
+    toolSegment = std::move(draw);
 }
 
 void StatusBar::setVersionControlSegment(std::function<void()> draw) {
@@ -62,6 +67,7 @@ void StatusBar::show() {
     const bool open = ImGui::BeginViewportSideBar("##StatusBar", viewport, ImGuiDir_Down, height, flags);
     ImGui::PopStyleVar(2);
     if (open) {
+        if (toolSegment) toolSegment();
         // texture and model cooks (S14 R23, S53 R13), on the left, one counter and one cancel:
         // "Cooking textures 12/40 · models 2/5"
         const TextureCookQueue::Progress cooks = TextureCookQueue::get().getProgress();

@@ -55,8 +55,8 @@ namespace jasperengine::editor {
         bool m_ffmpegUsable = false;
         bool m_editorVSyncEnabled = true;
         bool m_projectHubAlways = false;
-        int m_uiScalePercent = 100;
-        bool m_useNotchArea = false;
+        int m_uiScalePercent = static_cast<int>(AppSettings::defaultUiScale * 100.0f + 0.5f);
+        bool m_useNotchArea = AppSettings::defaultUseNotchArea;
         bool m_autosaveEnabled = true;
         int m_autosaveInterval = 60;
         bool m_networkOffline = false;

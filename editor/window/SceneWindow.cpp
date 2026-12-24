@@ -296,6 +296,7 @@ void editor::SceneWindow::resetProjectState() {
     lookActive.clear();
     lookReturnPos.clear();
     rightClickTravel.clear();
+    touchLookPending.clear();
     latticeMenuRequested.clear();
     latticeMenuPos.clear();
     focusCanvasOnNextFrame.clear();
@@ -329,6 +330,7 @@ void editor::SceneWindow::clearSceneState(uint32_t sceneId) {
     lookActive.erase(sceneId);
     lookReturnPos.erase(sceneId);
     rightClickTravel.erase(sceneId);
+    touchLookPending.erase(sceneId);
     latticeMenuRequested.erase(sceneId);
     latticeMenuPos.erase(sceneId);
     LatticeEditorOps::clearSelectedPoints(sceneId);
@@ -2438,7 +2440,8 @@ void editor::SceneWindow::sceneEventHandler(SceneProject* sceneProject) {
         // X11 still delivers motion queued before the pointer was warped to the centre,
         // which converts to one huge delta, so the first motion of a look is discarded.
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
-            resyncLookDelta[sceneId] = true;
+            // A touchscreen starts its drag at the same origin it hovered, with no warp to drop.
+            resyncLookDelta[sceneId] = io.MouseSource != ImGuiMouseSource_TouchScreen;
             // Remember where the look began so we can restore it on release (see below)
             lookActive[sceneId] = true;
             lookReturnPos[sceneId] = mousePos;
@@ -2538,13 +2541,19 @@ void editor::SceneWindow::sceneEventHandler(SceneProject* sceneProject) {
                 }
 
                 rightClickTravel[sceneId] += std::fabs(lookDeltaX) + std::fabs(lookDeltaY);
-                camera->rotateView(-0.1 * lookDeltaX);
-                camera->elevateView(-0.1 * lookDeltaY);
+                if (io.MouseSource == ImGuiMouseSource_TouchScreen){
+                    ImVec2& pending = touchLookPending[sceneId];
+                    pending.x += -0.1f * lookDeltaX;
+                    pending.y += -0.1f * lookDeltaY;
+                }else{
+                    camera->rotateView(-0.1 * lookDeltaX);
+                    camera->elevateView(-0.1 * lookDeltaY);
 
-                // Restore up vector after rotation (fixes Y-snap leaving Z as up)
-                Vector3 dir = camera->getWorldDirection().normalize();
-                if (std::abs(dir.y) < 0.99f) {
-                    camera->setUp(0, 1, 0);
+                    // Restore up vector after rotation (fixes Y-snap leaving Z as up)
+                    Vector3 dir = camera->getWorldDirection().normalize();
+                    if (std::abs(dir.y) < 0.99f) {
+                        camera->setUp(0, 1, 0);
+                    }
                 }
 
                 // Camera Speed (the Scene Camera settings): the wheel steps it while flying
@@ -2581,6 +2590,30 @@ void editor::SceneWindow::sceneEventHandler(SceneProject* sceneProject) {
                     if (std::abs(dir.y) < 0.99f && camera->getUp() != Vector3(0, 1, 0)) {
                         camera->setUp(0, 1, 0);
                     }
+                }
+            }
+        }
+
+        // Touchscreen look drags build a pending rotation that this eases out, independent
+        // of the frame rate and of the touch's own event spacing.
+        if (axisLocked){
+            touchLookPending.erase(sceneId);
+        }else{
+            auto pendingIt = touchLookPending.find(sceneId);
+            if (pendingIt != touchLookPending.end()){
+                sceneProject->needUpdateRender = true;
+                const float ease = sceneview::touchLookEase(io.DeltaTime);
+                const ImVec2 step = pendingIt->second * ease;
+                pendingIt->second.x -= step.x;
+                pendingIt->second.y -= step.y;
+                if (std::fabs(pendingIt->second.x) < 1e-4f && std::fabs(pendingIt->second.y) < 1e-4f){
+                    touchLookPending.erase(pendingIt);
+                }
+                if (std::fabs(step.x) > 1e-5f || std::fabs(step.y) > 1e-5f){
+                    camera->rotateView(step.x);
+                    camera->elevateView(step.y);
+                    Vector3 dir = camera->getWorldDirection().normalize();
+                    if (std::abs(dir.y) < 0.99f) camera->setUp(0, 1, 0);
                 }
             }
         }
@@ -4245,6 +4278,15 @@ int editor::SceneWindow::getHeight(uint32_t sceneId) const{
 
 float editor::SceneWindow::getOverlayScale(uint32_t sceneId) const {
     return canvasDpi(sceneId) * canvasEngineScale(sceneId).x;
+}
+
+bool editor::SceneWindow::isGizmoAtTouch(uint32_t sceneId) const {
+    if (!project) return false;
+    const SceneProject* sceneProject = project->getScene(sceneId);
+    if (!sceneProject || !sceneProject->sceneRender) return false;
+    if (sceneProject->sceneRender->getCursorSelected() == CursorSelected::HAND) return false;
+    if (SceneTools::active(sceneId)) return false;
+    return sceneProject->sceneRender->isAnyGizmoSideSelected();
 }
 
 // ---- S41 R21: Pixel Zoom

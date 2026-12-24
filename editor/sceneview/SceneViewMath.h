@@ -47,6 +47,8 @@ namespace jasperengine::editor::sceneview {
     float flyAccelerationFactor(float seconds, bool acceleration);
     // the wheel during a fly: the speed one notch up or down, kept in [speedMin, speedMax]
     float stepFlySpeed(float speed, float wheel, const SceneCameraSettings& settings);
+    // touchscreen camera look: share of the pending rotation applied this frame
+    float touchLookEase(float dt, float timeConstant = 0.07f);
 
     // R25: the rulers' major step in world units for a view showing `unitsPerPixel`: 1, 2 or
     // 5 times a power of ten whose spacing is within [minPixels, maxPixels]; 2.5 times one

@@ -12,6 +12,7 @@
 #include "AppSettings.h"
 #include "Theme.h"
 #include "window/SceneWindow.h"
+#include "window/StatusBar.h"
 #include "Out.h"
 #include "renderer/Renderer.h"
 #include "mcp/McpServer.h"
@@ -97,21 +98,33 @@ AndroidState state;
 
 struct TouchPoint{
     int32_t id = -1;
-    enum class Mode{ Joystick, Camera } mode = Mode::Camera;
+    enum class Mode{ MoveStick, FlyStick, ScenePending, SceneCamera, SceneGizmo } mode = Mode::ScenePending;
     float startX = 0.0f;
     float startY = 0.0f;
     float x = 0.0f;
     float y = 0.0f;
-    bool cameraDragging = false;
+    bool dragStarted = false;
+    int hoverFrame = 0;
 };
 
 struct TouchState{
     TouchPoint points[8];
     int pointCount = 0;
-    bool joyForward = false;
-    bool joyBack = false;
-    bool joyLeft = false;
-    bool joyRight = false;
+    bool moveForward = false;
+    bool moveBack = false;
+    bool moveLeft = false;
+    bool moveRight = false;
+    bool flyForward = false;
+    bool flyBack = false;
+    bool flyUp = false;
+    bool flyDown = false;
+    bool keyW = false;
+    bool keyS = false;
+    bool keyA = false;
+    bool keyD = false;
+    bool keyE = false;
+    bool keyQ = false;
+    int frameSerial = 0;
     bool pendingClick = false;
     bool pendingRelease = false;
     float clickX = 0.0f;
@@ -123,6 +136,9 @@ struct TouchState{
     char consoleInput[1024] = {};
     std::string consoleOutput = "call <tool> <json>  |  list";
 };
+
+void tryStartSceneDrag(TouchPoint& p);
+void advancePendingSceneDrags();
 
 TouchState touch;
 
@@ -205,6 +221,8 @@ struct MobileSceneLayout{
     float lookTop = 0.0f;
     float joyX = 0.0f;
     float joyY = 0.0f;
+    float flyX = 0.0f;
+    float flyY = 0.0f;
     float joyRadius = 0.0f;
 };
 
@@ -238,50 +256,87 @@ MobileSceneLayout getMobileSceneLayout(){
     layout.lookTop = y + std::min(56.0f * scale, height * 0.30f);
     layout.joyX = x + margin + radius;
     layout.joyY = y + height - margin - radius;
+    layout.flyX = x + width - margin - radius;
+    layout.flyY = y + height - margin - radius;
     layout.joyRadius = radius;
     return layout;
 }
 
-bool inJoystick(const MobileSceneLayout& layout, float x, float y){
-    if (!layout.active) return false;
-    const float dx = x - layout.joyX;
-    const float dy = y - layout.joyY;
-    const float reach = layout.joyRadius * 1.25f;
+bool inStick(float x, float y, float baseX, float baseY, float radius){
+    const float dx = x - baseX;
+    const float dy = y - baseY;
+    const float reach = radius * 1.25f;
     return dx * dx + dy * dy <= reach * reach;
+}
+
+bool inMoveJoystick(const MobileSceneLayout& layout, float x, float y){
+    return layout.active && inStick(x, y, layout.joyX, layout.joyY, layout.joyRadius);
+}
+
+bool inFlyJoystick(const MobileSceneLayout& layout, float x, float y){
+    return layout.active && inStick(x, y, layout.flyX, layout.flyY, layout.joyRadius);
 }
 
 bool inCameraZone(const MobileSceneLayout& layout, float x, float y){
     if (!layout.active) return false;
     return x >= layout.viewX && x <= layout.viewX + layout.viewWidth &&
            y >= layout.lookTop && y <= layout.viewY + layout.viewHeight &&
-           !inJoystick(layout, x, y);
+           !inMoveJoystick(layout, x, y) && !inFlyJoystick(layout, x, y);
 }
 
-void setJoystickKeys(bool forward, bool back, bool left, bool right){
+void applyJoystickKeys(){
     ImGuiIO& io = ImGui::GetIO();
-    if (forward != touch.joyForward){
-        io.AddKeyEvent(ImGuiKey_W, forward);
-        touch.joyForward = forward;
-    }
-    if (back != touch.joyBack){
-        io.AddKeyEvent(ImGuiKey_S, back);
-        touch.joyBack = back;
-    }
-    if (left != touch.joyLeft){
-        io.AddKeyEvent(ImGuiKey_A, left);
-        touch.joyLeft = left;
-    }
-    if (right != touch.joyRight){
-        io.AddKeyEvent(ImGuiKey_D, right);
-        touch.joyRight = right;
-    }
+    auto apply = [&](ImGuiKey key, bool down, bool& state){
+        if (down != state){
+            io.AddKeyEvent(key, down);
+            state = down;
+        }
+    };
+    apply(ImGuiKey_W, touch.moveForward || touch.flyForward, touch.keyW);
+    apply(ImGuiKey_S, touch.moveBack || touch.flyBack, touch.keyS);
+    apply(ImGuiKey_A, touch.moveLeft, touch.keyA);
+    apply(ImGuiKey_D, touch.moveRight, touch.keyD);
+    apply(ImGuiKey_E, touch.flyUp, touch.keyE);
+    apply(ImGuiKey_Q, touch.flyDown, touch.keyQ);
 }
 
-void updateJoystick(const TouchPoint& p, float radius){
+void clearMoveJoystick(){
+    touch.moveForward = touch.moveBack = touch.moveLeft = touch.moveRight = false;
+    applyJoystickKeys();
+}
+
+void clearFlyJoystick(){
+    touch.flyForward = touch.flyBack = touch.flyUp = touch.flyDown = false;
+    applyJoystickKeys();
+}
+
+void clearJoystickKeys(){
+    touch.moveForward = touch.moveBack = touch.moveLeft = touch.moveRight = false;
+    touch.flyForward = touch.flyBack = touch.flyUp = touch.flyDown = false;
+    applyJoystickKeys();
+}
+
+void updateMoveJoystick(const TouchPoint& p, float radius){
     const float dx = p.x - p.startX;
     const float dy = p.startY - p.y;
     const float deadZone = radius * 0.25f;
-    setJoystickKeys(dy > deadZone, dy < -deadZone, dx < -deadZone, dx > deadZone);
+    touch.moveForward = dy > deadZone;
+    touch.moveBack = dy < -deadZone;
+    touch.moveLeft = dx < -deadZone;
+    touch.moveRight = dx > deadZone;
+    applyJoystickKeys();
+}
+
+// Right stick: horizontal drives forward/back, vertical drives altitude (E/Q).
+void updateFlyJoystick(const TouchPoint& p, float radius){
+    const float dx = p.x - p.startX;
+    const float dy = p.startY - p.y;
+    const float deadZone = radius * 0.25f;
+    touch.flyForward = dx > deadZone;
+    touch.flyBack = dx < -deadZone;
+    touch.flyUp = dy > deadZone;
+    touch.flyDown = dy < -deadZone;
+    applyJoystickKeys();
 }
 
 ImGuiWindow* scrollableTouchWindow(float dx, float dy){
@@ -300,6 +355,8 @@ void resetTouchScroll(){
 }
 
 void androidAfterNewFrame(){
+    touch.frameSerial++;
+    advancePendingSceneDrags();
     if (!uiScroll.candidate && !uiScroll.scrolling) return;
     ImGuiIO& io = ImGui::GetIO();
     if (uiScroll.candidate && !uiScroll.scrolling){
@@ -334,16 +391,33 @@ void beginCameraDrag(TouchPoint& p){
     io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
     io.AddMousePosEvent(p.startX, p.startY);
     io.AddMouseButtonEvent(1, true);
-    p.cameraDragging = true;
+    p.dragStarted = true;
 }
 
 void endCameraDrag(TouchPoint& p){
-    if (!p.cameraDragging) return;
+    if (!p.dragStarted) return;
     ImGuiIO& io = ImGui::GetIO();
     io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
     io.AddMousePosEvent(p.x, p.y);
     io.AddMouseButtonEvent(1, false);
-    p.cameraDragging = false;
+    p.dragStarted = false;
+}
+
+void beginGizmoDrag(TouchPoint& p){
+    ImGuiIO& io = ImGui::GetIO();
+    io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
+    io.AddMousePosEvent(p.startX, p.startY);
+    io.AddMouseButtonEvent(0, true);
+    p.dragStarted = true;
+}
+
+void endGizmoDrag(TouchPoint& p){
+    if (!p.dragStarted) return;
+    ImGuiIO& io = ImGui::GetIO();
+    io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
+    io.AddMousePosEvent(p.x, p.y);
+    io.AddMouseButtonEvent(0, false);
+    p.dragStarted = false;
 }
 
 void queueClick(const TouchPoint& p){
@@ -352,13 +426,45 @@ void queueClick(const TouchPoint& p){
     touch.clickY = p.startY;
 }
 
+bool sceneTouchOnGizmo(){
+    App& app = Backend::getApp();
+    Project* project = app.getProject();
+    SceneProject* scene = project ? project->getSelectedScene() : nullptr;
+    SceneWindow* sceneWindow = app.getSceneWindow();
+    return scene && sceneWindow && sceneWindow->isGizmoAtTouch(scene->id);
+}
+
+void tryStartSceneDrag(TouchPoint& p){
+    if (p.mode != TouchPoint::Mode::ScenePending || p.dragStarted) return;
+    const float dx = p.x - p.startX;
+    const float dy = p.y - p.startY;
+    const float slop = 10.0f * androidControlScale();
+    if (dx * dx + dy * dy <= slop * slop) return;
+    if (sceneTouchOnGizmo()){
+        p.mode = TouchPoint::Mode::SceneGizmo;
+        beginGizmoDrag(p);
+    }else{
+        p.mode = TouchPoint::Mode::SceneCamera;
+        beginCameraDrag(p);
+    }
+}
+
+// A fast flick can cross the slop before the hover frame has drawn; retry once it has.
+void advancePendingSceneDrags(){
+    for (int i = 0; i < touch.pointCount; i++){
+        TouchPoint& p = touch.points[i];
+        if (p.mode != TouchPoint::Mode::ScenePending || p.dragStarted) continue;
+        if (touch.frameSerial >= p.hoverFrame + 2) tryStartSceneDrag(p);
+    }
+}
+
 void cancelAllTouches(){
     for (int i = 0; i < touch.pointCount; i++){
-        if (touch.points[i].mode == TouchPoint::Mode::Camera)
-            endCameraDrag(touch.points[i]);
+        if (touch.points[i].mode == TouchPoint::Mode::SceneCamera) endCameraDrag(touch.points[i]);
+        else if (touch.points[i].mode == TouchPoint::Mode::SceneGizmo) endGizmoDrag(touch.points[i]);
     }
     touch.pointCount = 0;
-    setJoystickKeys(false, false, false, false);
+    clearJoystickKeys();
 }
 
 void runConsoleCommand(){
@@ -393,6 +499,16 @@ void runConsoleCommand(){
     mcp::McpServer::get().runLocal(tool, args, "android-console", [](const mcp::ToolResult& result){
         touch.consoleOutput = result.text.empty() ? (result.isError ? "Failed" : "Done") : result.text;
     });
+}
+
+void drawAndroidCliSegment(){
+    App& app = Backend::getApp();
+    if (app.isProjectHubOpen() || app.isProjectLoading()) return;
+    const char* label = touch.consoleOpen ? "CLI v" : "CLI >";
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, 0.0f));
+    if (ImGui::SmallButton(label)) touch.consoleOpen = !touch.consoleOpen;
+    ImGui::PopStyleVar();
+    ImGui::SameLine();
 }
 
 void logInfo(const char* format, ...){
@@ -805,63 +921,44 @@ void androidOverlay(){
     if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f) return;
     ImDrawList* drawList = ImGui::GetForegroundDrawList();
     const MobileSceneLayout layout = getMobileSceneLayout();
-    if (!layout.active && (touch.joyForward || touch.joyBack || touch.joyLeft || touch.joyRight)){
-        setJoystickKeys(false, false, false, false);
-    }
+    const bool anyJoystick = touch.moveForward || touch.moveBack || touch.moveLeft || touch.moveRight ||
+                             touch.flyForward || touch.flyBack || touch.flyUp || touch.flyDown;
+    if (!layout.active && anyJoystick) clearJoystickKeys();
     if (layout.active){
         const float radius = layout.joyRadius;
-        float baseX = layout.joyX;
-        float baseY = layout.joyY;
-        float knobX = baseX;
-        float knobY = baseY;
-        for (int i = 0; i < touch.pointCount; i++){
-            const TouchPoint& p = touch.points[i];
-            if (p.mode != TouchPoint::Mode::Joystick) continue;
-            baseX = p.startX;
-            baseY = p.startY;
-            const float dx = p.x - p.startX;
-            const float dy = p.y - p.startY;
-            const float length = std::sqrt(dx * dx + dy * dy);
-            const float scale = length > radius ? radius / length : 1.0f;
-            knobX = baseX + dx * scale;
-            knobY = baseY + dy * scale;
-            break;
-        }
         drawList->PushClipRect(ImVec2(layout.viewX, layout.viewY),
                                ImVec2(layout.viewX + layout.viewWidth, layout.viewY + layout.viewHeight), true);
         // Godot's default VirtualJoystick theme: a hollow light-grey ring and a dark translucent tip.
         const ImU32 ringColor = IM_COL32(204, 204, 204, 255);
         const ImU32 tipColor = IM_COL32(26, 26, 26, 153);
-        drawList->AddCircle(ImVec2(baseX, baseY), radius, ringColor, 48, std::max(2.0f, 4.0f * androidControlScale()));
-        drawList->AddCircleFilled(ImVec2(knobX, knobY), radius * 0.5f, tipColor, 32);
-        const char* hint = "Joystick move  ·  Drag to look";
+        const float ringWidth = std::max(2.0f, 4.0f * androidControlScale());
+        auto drawStick = [&](float baseX, float baseY, TouchPoint::Mode mode){
+            float knobX = baseX;
+            float knobY = baseY;
+            for (int i = 0; i < touch.pointCount; i++){
+                const TouchPoint& p = touch.points[i];
+                if (p.mode != mode) continue;
+                baseX = p.startX;
+                baseY = p.startY;
+                const float dx = p.x - p.startX;
+                const float dy = p.y - p.startY;
+                const float length = std::sqrt(dx * dx + dy * dy);
+                const float scale = length > radius ? radius / length : 1.0f;
+                knobX = baseX + dx * scale;
+                knobY = baseY + dy * scale;
+                break;
+            }
+            drawList->AddCircle(ImVec2(baseX, baseY), radius, ringColor, 48, ringWidth);
+            drawList->AddCircleFilled(ImVec2(knobX, knobY), radius * 0.5f, tipColor, 32);
+        };
+        drawStick(layout.joyX, layout.joyY, TouchPoint::Mode::MoveStick);
+        drawStick(layout.flyX, layout.flyY, TouchPoint::Mode::FlyStick);
+        const char* hint = "Move  ·  Fly  ·  Drag to look";
         const ImVec2 hintSize = ImGui::CalcTextSize(hint);
         drawList->AddText(ImVec2(layout.viewX + (layout.viewWidth - hintSize.x) * 0.5f,
                                  layout.viewY + layout.viewHeight - hintSize.y - Theme::dpi(10.0f)),
                           IM_COL32(255, 255, 255, 110), hint);
         drawList->PopClipRect();
-    }
-
-    App& app = Backend::getApp();
-    if (!app.isProjectHubOpen() && !app.isProjectLoading()){
-        if (const ImGuiViewport* viewport = ImGui::GetMainViewport()){
-            const ImGuiStyle& style = ImGui::GetStyle();
-            const float margin = Theme::dpi(8.0f);
-            const char* label = touch.consoleOpen ? "CLI v" : "CLI >";
-            const ImVec2 textSize = ImGui::CalcTextSize(label);
-            const float buttonWidth = textSize.x + 2.0f * style.FramePadding.x;
-            const float buttonHeight = ImGui::GetFrameHeight();
-            const float windowWidth = buttonWidth + 2.0f * style.WindowPadding.x;
-            const ImVec2 workPos = viewport->WorkPos;
-            const ImVec2 workSize = viewport->WorkSize;
-            ImGui::SetNextWindowPos(ImVec2(workPos.x + workSize.x - windowWidth - margin, workPos.y + margin), ImGuiCond_Always);
-            ImGui::SetNextWindowBgAlpha(0.45f);
-            if (ImGui::Begin("##android_tools", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
-                             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove)){
-                if (ImGui::Button(label, ImVec2(buttonWidth, buttonHeight))) touch.consoleOpen = !touch.consoleOpen;
-            }
-            ImGui::End();
-        }
     }
 
     if (touch.consoleOpen){
@@ -935,6 +1032,7 @@ void createRendererAndStart(){
         appendJavaStartupLog("native: initializing editor windows");
         logInfo("Initializing editor windows and settings");
         app.setup();
+        StatusBar::setToolSegment(&drawAndroidCliSegment);
         appendJavaStartupLog("native: editor windows ready");
         ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_ViewportsEnable;
         logInfo("Editor app setup complete");
@@ -1069,13 +1167,24 @@ int32_t handleInput(struct android_app* app, AInputEvent* event){
         const float x = AMotionEvent_getX(event, pointerIndex);
         const float y = AMotionEvent_getY(event, pointerIndex);
         const MobileSceneLayout layout = getMobileSceneLayout();
-        if (inJoystick(layout, x, y)){
-            TouchPoint* p = addTouch(id, x, y, TouchPoint::Mode::Joystick);
-            if (p) updateJoystick(*p, layout.joyRadius);
+        if (inMoveJoystick(layout, x, y)){
+            TouchPoint* p = addTouch(id, x, y, TouchPoint::Mode::MoveStick);
+            if (p) updateMoveJoystick(*p, layout.joyRadius);
+            return 1;
+        }
+        if (inFlyJoystick(layout, x, y)){
+            TouchPoint* p = addTouch(id, x, y, TouchPoint::Mode::FlyStick);
+            if (p) updateFlyJoystick(*p, layout.joyRadius);
             return 1;
         }
         if (inCameraZone(layout, x, y)){
-            addTouch(id, x, y, TouchPoint::Mode::Camera);
+            TouchPoint* p = addTouch(id, x, y, TouchPoint::Mode::ScenePending);
+            if (p){
+                p->hoverFrame = touch.frameSerial;
+                ImGuiIO& io = ImGui::GetIO();
+                io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
+                io.AddMousePosEvent(x, y);
+            }
             return 1;
         }
         if (!uiScroll.candidate && !uiScroll.scrolling){
@@ -1107,15 +1216,17 @@ int32_t handleInput(struct android_app* app, AInputEvent* event){
             handled = true;
             p->x = x;
             p->y = y;
-            if (p->mode == TouchPoint::Mode::Joystick){
+            if (p->mode == TouchPoint::Mode::MoveStick){
                 const float radius = layout.active ? layout.joyRadius : std::max(40.0f, 0.10f * std::min(state.width, state.height));
-                updateJoystick(*p, radius);
-            }else if (!p->cameraDragging){
-                const float dx = p->x - p->startX;
-                const float dy = p->y - p->startY;
-                const float slop = 10.0f * androidControlScale();
-                if (dx * dx + dy * dy > slop * slop) beginCameraDrag(*p);
-            }else{
+                updateMoveJoystick(*p, radius);
+            }else if (p->mode == TouchPoint::Mode::FlyStick){
+                const float radius = layout.active ? layout.joyRadius : std::max(40.0f, 0.10f * std::min(state.width, state.height));
+                updateFlyJoystick(*p, radius);
+            }else if (p->mode == TouchPoint::Mode::ScenePending){
+                // Wait for the hover frame that the touch-down position requested.
+                if (touch.frameSerial <= p->hoverFrame) continue;
+                tryStartSceneDrag(*p);
+            }else if (p->dragStarted){
                 ImGuiIO& io = ImGui::GetIO();
                 io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
                 io.AddMousePosEvent(p->x, p->y);
@@ -1143,12 +1254,21 @@ int32_t handleInput(struct android_app* app, AInputEvent* event){
         if (p){
             p->x = x;
             p->y = y;
-            if (p->mode == TouchPoint::Mode::Joystick){
-                setJoystickKeys(false, false, false, false);
-            }else if (p->cameraDragging){
-                endCameraDrag(*p);
-            }else{
-                queueClick(*p);
+            if (p->mode == TouchPoint::Mode::MoveStick){
+                clearMoveJoystick();
+            }else if (p->mode == TouchPoint::Mode::FlyStick){
+                clearFlyJoystick();
+            }else if (p->mode == TouchPoint::Mode::SceneGizmo){
+                if (p->dragStarted) endGizmoDrag(*p);
+                else queueClick(*p);
+            }else if (p->mode == TouchPoint::Mode::SceneCamera){
+                if (p->dragStarted) endCameraDrag(*p);
+                else queueClick(*p);
+            }else if (p->mode == TouchPoint::Mode::ScenePending){
+                const float dx = p->x - p->startX;
+                const float dy = p->y - p->startY;
+                const float slop = 10.0f * androidControlScale();
+                if (dx * dx + dy * dy <= slop * slop) queueClick(*p);
             }
             removeTouch(id);
             return 1;

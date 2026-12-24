@@ -129,6 +129,18 @@ TEST(SceneViewMath, FlySpeed) {
     EXPECT_GT(farClip, 100.0f);
 }
 
+TEST(SceneViewMath, TouchLookEase) {
+    // exponential ease: frame-rate independent, never all at once or none
+    EXPECT_FLOAT_EQ(sceneview::touchLookEase(0.0f), 0.0f);
+    const float at60 = sceneview::touchLookEase(1.0f / 60.0f);
+    const float at120 = sceneview::touchLookEase(1.0f / 120.0f);
+    EXPECT_GT(at60, 0.0f);
+    EXPECT_LT(at60, 1.0f);
+    // two half-step frames leave the same remainder as one full step
+    EXPECT_NEAR(1.0f - (1.0f - at120) * (1.0f - at120), at60, 1e-5f);
+    EXPECT_FLOAT_EQ(sceneview::touchLookEase(1.0f / 60.0f, 0.0f), 1.0f);
+}
+
 TEST(SceneViewMath, CameraSettingsClamp) {
     SceneCameraSettings settings;
     settings.fieldOfView = 400.0f;

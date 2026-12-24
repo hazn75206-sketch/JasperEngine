@@ -549,6 +549,13 @@ public:
     static void setTitleLibrarySettings(const YAML::Node& node);
 
     // Editor UI Scale (Preferences): multiplies the display scale the system reports
+#if defined(__ANDROID__)
+    static constexpr float defaultUiScale = 0.75f;
+    static constexpr bool defaultUseNotchArea = true;
+#else
+    static constexpr float defaultUiScale = 1.0f;
+    static constexpr bool defaultUseNotchArea = false;
+#endif
     static float getUiScale();
     static void setUiScale(float scale);
 

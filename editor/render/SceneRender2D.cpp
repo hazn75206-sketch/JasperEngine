@@ -1041,7 +1041,6 @@ void editor::SceneRender2D::update(std::vector<Entity> selEntities, std::vector<
                 CameraComponent& cameraComp = scene->getComponent<CameraComponent>(entity);
 
                 if (transform.visible && !displaySettings.hideCameraView){
-                    icons.add(GizmoIcon::Camera, transform.worldPosition, billboardScreenScale(transform.worldPosition, iconScale));
                     Quaternion rotation;
                     rotation.fromRotationMatrix(cameraComp.viewMatrix.inverse());
                     // a selected camera shows its whole frustum, near to far (Unity)

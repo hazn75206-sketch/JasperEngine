@@ -196,3 +196,8 @@ std::string sceneview::formatLength(double length, bool metres){
     }
     return text;
 }
+
+float sceneview::touchLookEase(float dt, float timeConstant){
+    if (!(timeConstant > 0.0f)) return 1.0f;
+    return 1.0f - std::exp(-std::max(dt, 0.0f) / timeConstant);
+}

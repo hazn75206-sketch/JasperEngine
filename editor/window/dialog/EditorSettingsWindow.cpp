@@ -488,10 +488,11 @@ void EditorSettingsWindow::drawGeneralSettings() {
         }
 
         if (settingsui::beginRow("preferences.ui_scale")) {
+            const int defaultPercent = static_cast<int>(AppSettings::defaultUiScale * 100.0f + 0.5f);
             if (prefsBeginSettingsRow("UI Scale",
                                  "Size of the editor text and panels, on top of the display scale the system reports.",
-                                 m_uiScalePercent != 100)) {
-                m_uiScalePercent = 100;
+                                 m_uiScalePercent != defaultPercent)) {
+                m_uiScalePercent = defaultPercent;
             }
             static constexpr int uiScalePercents[] = { 50, 75, 90, 100, 110, 125, 150, 175, 200, 250, 300 };
             ImGui::SetNextItemWidth(Theme::dpi(100.0f));
@@ -511,8 +512,8 @@ void EditorSettingsWindow::drawGeneralSettings() {
         if (settingsui::beginRow("preferences.notch_area")) {
             if (prefsBeginSettingsRow("Use Notch Area",
                                  "Let the editor draw inside the display cutout area. Off keeps controls clear of notches.",
-                                 m_useNotchArea)) {
-                m_useNotchArea = false;
+                                 m_useNotchArea != AppSettings::defaultUseNotchArea)) {
+                m_useNotchArea = AppSettings::defaultUseNotchArea;
             }
             ImGui::Checkbox("##UseNotchArea", &m_useNotchArea);
         }

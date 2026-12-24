@@ -27,6 +27,8 @@ namespace jasperengine::editor {
         static void setVersionControlSegment(std::function<void()> draw);
         // The open project's background work on the bar's left ("Cooking scenes 3/41" with Cancel)
         static void setProjectWorkSegment(std::function<void()> draw);
+        // Platform-specific leading controls drawn at the start of the bar (the Android CLI toggle)
+        static void setToolSegment(std::function<void()> draw);
 
     private:
         std::function<void()> openAssetPipeline;
@@ -34,6 +36,7 @@ namespace jasperengine::editor {
         static double transientUntil;
         static std::function<void()> versionControlSegment;
         static std::function<void()> projectWorkSegment;
+        static std::function<void()> toolSegment;
     };
 
 }
