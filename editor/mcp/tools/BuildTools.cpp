@@ -14,6 +14,7 @@
 // watcher thread forwards its progress and log lines (Out) into the McpJob.
 #include "export/PlayContentCheck.h"
 #include "util/CppIdentifier.h"
+#include "util/CppSupport.h"
 #include "McpTools.h"
 #include "util/BuildDiagnostics.h"
 #include "util/SourceLocation.h"
@@ -976,8 +977,13 @@ void buildProjectTool(const CallPtr& call) {
     ExportMode mode;
     // desktop and web are player builds for this computer and for the web (S30 R32)
     BuildPlatform platform = hostBuildPlatform();
-    if (modeText == "source" || modeText == "source_code" || modeText == "sourcecode") mode = ExportMode::SourceCode;
-    else if (modeText == "player" || modeText == "desktop" || modeText == "web") {
+    if (modeText == "source" || modeText == "source_code" || modeText == "sourcecode") {
+        if (!cpp_support::kSupported) {
+            call->fail(cpp_support::kUnsupportedMessage);
+            return;
+        }
+        mode = ExportMode::SourceCode;
+    } else if (modeText == "player" || modeText == "desktop" || modeText == "web") {
         mode = ExportMode::Player;
         if (modeText == "web") platform = BuildPlatform::Web;
         if (modeText == "player") platform = defaultPlatform;

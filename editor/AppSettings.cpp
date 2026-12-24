@@ -1203,6 +1203,17 @@ void AppSettings::addToRecentProjects(const std::filesystem::path& path, bool ne
         saveSettings();
 }
 
+void AppSettings::forgetProject(const std::filesystem::path& path) {
+    hub::recent::remove(recentProjects, path);
+    auto normalized = [](const std::filesystem::path& value) {
+        std::error_code ec;
+        const std::filesystem::path resolved = std::filesystem::weakly_canonical(value, ec);
+        return ec ? value.lexically_normal() : resolved;
+    };
+    if (!lastProjectPath.empty() && normalized(lastProjectPath) == normalized(path)) lastProjectPath.clear();
+    saveSettings();
+}
+
 void AppSettings::clearRecentProjects() {
     recentProjects.clear();
     saveSettings();

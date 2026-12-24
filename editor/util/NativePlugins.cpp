@@ -4,6 +4,7 @@
 #include "NativePlugins.h"
 
 #include "asset/AssetTypes.h"
+#include "util/CppSupport.h"
 #include "util/FileUtils.h"
 #include "util/NativePluginMerge.h"
 #include "util/SafeWrite.h"
@@ -1050,6 +1051,10 @@ bool NativePlugins::createFolder(const fs::path& projectPath, const std::string&
     }
     const auto& names = platformNames();
     for (const std::string& platform : platforms){
+        if (!cpp_support::kSupported && platform == "cpp"){
+            error = cpp_support::kUnsupportedMessage;
+            return false;
+        }
         if (std::find(names.begin(), names.end(), platform) == names.end()){
             error = "unknown platform folder \"" + platform + "\" (android, apple, ios, macos, web, cpp)";
             return false;
@@ -1082,6 +1087,7 @@ std::string NativePlugins::validate(const CreateOptions& o){
     if (javaKeywords().count(o.name)) return "name \"" + o.name + "\" is a reserved word";
     if (o.platforms.empty()) return "platforms must list at least one of android, ios, macos, web, cpp";
     for (const std::string& platform : o.platforms){
+        if (!cpp_support::kSupported && platform == "cpp") return cpp_support::kUnsupportedMessage;
         if (platform != "android" && platform != "ios" && platform != "macos" && platform != "web" && platform != "cpp"){
             return "unknown platform \"" + platform + "\" (android, ios, macos, web, cpp)";
         }

@@ -65,6 +65,7 @@
 #include "pool/SoundPool.h"
 #include "subsystem/AudioSystem.h"
 #include "Project.h"
+#include "util/CppSupport.h"
 #include "recorder/RecorderSession.h"
 #include "Screen.h"
 #include "command/CommandHandle.h"
@@ -2126,6 +2127,10 @@ void playStart(const CallPtr& call, const Json& sceneRef) {
     if (!sp->scene || !sp->opened) {
         call->fail("Scene \"" + sp->name + "\" is not open in the editor; open it first (Play runs an open scene, "
                    "like the toolbar), or play the scene that loads it.");
+        return;
+    }
+    if (!cpp_support::kSupported && (!project->collectAllSceneCppScripts().empty() || project->hasNativeCppPlugins())) {
+        call->fail(cpp_support::kUnsupportedMessage);
         return;
     }
 

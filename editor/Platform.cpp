@@ -597,3 +597,24 @@ bool editor::Platform::openWithSystemDefault(const std::string& path, std::strin
     return launchDetached({"xdg-open", path}, error);
 #endif
 }
+
+#if defined(__ANDROID__)
+namespace jasperengine::editor {
+    bool androidSaveTextFileToDownloads(const std::string& fileName, const std::string& text,
+                                        std::string& savedLocation, std::string& error);
+}
+#endif
+
+bool editor::Platform::saveTextFileToDownloads(const std::string& fileName, const std::string& text,
+                                               std::string& savedLocation, std::string& error) {
+    savedLocation.clear();
+    error.clear();
+#if defined(__ANDROID__)
+    return androidSaveTextFileToDownloads(fileName, text, savedLocation, error);
+#else
+    (void)fileName;
+    (void)text;
+    error = "Only the Android editor saves downloads directly";
+    return false;
+#endif
+}

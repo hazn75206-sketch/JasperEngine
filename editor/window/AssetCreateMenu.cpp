@@ -4,6 +4,7 @@
 #include "AssetCreateMenu.h"
 
 #include "external/IconsFontAwesome6.h"
+#include "util/CppSupport.h"
 
 #include <array>
 
@@ -48,6 +49,11 @@ namespace {
 
 std::span<const AssetCreateItem> jasperengine::editor::assetCreateItems() {
     return ITEMS;
+}
+
+bool jasperengine::editor::assetCreateSupported(AssetCreateKind kind) {
+    if (cpp_support::kSupported) return true;
+    return kind != AssetCreateKind::CppScript && kind != AssetCreateKind::CppSource && kind != AssetCreateKind::CppHeader;
 }
 
 const AssetCreateItem& jasperengine::editor::assetCreateItem(AssetCreateKind kind) {

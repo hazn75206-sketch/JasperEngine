@@ -12,6 +12,7 @@
 #include "command/type/AddComponentCmd.h"
 #include "command/type/MultiPropertyCmd.h"
 #include "command/type/PropertyCmd.h"
+#include "util/CppSupport.h"
 #include "util/FileUtils.h"
 #include "util/ProjectChecks.h"
 #include "util/ProjectUtils.h"
@@ -64,6 +65,7 @@ namespace {
 
 bool ScriptAttach::isScriptFile(const fs::path& file) {
     const std::string path = file.string();
+    if (!cpp_support::kSupported) return Util::isLuaFile(path);
     return Util::isLuaFile(path) || Util::isHeaderFile(path) || Util::isSourceFile(path);
 }
 
@@ -86,6 +88,10 @@ bool ScriptAttach::makeEntry(Project* project, const fs::path& file, const std::
             warnings.push_back("A Lua script's name is its file name: using \"" + entry.className + "\".");
         }
         return true;
+    }
+    if (!cpp_support::kSupported) {
+        error = cpp_support::kUnsupportedMessage;
+        return false;
     }
     fs::path header, source;
     if (Util::isHeaderFile(file.string())) {
@@ -232,7 +238,7 @@ std::vector<ScriptCandidate> ScriptAttach::findProjectScripts(Project* project) 
         candidate.file = file;
         scripts.push_back(std::move(candidate));
     }
-    for (const fs::path& rel : project->findProjectFiles([](const std::string& p) { return Util::isHeaderFile(p); })) {
+    if (cpp_support::kSupported) for (const fs::path& rel : project->findProjectFiles([](const std::string& p) { return Util::isHeaderFile(p); })) {
         const fs::path header = (projectPath / rel).lexically_normal();
         const bool inScriptDir = std::any_of(project->getScriptDirs().begin(), project->getScriptDirs().end(), [&](const fs::path& dir) {
             return Util::isInsidePath(header, dir.is_absolute() ? dir : projectPath / dir);

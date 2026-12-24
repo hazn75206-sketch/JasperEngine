@@ -161,6 +161,10 @@ namespace jasperengine::editor{
         // Opens a file with the program the system associates with it (xdg-open, open,
         // ShellExecute)
         static bool openWithSystemDefault(const std::string& path, std::string* error = nullptr);
+        // Android: writes a UTF-8 text file under Downloads/JasperEngine through MediaStore.
+        // `savedLocation` is a user-facing path; false with `error` on failure.
+        static bool saveTextFileToDownloads(const std::string& fileName, const std::string& text,
+                                            std::string& savedLocation, std::string& error);
 
         // Platform services in Play: the host's (HostServices), the simulated device and
         // language of the Game view, the project's Player settings as the application

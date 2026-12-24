@@ -4,6 +4,7 @@
 #include "hub/ProjectHubWindow.h"
 #include "util/UiItemLocator.h"
 #include "player/LaunchOptions.h"
+#include "window/EditorModal.h"
 
 #include "AppSettings.h"
 #include "Backend.h"
@@ -33,6 +34,8 @@ using namespace jasperengine::editor;
 namespace fs = std::filesystem;
 
 namespace {
+
+    constexpr const char* kRemoveProjectPopup = "Remove Project##HubRemoveProject";
 
     void copyText(std::array<char, 128>& out, const std::string& text) {
         std::snprintf(out.data(), out.size(), "%s", text.c_str());
@@ -194,6 +197,93 @@ Texture* ProjectHubWindow::thumbnail(const std::string& key, const fs::path& fil
     return t.texture.get();
 }
 
+void ProjectHubWindow::pollProjectRemoval() {
+    if (!removeTask.valid() || removeTask.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
+    ProjectRemovalDone done = removeTask.get();
+    if (done.error.empty()) {
+        AppSettings::forgetProject(done.path);
+        eraseProjectThumbnails(done.path);
+        projectsMessage = "Deleted \"" + (removingName.empty() ? done.path.filename().string() : removingName) + "\".";
+    } else {
+        projectsMessage = "Could not delete \"" + (removingName.empty() ? done.path.filename().string() : removingName) + "\": " + done.error + ".";
+    }
+    removingProject.clear();
+    removingName.clear();
+}
+
+void ProjectHubWindow::eraseProjectThumbnails(const fs::path& dir) {
+    const std::string prefix = dir.generic_string() + "/";
+    for (auto it = thumbnails.begin(); it != thumbnails.end();) {
+        if (it->first.rfind(prefix, 0) == 0) it = thumbnails.erase(it);
+        else ++it;
+    }
+}
+
+void ProjectHubWindow::startProjectRemoval(const fs::path& dir, const std::string& name) {
+    if (removeTask.valid()) {
+        projectsMessage = "Another project is already being deleted.";
+        return;
+    }
+    const std::string label = name.empty() ? dir.filename().string() : name;
+    const std::string problem = hub::deleteProblem(dir);
+    if (!problem.empty()) {
+        projectsMessage = "Could not delete \"" + label + "\": " + problem + ".";
+        return;
+    }
+    removingProject = dir;
+    removingName = name;
+    removeTask = std::async(std::launch::async, [dir]() {
+        ProjectRemovalDone done;
+        done.path = dir;
+        hub::deleteProject(dir, done.error);
+        return done;
+    });
+    projectsMessage = "Deleting \"" + label + "\"...";
+}
+
+void ProjectHubWindow::drawProjectRemovalModal() {
+    if (removeConfirmPath.empty()) return;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings;
+    if (!EditorModal::begin(kRemoveProjectPopup, nullptr, flags)) return;
+    const std::string label = removeConfirmName.empty() ? removeConfirmPath.filename().string() : removeConfirmName;
+    const std::string labelLine = "Project: " + label;
+    const std::string pathLine = "Folder: " + FileUtils::pathToUtf8(removeConfirmPath);
+    EditorModal::message("Remove \"" + label + "\" from the Project Hub list, or delete its folder and all of its files permanently.");
+    ImGui::TextUnformatted("Remove Project");
+    ImGui::Spacing();
+    ImGui::TextWrapped("%s", labelLine.c_str());
+    ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
+    ImGui::TextDisabled("%s", pathLine.c_str());
+    ImGui::PopTextWrapPos();
+    ImGui::Spacing();
+    ImGui::TextWrapped("Remove from List only hides the project here. Delete Project permanently removes the project folder and everything in it.");
+    ImGui::Spacing();
+    if (EditorModal::button("Remove from List", "remove_from_list")) {
+        AppSettings::forgetProject(removeConfirmPath);
+        eraseProjectThumbnails(removeConfirmPath);
+        projectsMessage = "Removed \"" + label + "\" from the list.";
+        removeConfirmPath.clear();
+        removeConfirmName.clear();
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::SameLine();
+    if (EditorModal::button("Delete Project", "delete_project")) {
+        const fs::path dir = removeConfirmPath;
+        const std::string name = removeConfirmName;
+        removeConfirmPath.clear();
+        removeConfirmName.clear();
+        startProjectRemoval(dir, name);
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::SameLine();
+    if (EditorModal::button("Cancel", "cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+        removeConfirmPath.clear();
+        removeConfirmName.clear();
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
+}
+
 Texture* ProjectHubWindow::thumbnailFromBytes(const std::string& key, const std::vector<uint8_t>& png) {
     if (png.empty()) return nullptr;
     auto it = thumbnails.find(key);
@@ -212,6 +302,7 @@ Texture* ProjectHubWindow::thumbnailFromBytes(const std::string& key, const std:
 
 void ProjectHubWindow::show() {
     if (!visible) return;
+    pollProjectRemoval();
     ImGuiViewport* viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(viewport->WorkPos);
     ImGui::SetNextWindowSize(viewport->WorkSize);
@@ -330,9 +421,11 @@ void ProjectHubWindow::drawProjects() {
     const auto now = std::chrono::system_clock::now();
     const float thumbWidth = Theme::dpi(160.0f), thumbHeight = Theme::dpi(90.0f);
     const float pinWidth = ImGui::CalcTextSize(ICON_FA_THUMBTACK).x + 2.0f * ImGui::GetStyle().FramePadding.x;
+    const float trashWidth = ImGui::CalcTextSize(ICON_FA_TRASH_CAN).x + 2.0f * ImGui::GetStyle().FramePadding.x;
     // the row holds the thumbnail and its three lines of text, whichever is taller
     const float rowHeight = std::max(thumbHeight, 3.0f * ImGui::GetTextLineHeightWithSpacing());
     bool changed = false;
+    bool openRemovePopup = false;
     for (const hub::RecentProject& project : rows) {
         std::error_code ec;
         const bool missing = !fs::exists(project.path / "project.yaml", ec);
@@ -361,6 +454,12 @@ void ProjectHubWindow::drawProjects() {
                 hub::recent::remove(records, project.path);
                 changed = true;
             }
+            const bool isOpenProject = actions.isProjectOpen && actions.isProjectOpen(project.path);
+            if (ImGui::MenuItem("Delete Project...", nullptr, false, !missing && !removeTask.valid() && !isOpenProject)) {
+                removeConfirmPath = project.path;
+                removeConfirmName = project.name;
+                openRemovePopup = true;
+            }
             ImGui::EndPopup();
         }
         // the row's content over the selectable
@@ -381,7 +480,7 @@ void ProjectHubWindow::drawProjects() {
         const ImGuiStyle& style = ImGui::GetStyle();
         const float buttons = missing ? ImGui::CalcTextSize("Locate...").x + ImGui::CalcTextSize("Remove from List").x + 4.0f * style.FramePadding.x +
                                             2.0f * style.ItemSpacing.x
-                                      : pinWidth + style.ItemSpacing.x;
+                                      : pinWidth + style.ItemSpacing.x + trashWidth + style.ItemSpacing.x;
         const float textWidth = std::max(Theme::dpi(40.0f), ImGui::GetContentRegionAvail().x - buttons);
         ImGui::BeginGroup();
         textfit::text((std::string(project.pinned ? ICON_FA_THUMBTACK " " : "") + project.name).c_str(), textWidth);
@@ -414,18 +513,35 @@ void ProjectHubWindow::drawProjects() {
             }
         } else {
             // at the row's right end (the cursor is on a fresh line here: window coordinates)
-            ImGui::SameLine(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - pinWidth);
+            const float rowButtonsWidth = pinWidth + style.ItemSpacing.x + trashWidth;
+            ImGui::SameLine(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - rowButtonsWidth);
             if (ImGui::SmallButton(project.pinned ? ICON_FA_THUMBTACK "##unpin" : ICON_FA_THUMBTACK "##pin")) {
                 hub::recent::setPinned(records, project.path, !project.pinned);
                 changed = true;
             }
             if (ImGui::IsItemHovered()) ImGui::SetTooltip(project.pinned ? "Unpin" : "Pin to the top");
+            ImGui::SameLine();
+            const bool isOpenProject = actions.isProjectOpen && actions.isProjectOpen(project.path);
+            ImGui::BeginDisabled(removeTask.valid() || isOpenProject);
+            if (ImGui::SmallButton(ICON_FA_TRASH_CAN "##delete")) {
+                removeConfirmPath = project.path;
+                removeConfirmName = project.name;
+                openRemovePopup = true;
+            }
+            ImGui::EndDisabled();
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+                if (isOpenProject) ImGui::SetTooltip("Close the project before deleting its folder");
+                else if (removeTask.valid()) ImGui::SetTooltip("A project is being deleted");
+                else ImGui::SetTooltip("Remove or delete project");
+            }
         }
         ImGui::PopID();
         if (open && !missing && actions.openProject) actions.openProject(project.path, false);
         if (changed) break;
     }
     if (changed) AppSettings::setRecentProjectRecords(records);
+    if (openRemovePopup) ImGui::OpenPopup(kRemoveProjectPopup);
+    drawProjectRemovalModal();
 }
 
 void ProjectHubWindow::drawNewProject() {

@@ -16,14 +16,20 @@
 #include "Theme.h"
 #include "Project.h"
 #include "Scene.h"
+#include "EditorVersion.h"
+#include "Platform.h"
 #include "debug/EventTrace.h"
 #include "log/Logger.h"
+#include "log/LogSinks.h"
 #include "util/ExternalCodeEditor.h"
+#include "util/FileDialogs.h"
 #include "util/FileUtils.h"
 #include "platform/DeviceConsole.h"
 #include "platform/DeviceRunner.h"
 #include "thread/ThreadUtil.h"
 #include <cmath>
+#include <ctime>
+#include <fstream>
 
 namespace {
 
@@ -116,6 +122,64 @@ ImVec4 logIconColor(LogType type) {
         case LogType::Info:
         default:               return Theme::Colors::LogIcon;
     }
+}
+
+std::string consoleTimestamp(double wallTime) {
+    if (!(wallTime > 0.0)) return "unknown";
+    char stamp[20];
+    logFormatTimestamp(wallTime, stamp);
+    const double whole = std::floor(wallTime);
+    int millis = static_cast<int>(std::floor((wallTime - whole) * 1000.0));
+    millis = std::clamp(millis, 0, 999);
+    char out[32];
+    std::snprintf(out, sizeof(out), "%s.%03d", stamp, millis);
+    return out;
+}
+
+std::string consolePlatformName() {
+#if defined(__ANDROID__)
+    return "Android";
+#elif defined(_WIN32)
+    return "Windows";
+#elif defined(__APPLE__)
+    return "macOS";
+#else
+    return "Linux";
+#endif
+}
+
+std::string upperLogType(LogType type) {
+    switch (type) {
+        case LogType::Warning: return "WARNING";
+        case LogType::Error:   return "ERROR";
+        case LogType::Success: return "SUCCESS";
+        case LogType::Build:   return "BUILD";
+        case LogType::Info:
+        default:               return "INFO";
+    }
+}
+
+void appendIndented(std::string& out, const std::string& text, const char* prefix) {
+    size_t start = 0;
+    while (start <= text.size()) {
+        const size_t end = text.find('\n', start);
+        out += prefix;
+        out.append(text, start, end == std::string::npos ? std::string::npos : end - start);
+        out.push_back('\n');
+        if (end == std::string::npos) break;
+        start = end + 1;
+        if (start == text.size()) break;
+    }
+}
+
+std::string joinCategories(const std::vector<std::string>& categories) {
+    if (categories.empty()) return "(none)";
+    std::string out;
+    for (const std::string& category : categories) {
+        if (!out.empty()) out += ", ";
+        out += category.empty() ? "(none)" : category;
+    }
+    return out;
 }
 
 // a compiler error or warning keeps the hammer, in the colour of its severity
@@ -325,6 +389,9 @@ void ConsoleWindow::addEntry(LogEntry&& entry) {
     LogData logEntry;
     logEntry.type = entry.type;
     logEntry.severity = severityOf(entry.type, entry.level);
+    logEntry.level = entry.level;
+    logEntry.flags = entry.flags;
+    logEntry.timeSeconds = entry.timeSeconds;
     logEntry.id = entry.id;
     logEntry.detail = entry.level <= LogLevel::Debug;
     logEntry.category = std::move(entry.category);
@@ -409,7 +476,8 @@ bool ConsoleWindow::openFirstLocation(const LogData& log, bool external) {
 }
 
 std::string ConsoleWindow::originText(const LogData& log) const {
-    std::string origin = log.category;
+    std::string origin = upperLogType(log.type) + "  " + consoleTimestamp(log.timeSeconds) + "  level " + logLevelName(log.level) + "  " +
+                         (log.category.empty() ? std::string("(none)") : log.category);
     if (!log.file.empty() && AppSettings::getLoggingSettings().showSource) {
         origin += "  " + log.file + ":" + std::to_string(log.line);
     }
@@ -607,19 +675,219 @@ const LogData* ConsoleWindow::selectedLog() const {
     return found != logs.rend() && found->id == selectedLogId ? &(*found) : nullptr;
 }
 
-void ConsoleWindow::copyAllToClipboard() const {
+std::string ConsoleWindow::formatLogEntry(const LogData& log, int repeatCount) {
     std::string out;
-    for (const Row& row : rows) {
-        const LogData& log = logs[row.logIndex];
-        out += "[";
-        out += logTypeName(log.type);
-        out += "] ";
-        out += log.message;
+    out.reserve(log.message.size() + log.locations.size() * 64 + 160);
+    out += "[";
+    out += consoleTimestamp(log.timeSeconds);
+    out += "] [";
+    out += upperLogType(log.type);
+    out += "] type=";
+    out += Out::logTypeName(log.type);
+    out += " level=";
+    out += logLevelName(log.level);
+    if (!log.category.empty()) {
+        out += " category=";
+        out += log.category;
+    }
+    out += " id=";
+    out += std::to_string(log.id);
+    if (!log.file.empty()) {
+        out += " source=";
+        out += log.file;
+        out += ":";
+        out += std::to_string(log.line);
+    }
+    out += " frame=";
+    out += std::to_string(log.frame);
+    if (!log.threadName.empty()) {
+        out += " thread=";
+        out += log.threadName;
+    }
+    out.push_back('\n');
+    out += "  message:\n";
+    appendIndented(out, log.message.empty() ? std::string("(empty message)") : log.message, "    ");
+    if (!log.locations.empty()) {
+        out += "  locations:\n";
+        for (const SourceLocation& location : log.locations) {
+            out += "    ";
+            out += formatSourceLocation(location.path, location.line, location.column);
+            out.push_back('\n');
+        }
+    }
+    if (repeatCount > 1) {
+        out += "  occurrences: " + std::to_string(repeatCount) + " (merged by Collapse)\n";
+    }
+    out.push_back('\n');
+    return out;
+}
+
+std::string ConsoleWindow::formatLogExport(const std::vector<LogData>& entries, const std::vector<int>& repeatCounts,
+                                           const ConsoleExportFilters& filters, const ConsoleExportMetadata& metadata) {
+    size_t matched = 0;
+    size_t warnings = 0;
+    size_t errors = 0;
+    for (size_t i = 0; i < entries.size(); i++) {
+        const int count = i < repeatCounts.size() ? std::max(1, repeatCounts[i]) : 1;
+        matched += static_cast<size_t>(count);
+        if (entries[i].severity == SEVERITY_WARNING) warnings += static_cast<size_t>(count);
+        else if (entries[i].severity == SEVERITY_ERROR_MESSAGE) errors += static_cast<size_t>(count);
+    }
+
+    std::string out;
+    out.reserve(512 + entries.size() * 256);
+    out += "=== JasperEngine Console Log Export ===\n";
+    out += "Generated: " + metadata.generatedAt + "\n";
+    out += "Editor: " + metadata.editorVersion + "\n";
+    out += "Platform: " + metadata.platform + "\n";
+    if (!metadata.projectName.empty() || !metadata.projectPath.empty()) {
+        out += "Project: " + (metadata.projectName.empty() ? std::string("(unnamed)") : metadata.projectName);
+        if (!metadata.projectPath.empty()) out += " (" + metadata.projectPath + ")";
         out.push_back('\n');
+    } else {
+        out += "Project: (none)\n";
     }
-    if (!out.empty()) {
-        ImGui::SetClipboardText(out.c_str());
+    out += "Stored console entries: " + std::to_string(metadata.storedEntries) + "\n";
+    out += "Active filters:\n";
+    out += "  Severity: Info=";
+    out += filters.info ? "on" : "off";
+    out += ", Warnings=";
+    out += filters.warnings ? "on" : "off";
+    out += ", Errors=";
+    out += filters.errors ? "on" : "off";
+    out.push_back('\n');
+    out += "  Search: " + (filters.search.empty() ? std::string("(none)") : "\"" + filters.search + "\"");
+    out += " (match case: ";
+    out += filters.searchMatchCase ? "on" : "off";
+    out += ")\n";
+    out += "  Hidden categories: " + joinCategories(filters.hiddenCategories) + "\n";
+    out += "  Events only: ";
+    out += filters.eventsOnly ? "on" : "off";
+    out.push_back('\n');
+    out += "  Collapse identical entries: ";
+    out += filters.collapse ? "on" : "off";
+    out.push_back('\n');
+    out += "Counts:\n";
+    out += "  Matched entries: " + std::to_string(matched) + " (visible rows: " + std::to_string(entries.size()) + ")\n";
+    out += "  Warnings included: " + std::to_string(warnings) + "\n";
+    out += "  Errors included: " + std::to_string(errors) + "\n";
+    out += "=== Log entries (oldest to newest) ===\n";
+    if (entries.empty()) {
+        out += "(no entries match the active filters)\n";
+        return out;
     }
+    for (size_t i = 0; i < entries.size(); i++) {
+        const int count = i < repeatCounts.size() ? repeatCounts[i] : 1;
+        out += formatLogEntry(entries[i], count);
+    }
+    return out;
+}
+
+void ConsoleWindow::setActionStatus(const std::string& text, double seconds) {
+    actionStatus = text;
+    actionStatusUntil = ImGui::GetCurrentContext() ? ImGui::GetTime() + seconds : 0.0;
+}
+
+std::string ConsoleWindow::exportFilteredText() {
+    pullLogs();
+    if (needsRebuild) rebuildRows();
+    std::vector<LogData> entries;
+    std::vector<int> counts;
+    entries.reserve(rows.size());
+    counts.reserve(rows.size());
+    for (const Row& row : rows) {
+        if (row.logIndex >= logs.size()) continue;
+        entries.push_back(logs[row.logIndex]);
+        counts.push_back(row.count);
+    }
+    ConsoleExportFilters filters;
+    filters.info = severityFilters[SEVERITY_LOG];
+    filters.warnings = severityFilters[SEVERITY_WARNING];
+    filters.errors = severityFilters[SEVERITY_ERROR_MESSAGE];
+    filters.search = filter.InputBuf;
+    filters.searchMatchCase = searchMatchCase;
+    filters.hiddenCategories.assign(hiddenCategories.begin(), hiddenCategories.end());
+    filters.eventsOnly = eventsOnly;
+    filters.collapse = collapse;
+
+    ConsoleExportMetadata metadata;
+    const double now = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+    metadata.generatedAt = consoleTimestamp(now);
+    metadata.editorVersion = JASPERENGINE_EDITOR_VERSION;
+    metadata.platform = consolePlatformName();
+    if (Project* project = Backend::getApp().getProject(); project && !project->isEditorTempProject() && !project->getProjectPath().empty()) {
+        metadata.projectName = project->getName();
+        metadata.projectPath = FileUtils::pathToUtf8(project->getProjectPath());
+    }
+    metadata.storedEntries = logs.size();
+    return formatLogExport(entries, counts, filters, metadata);
+}
+
+void ConsoleWindow::copyAllToClipboard() {
+    const std::string text = exportFilteredText();
+    if (rows.empty()) {
+        setActionStatus("Nothing to copy: no log entries match the active filters.");
+        return;
+    }
+    ImGui::SetClipboardText(text.c_str());
+    setActionStatus("Copied filtered log (" + std::to_string(rows.size()) + " rows) with active filters.");
+}
+
+void ConsoleWindow::copySelectedDetails() {
+    const LogData* log = selectedLog();
+    if (!log) {
+        setActionStatus("Select a log entry first.");
+        return;
+    }
+    const std::string text = formatLogEntry(*log, 1);
+    ImGui::SetClipboardText(text.c_str());
+    setActionStatus("Copied selected log entry.");
+}
+
+void ConsoleWindow::exportFilteredLog() {
+    const std::string text = exportFilteredText();
+    if (rows.empty()) {
+        setActionStatus("Nothing to export: no log entries match the active filters.");
+        return;
+    }
+    const std::time_t now = std::time(nullptr);
+    std::tm parts{};
+#if defined(_WIN32)
+    localtime_s(&parts, &now);
+#else
+    localtime_r(&now, &parts);
+#endif
+    char fileName[64];
+    std::strftime(fileName, sizeof(fileName), "console-%Y%m%d-%H%M%S.log", &parts);
+#if defined(__ANDROID__)
+    std::string saved;
+    std::string error;
+    if (Platform::saveTextFileToDownloads(fileName, text, saved, error)) {
+        setActionStatus("Exported filtered log to " + saved + ".");
+    } else {
+        setActionStatus("Could not export log: " + (error.empty() ? std::string("unknown error") : error));
+    }
+#else
+    const std::string path = FileDialogs::saveFileDialog("", fileName, "Console Log", "log,txt");
+    if (path.empty()) return;
+    std::ofstream out(FileUtils::pathFromUtf8(path), std::ios::binary | std::ios::trunc);
+    if (!out) {
+        setActionStatus("Could not write the log file: " + path);
+        return;
+    }
+    out.write(text.data(), static_cast<std::streamsize>(text.size()));
+    if (!out) {
+        setActionStatus("Could not write the complete log file: " + path);
+        return;
+    }
+    setActionStatus("Exported filtered log to " + path + ".");
+#endif
+}
+
+void ConsoleWindow::setSeverityFilter(Severity severity, bool enabled) {
+    if (severity < 0 || severity >= SEVERITY_COUNT) return;
+    severityFilters[severity] = enabled;
+    needsRebuild = true;
 }
 
 void ConsoleWindow::updatePlayState() {
@@ -943,11 +1211,20 @@ void ConsoleWindow::showList(float height) {
 
     if (ImGui::BeginPopup("##ConsoleRowMenu")) {
         const LogData* log = selectedLog();
-        if (ImGui::MenuItem(ICON_FA_COPY " Copy", CommandCatalog::editor().menuShortcutText("console.copy").c_str(), false, log != nullptr)) {
+        if (ImGui::MenuItem(ICON_FA_COPY " Copy Message", CommandCatalog::editor().menuShortcutText("console.copy").c_str(), false, log != nullptr)) {
             ImGui::SetClipboardText(log->message.c_str());
         }
-        if (ImGui::MenuItem(ICON_FA_CLIPBOARD_LIST " Copy All", nullptr, false, !rows.empty())) {
+        if (ImGui::MenuItem(ICON_FA_FILE_LINES " Copy Entry Details", nullptr, false, log != nullptr)) {
+            copySelectedDetails();
+            ImGui::CloseCurrentPopup();
+        }
+        if (ImGui::MenuItem(ICON_FA_CLIPBOARD_LIST " Copy Filtered Log", nullptr, false, !rows.empty())) {
             copyAllToClipboard();
+            ImGui::CloseCurrentPopup();
+        }
+        if (ImGui::MenuItem(ICON_FA_FILE_EXPORT " Export Filtered Log...", nullptr, false, !rows.empty())) {
+            exportFilteredLog();
+            ImGui::CloseCurrentPopup();
         }
         // a feature's commands on its line (Add to Always Include)
         bool separated = false;
@@ -1007,6 +1284,28 @@ void ConsoleWindow::showDetails() {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
     ImGui::BeginChild("##ConsoleDetails", ImVec2(0, 0), ImGuiChildFlags_None);
     ImGui::PopStyleVar();
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + Theme::dpi(8.0f));
+    ImGui::BeginDisabled(rows.empty());
+    if (ImGui::SmallButton(ICON_FA_CLIPBOARD_LIST " Copy Filtered Log")) copyAllToClipboard();
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Copy all visible log entries using the active Info, Warning, Error, search, category, Events and Collapse filters");
+    ImGui::SameLine();
+    if (ImGui::SmallButton(ICON_FA_FILE_EXPORT " Export Filtered Log...")) exportFilteredLog();
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Save the filtered log as a text file");
+    ImGui::EndDisabled();
+    if (log) {
+        ImGui::SameLine();
+        if (ImGui::SmallButton(ICON_FA_COPY " Copy Selected Entry")) copySelectedDetails();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Copy this entry with timestamp, severity, category, source, message, locations and details");
+    }
+    if (!actionStatus.empty() && ImGui::GetCurrentContext() && ImGui::GetTime() < actionStatusUntil) {
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + Theme::dpi(8.0f));
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.45f, 0.80f, 0.45f, 1.00f));
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - Theme::dpi(8.0f));
+        ImGui::TextUnformatted(actionStatus.c_str());
+        ImGui::PopTextWrapPos();
+        ImGui::PopStyleColor();
+    }
+    ImGui::Separator();
     if (log) {
         ImGui::PushID(static_cast<int>(log->id));
         // where it comes from: category, the call site (file:line), frame and thread

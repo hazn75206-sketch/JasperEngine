@@ -5,6 +5,7 @@
 
 #include "AppMenuCommand.h"
 #include "window/HierarchyWindow.h"
+#include "util/CppSupport.h"
 
 #include <cctype>
 
@@ -161,9 +162,11 @@ std::vector<CommandDef> jasperengine::editor::defaultCommands() {
     b.group = "Assets";
     b.menu("assets.createFolder", "Create Folder", AppMenuCommand::AssetsCreateFolder);
     b.menu("assets.createLuaScript", "Create Lua Script", AppMenuCommand::AssetsCreateLuaScript);
-    b.menu("assets.createCppScript", "Create C++ Script", AppMenuCommand::AssetsCreateCppScript);
-    b.menu("assets.createCppSource", "Create C++ Source File", AppMenuCommand::AssetsCreateCppSource);
-    b.menu("assets.createCppHeader", "Create C++ Header File", AppMenuCommand::AssetsCreateCppHeader);
+    if (cpp_support::kSupported) {
+        b.menu("assets.createCppScript", "Create C++ Script", AppMenuCommand::AssetsCreateCppScript);
+        b.menu("assets.createCppSource", "Create C++ Source File", AppMenuCommand::AssetsCreateCppSource);
+        b.menu("assets.createCppHeader", "Create C++ Header File", AppMenuCommand::AssetsCreateCppHeader);
+    }
     b.menu("assets.createHtmlDocument", "Create HTML Document", AppMenuCommand::AssetsCreateHtmlDocument);
     b.menu("assets.createPoseAnimation", "Create Pose Animation", AppMenuCommand::AssetsCreatePoseAnimation);
     b.menu("assets.createAnimationClip", "Create Animation Clip", AppMenuCommand::AssetsCreateAnimationClip);
@@ -238,8 +241,10 @@ std::vector<CommandDef> jasperengine::editor::defaultCommands() {
         "Version control: the selected file against its last commit (scenes and prefabs: the Scene Diff)";
     b.menu("assets.vcs.refresh", "Refresh Version Control", AppMenuCommand::VcsRefresh).description = "Version control: read the status and the locks now";
     b.menu("scripts.reload", "Reload Scripts", AppMenuCommand::ScriptsReload);
-    b.menu("scripts.rebuildCpp", "Rebuild C++ Scripts", AppMenuCommand::ScriptsRebuildCpp);
-    b.menu("scripts.cancelBuild", "Cancel Script Build", AppMenuCommand::ScriptsCancelBuild);
+    if (cpp_support::kSupported) {
+        b.menu("scripts.rebuildCpp", "Rebuild C++ Scripts", AppMenuCommand::ScriptsRebuildCpp);
+        b.menu("scripts.cancelBuild", "Cancel Script Build", AppMenuCommand::ScriptsCancelBuild);
+    }
 
     b.group = "GameObject";
     const auto& entries = HierarchyWindow::getCreateMenuEntries();

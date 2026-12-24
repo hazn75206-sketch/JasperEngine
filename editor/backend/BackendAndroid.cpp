@@ -508,6 +508,69 @@ std::string queryDocumentsDirectoryFromJava(){
     return result;
 }
 
+std::string queryClipboardTextFromJava(){
+    if (!state.jniEnv || !state.app || !state.app->activity || !state.app->activity->clazz) return {};
+    JNIEnv* env = state.jniEnv;
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    jobject activity = state.app->activity->clazz;
+    jclass cls = env->GetObjectClass(activity);
+    if (!cls) return {};
+    std::string result;
+    jmethodID getText = env->GetMethodID(cls, "getClipboardText", "()Ljava/lang/String;");
+    if (getText){
+        auto value = static_cast<jstring>(env->CallObjectMethod(activity, getText));
+        if (env->ExceptionCheck()){
+            env->ExceptionClear();
+        } else if (value){
+            const char* utf8 = env->GetStringUTFChars(value, nullptr);
+            if (utf8){
+                result = utf8;
+                env->ReleaseStringUTFChars(value, utf8);
+            }
+            env->DeleteLocalRef(value);
+        }
+    }
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(cls);
+    return result;
+}
+
+void setClipboardTextFromJava(const std::string& text){
+    if (!state.jniEnv || !state.app || !state.app->activity || !state.app->activity->clazz) return;
+    JNIEnv* env = state.jniEnv;
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    jobject activity = state.app->activity->clazz;
+    jclass cls = env->GetObjectClass(activity);
+    if (!cls) return;
+    jmethodID setText = env->GetMethodID(cls, "setClipboardText", "(Ljava/lang/String;)V");
+    if (setText){
+        jstring value = env->NewStringUTF(text.c_str());
+        if (value){
+            env->CallVoidMethod(activity, setText, value);
+            env->DeleteLocalRef(value);
+        }
+    }
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(cls);
+}
+
+const char* androidImGuiGetClipboardText(ImGuiContext*){
+    static std::string clipboard;
+    clipboard = queryClipboardTextFromJava();
+    return clipboard.empty() ? nullptr : clipboard.c_str();
+}
+
+void androidImGuiSetClipboardText(ImGuiContext*, const char* text){
+    setClipboardTextFromJava(text ? text : "");
+}
+
+void installAndroidClipboardCallbacks(){
+    if (!ImGui::GetCurrentContext()) return;
+    ImGuiPlatformIO& platformIo = ImGui::GetPlatformIO();
+    platformIo.Platform_GetClipboardTextFn = androidImGuiGetClipboardText;
+    platformIo.Platform_SetClipboardTextFn = androidImGuiSetClipboardText;
+}
+
 void appendJavaStartupLog(const char* message){
     if (!message || !state.jniEnv || !state.app || !state.app->activity || !state.app->activity->clazz) return;
     JNIEnv* env = state.jniEnv;
@@ -868,6 +931,7 @@ void createRendererAndStart(){
         }
         ImGui_ImplAndroid_Init(state.window);
         state.androidImGuiInitialized = true;
+        installAndroidClipboardCallbacks();
         appendJavaStartupLog("native: initializing editor windows");
         logInfo("Initializing editor windows and settings");
         app.setup();
@@ -912,6 +976,7 @@ void createRendererAndStart(){
     }else{
         ImGui_ImplAndroid_Init(state.window);
         state.androidImGuiInitialized = true;
+        installAndroidClipboardCallbacks();
         app.engineViewLoaded();
     }
 
@@ -1169,6 +1234,61 @@ extern "C" JNIEXPORT void JNICALL Java_com_jaspergameengine_editor_EditorActivit
 }
 
 namespace jasperengine::editor{
+
+bool androidSaveTextFileToDownloads(const std::string& fileName, const std::string& text,
+                                    std::string& savedLocation, std::string& error){
+    savedLocation.clear();
+    error.clear();
+    if (!state.jniEnv || !state.app || !state.app->activity || !state.app->activity->clazz){
+        error = "The Android activity is not ready";
+        return false;
+    }
+    JNIEnv* env = state.jniEnv;
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    jobject activity = state.app->activity->clazz;
+    jclass cls = env->GetObjectClass(activity);
+    if (!cls){
+        error = "Could not access the Android activity";
+        return false;
+    }
+    jmethodID save = env->GetMethodID(cls, "saveTextFileToDownloads", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;");
+    if (!save){
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        env->DeleteLocalRef(cls);
+        error = "The Android file export bridge is unavailable";
+        return false;
+    }
+    jstring jName = env->NewStringUTF(fileName.c_str());
+    jstring jText = env->NewStringUTF(text.c_str());
+    if (!jName || !jText){
+        if (jName) env->DeleteLocalRef(jName);
+        if (jText) env->DeleteLocalRef(jText);
+        env->DeleteLocalRef(cls);
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        error = "Could not allocate the export text";
+        return false;
+    }
+    auto result = static_cast<jstring>(env->CallObjectMethod(activity, save, jName, jText));
+    env->DeleteLocalRef(jName);
+    env->DeleteLocalRef(jText);
+    bool ok = false;
+    if (env->ExceptionCheck()){
+        env->ExceptionClear();
+    } else if (result){
+        const char* utf8 = env->GetStringUTFChars(result, nullptr);
+        if (utf8){
+            savedLocation = utf8;
+            env->ReleaseStringUTFChars(result, utf8);
+            ok = !savedLocation.empty();
+        }
+        env->DeleteLocalRef(result);
+    }
+    env->DeleteLocalRef(cls);
+    if (!ok){
+        error = "Could not save to Downloads";
+    }
+    return ok;
+}
 
 void runAndroidEditor(struct android_app* app){
     logInfo("android_main entered");

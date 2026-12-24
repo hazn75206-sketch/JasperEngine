@@ -7,6 +7,7 @@
 #include "Project.h"
 #include "Theme.h"
 #include "external/IconsFontAwesome6.h"
+#include "util/CppSupport.h"
 #include "util/FileUtils.h"
 
 #include "imgui.h"
@@ -51,6 +52,7 @@ void NativePluginDialog::open(Project* project) {
     std::snprintf(m_methods[1].name, sizeof(m_methods[1].name), "%s", "fetch");
     m_methods[1].async = true;
     m_overwrite = false;
+    m_cpp = cpp_support::kSupported;
     m_error.clear();
 }
 
@@ -67,7 +69,7 @@ NativePlugins::CreateOptions NativePluginDialog::options() const {
     if (m_ios) o.platforms.push_back("ios");
     if (m_macos) o.platforms.push_back("macos");
     if (m_web) o.platforms.push_back("web");
-    if (m_cpp) o.platforms.push_back("cpp");
+    if (m_cpp && cpp_support::kSupported) o.platforms.push_back("cpp");
     o.androidLanguage = m_androidLanguage == 1 ? "kotlin" : "java";
     o.appleLanguage = m_appleLanguage == 1 ? "swift" : "objc";
     o.package = m_package;
@@ -137,10 +139,12 @@ void NativePluginDialog::show() {
     EditorModal::checkbox("macOS", "macos", &m_macos);
     ImGui::SameLine();
     EditorModal::checkbox("Web", "web", &m_web);
-    ImGui::SameLine();
-    EditorModal::checkbox("C++", "cpp", &m_cpp);
-    if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("A C++ plugin answers everywhere first: it is compiled only where no platform plugin of the name is chosen here.");
+    if (cpp_support::kSupported) {
+        ImGui::SameLine();
+        EditorModal::checkbox("C++", "cpp", &m_cpp);
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("A C++ plugin answers everywhere first: it is compiled only where no platform plugin of the name is chosen here.");
+        }
     }
 
     ImGui::BeginDisabled(!m_android);

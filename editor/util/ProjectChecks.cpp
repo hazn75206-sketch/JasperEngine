@@ -51,6 +51,7 @@
 
 #include "lua.hpp"
 #include "yaml-cpp/yaml.h"
+#include "util/CppSupport.h"
 #include "util/FileUtils.h"
 #include "asset/ExcludedFolders.h"
 
@@ -698,6 +699,10 @@ editor::ProjectChecks::CppHeaderInfo editor::ProjectChecks::checkCppHeader(const
 }
 
 std::string editor::ProjectChecks::checkCppToolchain(const LocalBuildSettings& settings, CMakeKit& kit) {
+    if (!cpp_support::kSupported) {
+        kit = CMakeKit();
+        return cpp_support::kUnsupportedMessage;
+    }
     // Default needs a discoverable kit compatible with the editor; explicit kits may live outside
     // PATH and are ABI-checked by the generated CMake
     const bool useDefaultKit = settings.cCompiler.empty() && settings.cxxCompiler.empty() && settings.generator.empty();
@@ -709,6 +714,10 @@ std::string editor::ProjectChecks::checkCppToolchain(const LocalBuildSettings& s
 }
 
 editor::ProjectChecks::CppPrepare editor::ProjectChecks::prepareCppBuild(Project* project, CppBuildPlan& plan, std::string& error) {
+    if (!cpp_support::kSupported) {
+        error = cpp_support::kUnsupportedMessage;
+        return CppPrepare::Failed;
+    }
     try {
         plan.scripts = project->prepareScriptBuild();
     } catch (const std::exception& e) {

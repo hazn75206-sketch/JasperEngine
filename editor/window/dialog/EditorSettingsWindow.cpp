@@ -9,6 +9,7 @@
 #include "window/CodeEditor.h"
 #include "window/EditorModal.h"
 #include "widget/ColorField.h"
+#include "util/CppSupport.h"
 #include "util/FileUtils.h"
 #include "vcs/VcsService.h"
 #include "window/vcs/VcsUi.h"
@@ -897,7 +898,7 @@ void EditorSettingsWindow::drawScriptingSettings() {
             ImGui::Combo("##ScriptChangesWhilePlaying", &m_scriptChangesWhilePlaying, policies, IM_ARRAYSIZE(policies));
         }
 
-        if (settingsui::beginRow("preferences.reload_cpp_during_play")) {
+        if (cpp_support::kSupported && settingsui::beginRow("preferences.reload_cpp_during_play")) {
             if (prefsBeginSettingsRow("Reload C++ Scripts During Play",
                                  "Experimental. A saved .cpp or .h rebuilds the scripts in the background while the scene keeps "
                                  "playing, then swaps the new library in: DPROPERTY values carry over, other members only through "
@@ -942,10 +943,12 @@ void EditorSettingsWindow::drawExternalToolsSettings() {
     prefsDrawSettingsPanel("##EditorExternalToolsPanel", [this]() {
         sectionRow("Scripts");
         drawExternalScriptEditorSettings();
-        sectionRow("Desktop Build");
-        drawCMakeSettings();
-        sectionRow("Web Build");
-        drawWebSettings();
+        if (cpp_support::kSupported) {
+            sectionRow("Desktop Build");
+            drawCMakeSettings();
+            sectionRow("Web Build");
+            drawWebSettings();
+        }
         sectionRow("Video Import");
         drawVideoImportSettings();
         sectionRow("Shipping");
@@ -1113,7 +1116,7 @@ void EditorSettingsWindow::drawShippingSettings() {
         }
     }
 
-    if (settingsui::beginRow("preferences.engine_libraries")) {
+    if (cpp_support::kSupported && settingsui::beginRow("preferences.engine_libraries")) {
         prefsBeginSettingsRow("Engine Libraries", "The prebuilt engine libraries C++-script builds link instead of compiling the engine, "
             "per platform, graphics API, variant and flavour. A build downloads the one it needs; an engine checkout points at its own "
             "(--engine-libs-dir, JASPER_ENGINE_LIBS_DIR).", false);
@@ -1171,7 +1174,7 @@ void EditorSettingsWindow::drawShippingSettings() {
 // S102 R11, R20, R21; S103 R1, R14: the pinned toolchains with Install, and the vendor ones with their fix
 void EditorSettingsWindow::drawToolchainSettings() {
     namespace tc = toolchains;
-    if (settingsui::beginRow("preferences.linux_compiler")) {
+    if (cpp_support::kSupported && settingsui::beginRow("preferences.linux_compiler")) {
         std::string& value = m_toolPaths["linuxCompiler"];
         prefsBeginSettingsRow("Linux Compiler", "The compiler of Linux C++ builds. The pinned Clang toolchain is the players' own, so a "
             "game and a prebuilt player are the same code. The system compiler is used unpinned, and the build says so.", !value.empty());

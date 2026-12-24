@@ -8,6 +8,7 @@
 // Console.
 
 #include "ExportWindow.h"
+#include "util/CppSupport.h"
 #include "util/TextFit.h"
 
 #include "AppSettings.h"
@@ -124,9 +125,14 @@ void ExportWindow::refreshPlayerState() {
     config.platform = shipPlatform();
     config.graphicBackend = playerBackend();
     parseBuildMethod(m_project->getBuildMethod(), config.method);
+    if (!cpp_support::kSupported) config.method = BuildMethod::Prebuilt;
     m_playerRuntimeId = Exporter::playerIdFor(config, m_project->isDevelopmentBuild());
     m_playerRuntime = PlayerRuntimes::find(m_playerRuntimeId, {}, false, m_playerRuntimeError);
     m_methodChoice = Exporter::chooseBuildMethod(m_project, config, m_playerRuntime ? &*m_playerRuntime : nullptr);
+    if (!cpp_support::kSupported) {
+        m_methodChoice.method = BuildMethod::Prebuilt;
+        m_methodChoice.androidRoute = AndroidRoute::None;
+    }
     m_androidMissing.clear();
     m_androidLibrarySizes.clear();
     if (config.platform == ShipPlatform::Android && m_playerRuntime)
@@ -179,8 +185,8 @@ bool ExportWindow::playerBuildBlocked(std::string& why) const {
     if (m_methodChoice.method == BuildMethod::Prebuilt) {
         if (!m_playerRuntime) {
             // Auto compiles instead when this computer can (Exporter::runPlayerBuild)
-            const bool canCompile = platform == ShipPlatform::Web ? m_emsdkInfo.found
-                                    : platform == hostBuildPlatform() && m_missingBuildTools.empty();
+            const bool canCompile = cpp_support::kSupported && (platform == ShipPlatform::Web ? m_emsdkInfo.found
+                                    : platform == hostBuildPlatform() && m_missingBuildTools.empty());
             const BuildMethod chosen = [this] {
                 BuildMethod method = BuildMethod::Auto;
                 parseBuildMethod(m_project->getBuildMethod(), method);
@@ -270,6 +276,10 @@ void ExportWindow::drawPlayerRows() {
 
     // ---- build method: what Auto chose, and why
     beginRow("Build Method");
+    if (!cpp_support::kSupported) {
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("Prebuilt player");
+    } else {
     static const char* const methodLabels[] = {"Auto", "Prebuilt", "Compile"};
     static const char* const methodNames[] = {"auto", "prebuilt", "compile"};
     int methodIndex = 0;
@@ -307,6 +317,7 @@ void ExportWindow::drawPlayerRows() {
             for (const std::string& r : m_methodChoice.reasons) all += "- " + r + "\n";
             ImGui::SetItemTooltip("%s", all.c_str());
         }
+    }
     }
 
     // ---- content-bundles R58, R64: what Protect Content gives this build, and what it does not

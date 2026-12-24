@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "util/CppIdentifier.h"
+#include "util/CppSupport.h"
 #include "util/TextFit.h"
 #include "ExportWindow.h"
 #include "cook/BuildReportHistory.h"
@@ -228,6 +229,7 @@ void ExportWindow::refreshEmsdkStatus() {
 }
 
 void ExportWindow::selectMode(ExportMode mode) {
+    if (!cpp_support::kSupported) mode = ExportMode::Player;
     m_mode = mode;
     loadSettingsFromProject();
     // Both probes spawn processes, so run them once here rather than per-frame.
@@ -516,7 +518,12 @@ std::set<ShaderBackend> ExportWindow::selectedSourcePlatformBackends() const {
 }
 
 void ExportWindow::selectPlatform(BuildPlatform platform, bool buildPlayer) {
-    if (!platformCanBuildPlayer(platform)) buildPlayer = false;
+    if (!cpp_support::kSupported) {
+        if (!platformCanBuildPlayer(platform)) platform = listPlatformOf(m_project->defaultBuildPlatform());
+        buildPlayer = true;
+    } else if (!platformCanBuildPlayer(platform)) {
+        buildPlayer = false;
+    }
     m_platform = platform;
     m_buildPlayer = buildPlayer;
     m_platformInitialized = true;
@@ -709,6 +716,7 @@ void ExportWindow::drawPlatformList() {
         for (int i = 0; i < static_cast<int>(BuildPlatform::Count); i++) names.push_back(platformName(static_cast<BuildPlatform>(i)));
         int chosen = static_cast<int>(m_platform);
         if (EditorModal::enumField("platform", chosen, names) && chosen != static_cast<int>(m_platform)) {
+            if (!cpp_support::kSupported && static_cast<BuildPlatform>(chosen) == BuildPlatform::Custom) chosen = static_cast<int>(m_platform);
             selectPlatform(static_cast<BuildPlatform>(chosen), platformCanBuildPlayer(static_cast<BuildPlatform>(chosen)));
             m_profiles.clearSelection();
             m_bundles.clearSelection();
@@ -717,6 +725,7 @@ void ExportWindow::drawPlatformList() {
     for (int i = 0; i < static_cast<int>(BuildPlatform::Count); i++) {
         const BuildPlatform platform = static_cast<BuildPlatform>(i);
         if (platform == BuildPlatform::Custom) {
+            if (!cpp_support::kSupported) continue;
             ImGui::Separator();
         }
         ImGui::PushID(i);
@@ -781,6 +790,13 @@ void ExportWindow::drawPlatformList() {
 
 void ExportWindow::drawBuildTypeRow() {
     exportBeginSettingsRow("Build Type");
+    if (!cpp_support::kSupported) {
+        const char* playerLabel = m_platform == BuildPlatform::Web ? "Web Game" : m_platform == BuildPlatform::IOS ? "Xcode Project / IPA"
+                                : m_platform == BuildPlatform::Android ? "APK / App Bundle" : "Executable Game";
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("%s", playerLabel);
+        return;
+    }
     if (!platformCanBuildPlayer(m_platform)) {
         ImGui::AlignTextToFramePadding();
         ImGui::TextDisabled("C++ Source Project");

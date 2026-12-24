@@ -138,6 +138,40 @@ TEST(HubPaths, CatalogIdsAndRelativePaths) {
     EXPECT_FALSE(isSafeArchiveEntry("a\\b", why));
 }
 
+TEST(ProjectHub, DeleteProjectSafetyAndRemoval) {
+    TestTempDir dir("hub-delete");
+    const fs::path project = writeGameProject(dir.path() / "Game");
+
+    EXPECT_TRUE(deleteProblem(project).empty());
+    std::string error;
+    ASSERT_TRUE(deleteProject(project, error)) << error;
+    EXPECT_FALSE(fs::exists(project));
+    EXPECT_FALSE(deleteProblem(project).empty());
+
+    const fs::path plain = dir.path() / "Plain";
+    fs::create_directories(plain);
+    std::ofstream(plain / "file.txt") << "not a project";
+    EXPECT_FALSE(deleteProblem(plain).empty());
+    EXPECT_FALSE(deleteProject(plain, error));
+    EXPECT_TRUE(fs::exists(plain / "file.txt"));
+
+    const fs::path manifestIsFolder = dir.path() / "FolderManifest";
+    fs::create_directories(manifestIsFolder / "project.yaml");
+    EXPECT_FALSE(deleteProblem(manifestIsFolder).empty());
+
+    EXPECT_FALSE(deleteProblem(fs::path()).empty());
+    EXPECT_FALSE(deleteProblem(fs::path("relative/Game")).empty());
+    EXPECT_FALSE(deleteProblem(project.root_path()).empty());
+#ifndef _WIN32
+    const char* home = std::getenv("HOME");
+    if (home && *home) EXPECT_FALSE(deleteProblem(fs::path(home)).empty());
+    const fs::path link = dir.path() / "LinkedProject";
+    std::error_code ec;
+    fs::create_directory_symlink(plain, link, ec);
+    if (!ec) EXPECT_FALSE(deleteProblem(link).empty());
+#endif
+}
+
 TEST(GitImport, UrlValidation) {
     std::string why;
     EXPECT_TRUE(isAcceptedGitUrl("https://github.com/team/game.git", why));

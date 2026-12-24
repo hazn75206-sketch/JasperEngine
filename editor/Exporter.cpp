@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "util/CppIdentifier.h"
+#include "util/CppSupport.h"
 #include "texture/TerrainSliceCook.h"
 #include "terrain/TerrainMapPersistence.h"
 #include "util/SafeWrite.h"
@@ -1209,6 +1210,13 @@ bool editor::Exporter::exportProject(Project* proj, const ExportConfig& cfg) {
 }
 
 bool editor::Exporter::prepareBuildProfile() {
+    if (!cpp_support::kSupported && project) {
+        if (config.mode == ExportMode::SourceCode || config.method == BuildMethod::Compile ||
+            !project->collectAllSceneCppScripts().empty() || project->hasNativeCppPlugins()) {
+            setError(std::string("Cannot export: ") + cpp_support::kUnsupportedMessage);
+            return false;
+        }
+    }
     nativePlugins.reset();
     if (!prepareBuildProfileSettings()) return false;
     if (!prepareNativePlugins()) return false;

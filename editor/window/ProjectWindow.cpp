@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "util/CppIdentifier.h"
+#include "util/CppSupport.h"
 #include "util/TextFit.h"
 #include "pixelart/BitmapFontCreate.h"
 #include "localization/StringTableDocument.h"
@@ -1548,6 +1549,7 @@ void editor::ProjectWindow::createPixelParticleEffect(const std::string& preset,
 // The Create items for `directory` (the one list, AssetCreateMenu), then the imports
 void editor::ProjectWindow::renderCreateItems(const fs::path& directory) {
     for (const AssetCreateItem& item : assetCreateItems()) {
+        if (!assetCreateSupported(item.kind)) continue;
         if (item.kind == AssetCreateKind::AnimationClip && !animationClipAppHooks().createClipAsset) {
             continue;
         }
@@ -6375,6 +6377,10 @@ void editor::ProjectWindow::renameSelectedOrHovered() {
 // ---- Create (project-window spec 6.6) ------------------------------------
 
 void editor::ProjectWindow::createAsset(AssetCreateKind kind, const fs::path& directory) {
+    if (!assetCreateSupported(kind)) {
+        Backend::getApp().registerAlert("Create", cpp_support::kUnsupportedMessage);
+        return;
+    }
     std::error_code ec;
     if (!fs::is_directory(directory, ec)) {
         Backend::getApp().registerAlert("Create", "The folder " + FileUtils::pathToUtf8(directory) + " is gone.");
@@ -6483,6 +6489,7 @@ namespace {
 }
 
 void editor::ProjectWindow::startNewItem(AssetCreateKind kind, const fs::path& directory) {
+    if (!assetCreateSupported(kind)) return;
     focusProjectPanel(this);
     pendingNewItem = PendingNewItem();
     pendingNewItem.kind = kind;
@@ -6503,6 +6510,10 @@ void editor::ProjectWindow::startNewItem(AssetCreateKind kind, const fs::path& d
 }
 
 bool editor::ProjectWindow::createNamedItem(AssetCreateKind kind, const fs::path& directory, const std::string& name, std::string& error) {
+    if (!assetCreateSupported(kind)) {
+        error = cpp_support::kUnsupportedMessage;
+        return false;
+    }
     if (kind == AssetCreateKind::Folder) {
         if (!project->getProjectCommandHistory()->addCommand(new CreateDirCmd(name, directory.string()))) {
             error = "The folder could not be created (permissions, or a file of that name).";

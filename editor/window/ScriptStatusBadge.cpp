@@ -11,6 +11,7 @@
 #include "external/IconsFontAwesome6.h"
 #include "util/ExternalCodeEditor.h"
 #include "util/FileUtils.h"
+#include "util/CppSupport.h"
 #include "util/ScriptReloadService.h"
 #include "util/ScriptStatus.h"
 #include "util/SourceLocation.h"
@@ -34,11 +35,12 @@ namespace {
     enum class Look { Ok, Busy, Warning, Failed };
 
     Look lookOf(const ScriptStatusState& state){
-        const bool cppFailed = state.cpp == CppScriptState::Failed || state.cpp == CppScriptState::Refused ||
-                               state.editorCpp == CppScriptState::Failed || state.editorCpp == CppScriptState::Refused;
+        const bool cpp = cpp_support::kSupported;
+        const bool cppFailed = cpp && (state.cpp == CppScriptState::Failed || state.cpp == CppScriptState::Refused ||
+                                       state.editorCpp == CppScriptState::Failed || state.editorCpp == CppScriptState::Refused);
         if (state.lua == LuaScriptState::Error || cppFailed) return Look::Failed;
-        if (state.lua == LuaScriptState::Reloading || state.cpp == CppScriptState::Building || state.editorCpp == CppScriptState::Building) return Look::Busy;
-        if (state.cpp == CppScriptState::Stale || state.cppRow.softWarning) return Look::Warning;
+        if (state.lua == LuaScriptState::Reloading || (cpp && (state.cpp == CppScriptState::Building || state.editorCpp == CppScriptState::Building))) return Look::Busy;
+        if (cpp && (state.cpp == CppScriptState::Stale || state.cppRow.softWarning)) return Look::Warning;
         return Look::Ok;
     }
 
@@ -125,7 +127,7 @@ void ScriptStatusBadge::draw(float rowHeight){
     }
     // the build's progress next to the spinner when it is known (no allocation per frame: R38)
     char label[64];
-    if (state.cpp == CppScriptState::Building && state.cppRow.fraction >= 0.0f) {
+    if (cpp_support::kSupported && state.cpp == CppScriptState::Building && state.cppRow.fraction >= 0.0f) {
         std::snprintf(label, sizeof(label), "%s %d%%##ScriptStatusBadge", icon, static_cast<int>(std::round(state.cppRow.fraction * 100.0f)));
     } else {
         std::snprintf(label, sizeof(label), "%s##ScriptStatusBadge", icon);
@@ -166,39 +168,41 @@ void ScriptStatusBadge::drawPopover(){
         }
         return {"", GREEN};
     };
-    const auto [cppText, cppColor] = cppLook(state.cpp, state.cppRow);
-    if (state.cpp == CppScriptState::Building && state.cppRow.fraction >= 0.0f) {
-        const std::string building = "Building " + std::to_string(static_cast<int>(std::round(state.cppRow.fraction * 100.0f))) + "%";
-        row("C++", building.c_str(), cppColor, state.cppRow, project);
-        ImGui::ProgressBar(state.cppRow.fraction, ImVec2(ImGui::GetFontSize() * 18.0f, 0.0f));
-    } else {
-        row("C++", cppText, cppColor, state.cppRow, project);
-    }
-    if (state.fingerprintChecked && !state.fingerprintMismatches.empty()) {
-        for (const FingerprintMismatch& mismatch : state.fingerprintMismatches) {
-            ImGui::TextColored(mismatch.hard ? RED : AMBER, "    %s: library %u, editor %u%s%s", mismatch.field, mismatch.library, mismatch.editor,
-                               mismatch.hint.empty() ? "" : " \xE2\x80\x94 ", mismatch.hint.c_str());
+    if (cpp_support::kSupported) {
+        const auto [cppText, cppColor] = cppLook(state.cpp, state.cppRow);
+        if (state.cpp == CppScriptState::Building && state.cppRow.fraction >= 0.0f) {
+            const std::string building = "Building " + std::to_string(static_cast<int>(std::round(state.cppRow.fraction * 100.0f))) + "%";
+            row("C++", building.c_str(), cppColor, state.cppRow, project);
+            ImGui::ProgressBar(state.cppRow.fraction, ImVec2(ImGui::GetFontSize() * 18.0f, 0.0f));
+        } else {
+            row("C++", cppText, cppColor, state.cppRow, project);
         }
-    }
-    if (state.editorCpp != CppScriptState::None) {
-        const auto [editorText, editorColor] = cppLook(state.editorCpp, state.editorCppRow);
-        row("C++ editor scripts", editorText, editorColor, state.editorCppRow, project);
-    }
+        if (state.fingerprintChecked && !state.fingerprintMismatches.empty()) {
+            for (const FingerprintMismatch& mismatch : state.fingerprintMismatches) {
+                ImGui::TextColored(mismatch.hard ? RED : AMBER, "    %s: library %u, editor %u%s%s", mismatch.field, mismatch.library, mismatch.editor,
+                                   mismatch.hint.empty() ? "" : " \xE2\x80\x94 ", mismatch.hint.c_str());
+            }
+        }
+        if (state.editorCpp != CppScriptState::None) {
+            const auto [editorText, editorColor] = cppLook(state.editorCpp, state.editorCppRow);
+            row("C++ editor scripts", editorText, editorColor, state.editorCppRow, project);
+        }
 
-    ImGui::Separator();
-    ScriptReloadService& reloads = ScriptReloadService::get();
-    const bool building = reloads.isCppBuilding();
-    ImGui::BeginDisabled(building);
-    if (ImGui::Button(ICON_FA_HAMMER " Rebuild C++")) {
-        std::string message;
-        if (!reloads.rebuildCpp(message)) Out::warning("Rebuild C++: %s", message.c_str());
+        ImGui::Separator();
+        ScriptReloadService& reloads = ScriptReloadService::get();
+        const bool building = reloads.isCppBuilding();
+        ImGui::BeginDisabled(building);
+        if (ImGui::Button(ICON_FA_HAMMER " Rebuild C++")) {
+            std::string message;
+            if (!reloads.rebuildCpp(message)) Out::warning("Rebuild C++: %s", message.c_str());
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!building);
+        if (ImGui::Button(ICON_FA_STOP " Cancel Build")) reloads.cancelCppBuild();
+        ImGui::EndDisabled();
+        ImGui::SameLine();
     }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!building);
-    if (ImGui::Button(ICON_FA_STOP " Cancel Build")) reloads.cancelCppBuild();
-    ImGui::EndDisabled();
-    ImGui::SameLine();
     if (ImGui::Button(ICON_FA_TERMINAL " Show in Console")) {
         if (ConsoleWindow* console = Out::getConsoleWindow()) {
             console->setSearchText(state.lua == LuaScriptState::Error ? ".lua" : "error");

@@ -37,4 +37,10 @@ namespace jasperengine::editor::hub {
     // why a new project cannot go to `dir` ("" when it can: absent or an empty folder)
     std::string targetProblem(const std::filesystem::path& dir);
 
+    // why a project folder cannot be deleted ("" when it can: an existing real folder with project.yaml,
+    // not a filesystem root or the user's home directory)
+    std::string deleteProblem(const std::filesystem::path& dir);
+    // deletes a project folder checked by deleteProblem; false with the reason otherwise
+    bool deleteProject(const std::filesystem::path& dir, std::string& error);
+
 }

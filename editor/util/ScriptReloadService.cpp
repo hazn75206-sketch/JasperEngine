@@ -15,6 +15,7 @@
 #include "reload/HotReloadService.h"
 #include "script/LuaBinding.h"
 #include "script/LuaReload.h"
+#include "util/CppSupport.h"
 #include "util/FileUtils.h"
 #include "util/ProjectChecks.h"
 #include "util/Util.h"
@@ -93,7 +94,7 @@ ScriptReloadService::Policy ScriptReloadService::policy(){
 }
 
 bool ScriptReloadService::cppReloadEnabled(){
-    return AppSettings::getReloadCppDuringPlay();
+    return cpp_support::kSupported && AppSettings::getReloadCppDuringPlay();
 }
 
 std::string ScriptReloadService::relative(const fs::path& path) const {
@@ -126,7 +127,7 @@ bool ScriptReloadService::notifyChanged(const fs::path& pathIn){
     const bool cpp = !lua && cppReloadEnabled() && isCppScriptFile(path);
     if (!lua && !cpp) {
         // a C++ change waits for the next Play's build; the badge says so
-        if (Util::isScriptFile(text) && isCppScriptFile(path)) ScriptStatus::get().setCpp(CppScriptState::Stale, {}, "changed while playing: built at the next Play");
+        if (cpp_support::kSupported && Util::isScriptFile(text) && isCppScriptFile(path)) ScriptStatus::get().setCpp(CppScriptState::Stale, {}, "changed while playing: built at the next Play");
         return false;
     }
     switch (policy()) {
@@ -168,6 +169,7 @@ bool ScriptReloadService::notifyChanged(const fs::path& pathIn){
 
 void ScriptReloadService::requestReload(const std::vector<fs::path>& paths, bool lua, bool cpp){
     if (!project) return;
+    if (!cpp_support::kSupported) cpp = false;
     const auto now = std::chrono::steady_clock::now();
     std::vector<fs::path> targets = paths;
     if (targets.empty()) {
@@ -456,6 +458,10 @@ void ScriptReloadService::cppReloadFinished(const Record& record){
 }
 
 bool ScriptReloadService::rebuildCpp(std::string& message){
+    if (!cpp_support::kSupported) {
+        message = cpp_support::kUnsupportedMessage;
+        return false;
+    }
     if (!project) {
         message = "no project";
         return false;

@@ -3,6 +3,7 @@
 
 #include "tilemap/import/LevelImportApply.h"
 #include "util/CppIdentifier.h"
+#include "util/CppSupport.h"
 #include "window/TerrainQualityPanel.h"
 #include "pixelart/PixelArtMode.h"
 #include "pixelart/BitmapTextCache.h"
@@ -13070,6 +13071,11 @@ void editor::Project::start(uint32_t sceneId, const std::string& saveFor) {
     SceneProject* sceneProject = getScene(sceneId);
     if (!sceneProject) {
         Out::error("Failed to find scene %u to start", sceneId);
+        return;
+    }
+    if (!cpp_support::kSupported && (!collectAllSceneCppScripts().empty() || hasNativeCppPlugins())) {
+        Out::warning("Cannot Play: %s", cpp_support::kUnsupportedMessage);
+        editor::getEditorHost().registerAlert("Cannot Play", cpp_support::kUnsupportedMessage);
         return;
     }
     editor::getEditorHost().playStarting(sceneId);

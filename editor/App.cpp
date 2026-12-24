@@ -90,6 +90,7 @@
 #include "AppMenuCommand.h"
 #include "util/NumericExpression.h"
 #include "util/EditorFingerprint.h"
+#include "util/CppSupport.h"
 #include "util/ScriptReloadService.h"
 #include "util/ScriptStatus.h"
 #include "util/EditorScripts.h"
@@ -857,6 +858,7 @@ editor::PlatformMenuModel editor::App::buildMenuModel(){
     // the main menu makes: a new scene, a native plugin
     std::vector<PlatformMenuItem> assetsCreateItems;
     for (const AssetCreateItem& item : assetCreateItems()) {
+        if (!assetCreateSupported(item.kind)) continue;
         // Animation Clip: once the clip asset task set its hook
         if (item.kind == AssetCreateKind::AnimationClip && !animationClipAppHooks().createClipAsset) continue;
         // Sprite Atlas and Palette: in Create > 2D below
@@ -914,11 +916,15 @@ editor::PlatformMenuModel editor::App::buildMenuModel(){
             catalogItem("window.missingAssets", "Missing Assets..."),
             catalogItem("assets.migrateReferences")
         }),
-        menuSubmenu("Scripts", {
-            catalogItem("scripts.reload"),
-            catalogItem("scripts.rebuildCpp"),
-            catalogItem("scripts.cancelBuild")
-        }),
+        [&]() {
+            std::vector<PlatformMenuItem> items{catalogItem("scripts.reload")};
+            if (cpp_support::kSupported) {
+                items.push_back(menuSeparator());
+                items.push_back(catalogItem("scripts.rebuildCpp"));
+                items.push_back(catalogItem("scripts.cancelBuild"));
+            }
+            return menuSubmenu("Scripts", std::move(items));
+        }(),
         menuSeparator(),
         catalogItem("assets.scenesInBuild"),
         catalogItem("assets.prefabs"),
@@ -4312,6 +4318,14 @@ void editor::App::setupProjectHub() {
         hubCreateProject(info, name, location / hub::folderName(name));
     };
     actions.hasProject = [this]() { return !hubOverTemp; };
+    actions.isProjectOpen = [this](const std::filesystem::path& dir) {
+        if (hubOverTemp || project.isEditorTempProject() || dir.empty()) return false;
+        const std::filesystem::path open = project.getProjectPath();
+        if (open.empty()) return false;
+        std::error_code ec;
+        if (std::filesystem::equivalent(open, dir, ec)) return true;
+        return open.lexically_normal() == dir.lexically_normal();
+    };
     projectHub.setActions(std::move(actions));
 }
 

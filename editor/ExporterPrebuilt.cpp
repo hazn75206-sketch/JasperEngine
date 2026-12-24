@@ -8,6 +8,7 @@
 // written to <dest>.staging-<pid> and swapped in at the end.
 
 #include "util/CppIdentifier.h"
+#include "util/CppSupport.h"
 #include "Exporter.h"
 #include "io/watch/FileWatcher.h"
 #include "test/GameTests.h"
@@ -305,6 +306,10 @@ void editor::Exporter::runPlayerBuild() {
             choice.method = BuildMethod::Compile;
             choice.reasons.push_back("no " + playerIdFor(config, config.developmentBuild) + " player runtime installed");
         }
+    }
+    if (!cpp_support::kSupported && choice.method == BuildMethod::Compile) {
+        setError(cpp_support::kUnsupportedMessage);
+        return;
     }
     {
         std::lock_guard<std::mutex> lock(progressMutex);

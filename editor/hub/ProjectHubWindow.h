@@ -54,6 +54,8 @@ namespace jasperengine::editor {
             std::function<void(const hub::ProjectTemplate& info, const std::string& name, const std::filesystem::path& location)> createProject;
             // a project is open behind the hub (Esc returns to it)
             std::function<bool()> hasProject;
+            // whether `dir` is the project open behind the hub, which cannot be deleted there
+            std::function<bool(const std::filesystem::path& dir)> isProjectOpen;
         };
 
         void setActions(Actions actions) { this->actions = std::move(actions); }
@@ -98,6 +100,15 @@ namespace jasperengine::editor {
         std::array<char, 128> search{};
         hub::recent::Sort sort = hub::recent::Sort::LastOpened;
         std::string projectsMessage;
+        struct ProjectRemovalDone {
+            std::filesystem::path path;
+            std::string error;
+        };
+        std::filesystem::path removeConfirmPath;
+        std::string removeConfirmName;
+        std::filesystem::path removingProject;
+        std::string removingName;
+        std::future<ProjectRemovalDone> removeTask;
 
         // New Project
         std::vector<hub::ProjectTemplate> templateList;
@@ -144,6 +155,10 @@ namespace jasperengine::editor {
         void drawOpen();
         void drawImport();
         void drawLeftovers();
+        void drawProjectRemovalModal();
+        void startProjectRemoval(const std::filesystem::path& dir, const std::string& name);
+        void pollProjectRemoval();
+        void eraseProjectThumbnails(const std::filesystem::path& dir);
         void openFolder(const std::filesystem::path& dir);
     };
 

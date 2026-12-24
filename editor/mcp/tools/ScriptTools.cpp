@@ -4,6 +4,7 @@
 // W4: Lua/C++ scripts, compile check, code editor sync
 #include "tilemap/import/LevelImportApply.h"
 #include "util/CppIdentifier.h"
+#include "util/CppSupport.h"
 #include "sprite/SpriteSheetPool.h"
 #include "sprite/SpriteSheetSources.h"
 #include "camera/ShakePreset.h"
@@ -739,6 +740,10 @@ void createScriptTool(const CallPtr& call) {
         return;
     }
     const bool lua = creation == ScriptCreateDialog::CreationKind::LUA;
+    if (!lua && !cpp_support::kSupported) {
+        call->fail(cpp_support::kUnsupportedMessage);
+        return;
+    }
 
     const std::string requested = args.value("name", "");
     if (requested.empty()) {
@@ -1282,6 +1287,10 @@ void checkScriptTool(const CallPtr& call) {
         return;
     }
 
+    if (!cpp_support::kSupported && (language == "cpp_header" || language == "cpp_source")) {
+        call->fail(cpp_support::kUnsupportedMessage);
+        return;
+    }
     Json data = {{"path", name}, {"language", language}};
     if (language == "lua") {
         // Syntax, then the properties the Inspector will show: like the Inspector and the CLI, this
@@ -1440,6 +1449,10 @@ void compileScriptsTool(const CallPtr& call) {
     McpContext& ctx = call->ctx();
     Project* project = ctx.project();
     const Json& args = call->args();
+    if (!cpp_support::kSupported) {
+        call->fail(cpp_support::kUnsupportedMessage);
+        return;
+    }
     const bool wait = args.value("wait", true);
     const double timeout = args.value("timeout_seconds", 300.0);
 

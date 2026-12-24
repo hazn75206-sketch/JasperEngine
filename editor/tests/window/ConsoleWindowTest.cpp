@@ -88,6 +88,133 @@ TEST(ConsoleWindow, SelectionFindsRetainedIdsAndSurvivesEviction) {
     Out::clearConsole();
 }
 
+TEST(ConsoleWindow, LogEntryExportIncludesCompleteDetails) {
+    LogData log;
+    log.type = LogType::Error;
+    log.severity = ConsoleWindow::SEVERITY_ERROR_MESSAGE;
+    log.level = LogLevel::Error;
+    log.flags = 0;
+    log.timeSeconds = 1735000000.125;
+    log.id = 42;
+    log.category = "lua";
+    log.file = "engine/script/Lua.cpp";
+    log.line = 77;
+    log.frame = 9;
+    log.threadName = "main";
+    log.message = "boom\nsecond line";
+    SourceLocation location;
+    location.path = "scripts/player.lua";
+    location.line = 12;
+    location.column = 3;
+    location.kind = "lua";
+    log.locations.push_back(location);
+
+    const std::string text = ConsoleWindow::formatLogEntry(log, 3);
+    EXPECT_NE(text.find("[ERROR]"), std::string::npos) << text;
+    EXPECT_NE(text.find("type=error level=error category=lua id=42"), std::string::npos) << text;
+    EXPECT_NE(text.find("source=engine/script/Lua.cpp:77 frame=9 thread=main"), std::string::npos) << text;
+    EXPECT_NE(text.find("    boom\n    second line\n"), std::string::npos) << text;
+    EXPECT_NE(text.find("scripts/player.lua:12:3"), std::string::npos) << text;
+    EXPECT_NE(text.find("occurrences: 3 (merged by Collapse)"), std::string::npos) << text;
+}
+
+TEST(ConsoleWindow, LogExportHeaderDescribesActiveFiltersAndCounts) {
+    LogData warning;
+    warning.type = LogType::Warning;
+    warning.severity = ConsoleWindow::SEVERITY_WARNING;
+    warning.level = LogLevel::Warn;
+    warning.id = 1;
+    warning.category = "editor";
+    warning.message = "watch out";
+    LogData error = warning;
+    error.type = LogType::Error;
+    error.severity = ConsoleWindow::SEVERITY_ERROR_MESSAGE;
+    error.level = LogLevel::Error;
+    error.id = 2;
+    error.message = "broken";
+    LogData info = warning;
+    info.type = LogType::Info;
+    info.severity = ConsoleWindow::SEVERITY_LOG;
+    info.level = LogLevel::Info;
+    info.id = 3;
+    info.message = "fine";
+
+    ConsoleExportFilters filters;
+    filters.info = true;
+    filters.warnings = false;
+    filters.errors = true;
+    filters.search = "build";
+    filters.searchMatchCase = true;
+    filters.hiddenCategories = {"audio", ""};
+    filters.eventsOnly = true;
+    filters.collapse = true;
+    ConsoleExportMetadata metadata;
+    metadata.generatedAt = "2026-12-24 03:20:01.123";
+    metadata.editorVersion = "1.2.3";
+    metadata.platform = "Android";
+    metadata.projectName = "Game";
+    metadata.projectPath = "/storage/Game";
+    metadata.storedEntries = 7;
+
+    const std::string text = ConsoleWindow::formatLogExport({warning, error, info}, {2, 1, 3}, filters, metadata);
+    EXPECT_NE(text.find("Generated: 2026-12-24 03:20:01.123"), std::string::npos) << text;
+    EXPECT_NE(text.find("Editor: 1.2.3"), std::string::npos) << text;
+    EXPECT_NE(text.find("Platform: Android"), std::string::npos) << text;
+    EXPECT_NE(text.find("Project: Game (/storage/Game)"), std::string::npos) << text;
+    EXPECT_NE(text.find("Stored console entries: 7"), std::string::npos) << text;
+    EXPECT_NE(text.find("Severity: Info=on, Warnings=off, Errors=on"), std::string::npos) << text;
+    EXPECT_NE(text.find("Search: \"build\" (match case: on)"), std::string::npos) << text;
+    EXPECT_NE(text.find("Hidden categories: audio, (none)"), std::string::npos) << text;
+    EXPECT_NE(text.find("Events only: on"), std::string::npos) << text;
+    EXPECT_NE(text.find("Collapse identical entries: on"), std::string::npos) << text;
+    EXPECT_NE(text.find("Matched entries: 6 (visible rows: 3)"), std::string::npos) << text;
+    EXPECT_NE(text.find("Warnings included: 2"), std::string::npos) << text;
+    EXPECT_NE(text.find("Errors included: 1"), std::string::npos) << text;
+    EXPECT_NE(text.find("occurrences: 2 (merged by Collapse)"), std::string::npos) << text;
+
+    const std::string empty = ConsoleWindow::formatLogExport({}, {}, filters, metadata);
+    EXPECT_NE(empty.find("(no entries match the active filters)"), std::string::npos) << empty;
+}
+
+TEST(ConsoleWindow, FilteredExportUsesActiveSeveritySearchCategoryAndCollapse) {
+    if (!Out::memorySinkId()) Out::startLogging();
+    Out::clearConsole();
+    {
+        ConsoleWindow window;
+        Out::info("alpha info");
+        Out::warning("beta warning");
+        Out::error("gamma error");
+
+        window.setSeverityFilter(ConsoleWindow::SEVERITY_ERROR_MESSAGE, false);
+        std::string text = window.exportFilteredText();
+        EXPECT_NE(text.find("Stored console entries: 3"), std::string::npos) << text;
+        EXPECT_NE(text.find("Severity: Info=on, Warnings=on, Errors=off"), std::string::npos) << text;
+        EXPECT_NE(text.find("alpha info"), std::string::npos) << text;
+        EXPECT_NE(text.find("beta warning"), std::string::npos) << text;
+        EXPECT_EQ(text.find("gamma error"), std::string::npos) << text;
+
+        window.setSearchText("beta");
+        text = window.exportFilteredText();
+        EXPECT_NE(text.find("Search: \"beta\""), std::string::npos) << text;
+        EXPECT_NE(text.find("beta warning"), std::string::npos) << text;
+        EXPECT_EQ(text.find("alpha info"), std::string::npos) << text;
+
+        window.setSearchText("");
+        window.setHiddenCategories({"editor"});
+        text = window.exportFilteredText();
+        EXPECT_NE(text.find("Hidden categories: editor"), std::string::npos) << text;
+        EXPECT_NE(text.find("(no entries match the active filters)"), std::string::npos) << text;
+
+        window.setHiddenCategories({});
+        window.setCollapse(true);
+        Out::warning("beta warning");
+        text = window.exportFilteredText();
+        EXPECT_NE(text.find("Collapse identical entries: on"), std::string::npos) << text;
+        EXPECT_NE(text.find("occurrences: 2 (merged by Collapse)"), std::string::npos) << text;
+    }
+    Out::clearConsole();
+}
+
 TEST(ConsoleWindow, SelectionHandlesGapsBetweenMonotonicIds) {
     if (!Out::memorySinkId()) Out::startLogging();
     Out::clearConsole();

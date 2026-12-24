@@ -2,6 +2,8 @@ package com.jaspergameengine.editor;
 
 import android.Manifest;
 import android.app.NativeActivity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
@@ -16,6 +18,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
 import android.provider.Settings;
@@ -39,6 +42,8 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 public class EditorActivity extends NativeActivity {
     private static final String TAG = "JasperEditor";
@@ -51,6 +56,7 @@ public class EditorActivity extends NativeActivity {
     private static OutputStream startupLogStream;
     private static ParcelFileDescriptor startupLogDescriptor;
     private static boolean startupLogOpenAttempted;
+    private static volatile String lastClipboardText = "";
 
     static {
         System.loadLibrary("jasperengine-editor-android");
@@ -422,6 +428,138 @@ public class EditorActivity extends NativeActivity {
                 logStartup("Native documents directory bridge unavailable: " + t);
             }
         }
+    }
+
+    public void setClipboardText(final String text) {
+        final String value = text == null ? "" : text;
+        lastClipboardText = value;
+        runOnUiThread(() -> {
+            try {
+                ClipboardManager manager = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
+                if (manager != null) {
+                    manager.setPrimaryClip(ClipData.newPlainText("JasperEngine", value));
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "Could not set system clipboard", t);
+            }
+        });
+    }
+
+    private String readClipboardText() {
+        try {
+            ClipboardManager manager = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
+            if (manager != null && manager.hasPrimaryClip()) {
+                ClipData clip = manager.getPrimaryClip();
+                if (clip != null && clip.getItemCount() > 0) {
+                    CharSequence text = clip.getItemAt(0).coerceToText(this);
+                    if (text != null) {
+                        lastClipboardText = text.toString();
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Could not read system clipboard", t);
+        }
+        return lastClipboardText;
+    }
+
+    public String getClipboardText() {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            return readClipboardText();
+        }
+        final String[] result = {lastClipboardText};
+        final CountDownLatch latch = new CountDownLatch(1);
+        runOnUiThread(() -> {
+            result[0] = readClipboardText();
+            latch.countDown();
+        });
+        try {
+            latch.await(300, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return result[0] == null ? "" : result[0];
+    }
+
+    public String saveTextFileToDownloads(String fileName, String content) {
+        String safeName = (fileName == null || fileName.trim().isEmpty()) ? "console.log" : fileName.trim();
+        safeName = safeName.replace('/', '_').replace('\\', '_');
+        if (safeName.isEmpty()) {
+            safeName = "console.log";
+        }
+        final byte[] bytes = (content == null ? "" : content).getBytes(StandardCharsets.UTF_8);
+        final String relativePath = Environment.DIRECTORY_DOWNLOADS + "/JasperEngine/";
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            Uri uri = null;
+            try {
+                ContentResolver resolver = getContentResolver();
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath);
+                values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri != null) {
+                    try (OutputStream stream = resolver.openOutputStream(uri, "w")) {
+                        if (stream != null) {
+                            stream.write(bytes);
+                            stream.flush();
+                        } else {
+                            throw new IllegalStateException("Downloads output stream unavailable");
+                        }
+                    }
+                    ContentValues published = new ContentValues();
+                    published.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    resolver.update(uri, published, null, null);
+                    return "Downloads/JasperEngine/" + safeName;
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "MediaStore log export failed", t);
+                if (uri != null) {
+                    try {
+                        getContentResolver().delete(uri, null, null);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        }
+
+        try {
+            if (hasAllFilesAccess()) {
+                File downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                if (downloads != null) {
+                    File directory = new File(downloads, "JasperEngine");
+                    if (directory.exists() || directory.mkdirs()) {
+                        File file = new File(directory, safeName);
+                        try (FileOutputStream out = new FileOutputStream(file)) {
+                            out.write(bytes);
+                        }
+                        return file.getAbsolutePath();
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Download log export failed", t);
+        }
+
+        try {
+            File base = getExternalFilesDir(null);
+            if (base == null) {
+                base = getFilesDir();
+            }
+            File directory = new File(base, "JasperEngine");
+            if (directory.exists() || directory.mkdirs()) {
+                File file = new File(directory, safeName);
+                try (FileOutputStream out = new FileOutputStream(file)) {
+                    out.write(bytes);
+                }
+                return file.getAbsolutePath();
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "App log export failed", t);
+        }
+        return "";
     }
 
     public void showSoftKeyboard() {

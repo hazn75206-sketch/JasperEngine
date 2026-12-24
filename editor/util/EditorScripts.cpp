@@ -16,6 +16,7 @@
 #include "script/EditorMenu.h"
 #include "script/LuaBinding.h"
 #include "script/LuaReload.h"
+#include "util/CppSupport.h"
 #include "util/EditorFingerprint.h"
 #include "util/FileUtils.h"
 #include "util/ProjectChecks.h"
@@ -954,7 +955,7 @@ void EditorScripts::scanFile(const fs::path& absolute, const std::string& relati
     if (Util::isLuaFile(text)) {
         if (!hasAnnotation(code)) return;
         found = parseLua(code, relative);
-    } else if (Util::isSourceFile(text)) {
+    } else if (cpp_support::kSupported && Util::isSourceFile(text)) {
         found = parseCpp(code, relative);
     }
     out.insert(out.end(), found.begin(), found.end());
@@ -985,6 +986,7 @@ void EditorScripts::scan(Project* projectIn){
         return;
     }
     for (const fs::path& file : ProjectChecks::findProjectFiles(project->getProjectPath(), {".lua", ".cpp", ".cc", ".cxx"})) {
+        if (!cpp_support::kSupported && !Util::isLuaFile(file.string())) continue;
         const fs::path rel = file.lexically_relative(project->getProjectPath());
         if (!isEditorFolderPath(rel)) continue;
         scanFile(file, FileUtils::pathToGenericUtf8(rel), menuItems);
@@ -1079,6 +1081,12 @@ void EditorScripts::run(const EditorMenuItem& item, const EditorMenuRunContext& 
         return;
     }
     if (item.language == "cpp") {
+        if (!cpp_support::kSupported) {
+            EditorMenuRunResult result;
+            result.error = cpp_support::kUnsupportedMessage;
+            done(result);
+            return;
+        }
         runCppItem(project, item, context, parent, std::move(done));
         return;
     }

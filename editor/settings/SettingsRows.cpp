@@ -22,6 +22,7 @@
 #include "export/SizeBudget.h"
 #include "util/TitleArtLanguage.h"
 #include "localization/StringTableDocument.h"
+#include "util/CppSupport.h"
 #include "util/PlatformRules.h"
 #include "command/CommandHistory.h"
 #include "command/type/ShaderCreationSettingsCmd.h"
@@ -5865,7 +5866,19 @@ SettingRow uiRow(const char* key, const char* page, const char* section, const c
     return row;
 }
 
+bool cppOnlySetting(const std::string& key) {
+    if (cpp_support::kSupported) return false;
+    return key == "scripting.cxx_standard" || key == "scripting.script_dirs" ||
+           key == "preferences.cmake_path" || key == "preferences.build_c_compiler" ||
+           key == "preferences.build_cxx_compiler" || key == "preferences.build_generator" ||
+           key == "preferences.build_jobs" || key == "preferences.engine_libraries" ||
+           key == "preferences.linux_compiler" || key == "preferences.reload_cpp_during_play" ||
+           key == "preferences.emsdk_path" ||
+           key == "player.build_method" || key == "player.engine_library";
+}
+
 void addOrAbort(SettingsRegistry& registry, SettingRow row) {
+    if (cppOnlySetting(row.key)) return;
     std::string why;
     if (!registry.addRow(std::move(row), &why)) {
         Out::error("Settings registry: %s", why.c_str());

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "util/CppIdentifier.h"
+#include "util/CppSupport.h"
 #include "ScriptCreateDialog.h"
 #include "window/EditorModal.h"
 #include "util/AtomicFileStream.h"
@@ -67,8 +68,8 @@ void ScriptCreateDialog::open(Scene* scene,
     m_projectPath = projectPath;
     m_luaPath = luaPath;
     m_selectedPath = projectPath.string();
-    m_creationKind = CreationKind::CPP_SUBCLASS;
-    m_existingScriptType = ScriptType::CPP;
+    m_creationKind = cpp_support::kSupported ? CreationKind::CPP_SUBCLASS : CreationKind::LUA;
+    m_existingScriptType = cpp_support::kSupported ? ScriptType::CPP : ScriptType::LUA;
     m_attachExisting = startWithExisting;
     m_existingHeaderPath.clear();
     m_existingSourcePath.clear();
@@ -131,6 +132,10 @@ void ScriptCreateDialog::writeTemplateFiles(Scene* scene, Entity entity,
 void ScriptCreateDialog::finalizeCreation(const fs::path& headerPath,
                                           const fs::path& sourcePath,
                                           const std::string& name) {
+    if (!cpp_support::kSupported && m_creationKind != CreationKind::LUA) {
+        m_attachError = cpp_support::kUnsupportedMessage;
+        return;
+    }
     const bool isLua = m_creationKind == CreationKind::LUA;
     const ScriptType type = isLua ? ScriptType::LUA : ScriptType::CPP;
 
@@ -154,6 +159,10 @@ bool ScriptCreateDialog::finalizeAttachment(const fs::path& headerPath,
                                             const fs::path& sourcePath,
                                             const std::string& name,
                                             ScriptType type) {
+    if (!cpp_support::kSupported && type != ScriptType::LUA) {
+        m_attachError = cpp_support::kUnsupportedMessage;
+        return false;
+    }
     if (m_onCreate) {
         const fs::path sourceRoot = type == ScriptType::LUA ? m_luaPath : m_projectPath;
         std::error_code ec;
@@ -192,6 +201,10 @@ void ScriptCreateDialog::selectExistingFile(bool selectHeader) {
 }
 
 void ScriptCreateDialog::acceptExistingFile(const fs::path& selectedPath, bool selectHeader) {
+    if (!cpp_support::kSupported && !Util::isLuaFile(selectedPath.string())) {
+        m_attachError = cpp_support::kUnsupportedMessage;
+        return;
+    }
     if (Util::isLuaFile(selectedPath.string())) {
         if (selectHeader) {
             m_attachError = "Select a C++ header (.h, .hh, .hpp, or .hxx).";
@@ -284,18 +297,23 @@ void ScriptCreateDialog::show() {
 
     if (!m_attachExisting) {
         ImGui::Spacing();
-        ImGui::TextUnformatted("Template");
-        {
-            std::string kind = m_creationKind == CreationKind::CPP_SUBCLASS ? "C++ Subclass" : m_creationKind == CreationKind::CPP_SCRIPT_CLASS ? "C++ Script Class" : "Lua Script";
-            if (EditorModal::enumField("template", kind, {"C++ Subclass", "C++ Script Class", "Lua Script"})) {
-                m_creationKind = kind == "C++ Subclass" ? CreationKind::CPP_SUBCLASS : kind == "C++ Script Class" ? CreationKind::CPP_SCRIPT_CLASS : CreationKind::LUA;
+        if (cpp_support::kSupported) {
+            ImGui::TextUnformatted("Template");
+            {
+                std::string kind = m_creationKind == CreationKind::CPP_SUBCLASS ? "C++ Subclass" : m_creationKind == CreationKind::CPP_SCRIPT_CLASS ? "C++ Script Class" : "Lua Script";
+                if (EditorModal::enumField("template", kind, {"C++ Subclass", "C++ Script Class", "Lua Script"})) {
+                    m_creationKind = kind == "C++ Subclass" ? CreationKind::CPP_SUBCLASS : kind == "C++ Script Class" ? CreationKind::CPP_SCRIPT_CLASS : CreationKind::LUA;
+                }
             }
+            ImGui::RadioButton("C++ Subclass", (int*)&m_creationKind, (int)CreationKind::CPP_SUBCLASS);
+            ImGui::SetItemTooltip("C++ class deriving from the GameObject's engine class, with its methods at hand.");
+            ImGui::RadioButton("C++ Script Class", (int*)&m_creationKind, (int)CreationKind::CPP_SCRIPT_CLASS);
+            ImGui::SetItemTooltip("Standalone C++ script, like a MonoBehaviour.");
+            ImGui::RadioButton("Lua Script", (int*)&m_creationKind, (int)CreationKind::LUA);
+        } else {
+            ImGui::TextUnformatted("Template");
+            ImGui::TextDisabled("Lua Script");
         }
-        ImGui::RadioButton("C++ Subclass", (int*)&m_creationKind, (int)CreationKind::CPP_SUBCLASS);
-        ImGui::SetItemTooltip("C++ class deriving from the GameObject's engine class, with its methods at hand.");
-        ImGui::RadioButton("C++ Script Class", (int*)&m_creationKind, (int)CreationKind::CPP_SCRIPT_CLASS);
-        ImGui::SetItemTooltip("Standalone C++ script, like a MonoBehaviour.");
-        ImGui::RadioButton("Lua Script", (int*)&m_creationKind, (int)CreationKind::LUA);
     }
 
     bool isLua = m_attachExisting

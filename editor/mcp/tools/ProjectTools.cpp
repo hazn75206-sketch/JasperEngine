@@ -41,6 +41,7 @@
 #include "registry/TagManager.h"
 #include "command/type/ShaderGlobalsCmd.h"
 #include "util/ShaderGlobalsJson.h"
+#include "util/CppSupport.h"
 #include "util/CxxStandards.h"
 #include "util/FileUtils.h"
 #include "util/NativePlugins.h"
@@ -203,8 +204,12 @@ std::string summaryText(const Json& data) {
         text += " " + std::to_string(scene["index"].get<size_t>()) + "=" + scene["name"].get<std::string>() +
                 (scene["start"].get<bool>() ? " (start)" : "");
     }
-    text += ". C++" + std::to_string(data["cxx_standard"].get<int>()) + ", engine " + data["engine_version"].get<std::string>() +
-            ", " + data["platform"].get<std::string>() + ".";
+    if (cpp_support::kSupported) {
+        text += ". C++" + std::to_string(data["cxx_standard"].get<int>()) + ", engine " + data["engine_version"].get<std::string>() +
+                ", " + data["platform"].get<std::string>() + ".";
+    } else {
+        text += ". Engine " + data["engine_version"].get<std::string>() + ", " + data["platform"].get<std::string>() + ".";
+    }
     if (!data["unsaved"]["scenes"].empty()) text += " Unsaved scenes: " + data["unsaved"]["scenes"].dump() + ".";
     return text;
 }
@@ -1392,6 +1397,10 @@ void editBuildScenesTool(const CallPtr& call) {
 // ------------------------------------------------------------------ ProjectBuild.cmake
 
 void editProjectBuildFileTool(const CallPtr& call) {
+    if (!cpp_support::kSupported) {
+        call->fail(cpp_support::kUnsupportedMessage);
+        return;
+    }
     McpContext& ctx = call->ctx();
     Project* project = ctx.project();
     const Json& args = call->args();
@@ -1619,8 +1628,10 @@ void nativePluginsTool(const CallPtr& call) {
         for (const Json& platform : args["platforms"]) {
             if (platform.is_string()) options.platforms.push_back(platform.get<std::string>());
         }
-    } else {
+    } else if (cpp_support::kSupported) {
         options.platforms = {"android", "ios", "web", "cpp"};
+    } else {
+        options.platforms = {"android", "ios", "web"};
     }
     options.androidLanguage = args.value("android_language", "java");
     options.appleLanguage = args.value("apple_language", "objc");

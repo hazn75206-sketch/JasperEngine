@@ -25,6 +25,7 @@
 #include "hub/HubPaths.h"
 
 #include <cctype>
+#include <cstdlib>
 
 namespace fs = std::filesystem;
 
@@ -184,6 +185,64 @@ std::string targetProblem(const fs::path& dir) {
     if (!fs::is_directory(dir, ec)) return dir.string() + " is a file";
     if (fs::directory_iterator(dir, ec) != fs::directory_iterator()) return dir.filename().string() + " exists and is not empty";
     return std::string();
+}
+
+namespace {
+
+    fs::path normalizedPath(const fs::path& path) {
+        std::error_code ec;
+        const fs::path canonical = fs::weakly_canonical(path, ec);
+        return ec ? path.lexically_normal() : canonical;
+    }
+
+    fs::path userHomePath() {
+#ifdef _WIN32
+        const char* home = std::getenv("USERPROFILE");
+        if (!home || !*home) home = std::getenv("HOME");
+#else
+        const char* home = std::getenv("HOME");
+#endif
+        return home && *home ? fs::path(home) : fs::path();
+    }
+
+}
+
+std::string deleteProblem(const fs::path& dir) {
+    if (dir.empty()) return "The project folder path is empty";
+    if (!dir.is_absolute()) return "The project folder path is not absolute";
+
+    std::error_code ec;
+    const fs::file_status status = fs::symlink_status(dir, ec);
+    if (ec) return "The project folder cannot be read: " + ec.message();
+    if (!fs::exists(status)) return "The project folder no longer exists";
+    if (fs::is_symlink(status)) return "The project folder is a symbolic link";
+    if (!fs::is_directory(status)) return "The project path is not a folder";
+
+    const fs::path resolved = normalizedPath(dir);
+    if (resolved == resolved.root_path()) return "Refusing to delete a filesystem root folder";
+    const fs::path home = userHomePath();
+    if (!home.empty() && resolved == normalizedPath(home)) return "Refusing to delete the user's home folder";
+
+    const fs::path manifest = resolved / "project.yaml";
+    const fs::file_status manifestStatus = fs::symlink_status(manifest, ec);
+    if (ec || !fs::is_regular_file(manifestStatus)) return "Not a JasperEngine project: project.yaml is missing";
+    return std::string();
+}
+
+bool deleteProject(const fs::path& dir, std::string& error) {
+    error.clear();
+    const std::string problem = deleteProblem(dir);
+    if (!problem.empty()) {
+        error = problem;
+        return false;
+    }
+    std::error_code ec;
+    fs::remove_all(normalizedPath(dir), ec);
+    if (ec) {
+        error = "Could not delete the project folder: " + ec.message();
+        return false;
+    }
+    return true;
 }
 
 }

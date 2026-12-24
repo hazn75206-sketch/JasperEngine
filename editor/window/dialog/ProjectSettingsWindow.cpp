@@ -22,6 +22,7 @@
 #include "command/type/SaveGameSettingsCmd.h"
 #include "texture/TextureCookReport.h"
 #include "util/FileDialogs.h"
+#include "util/CppSupport.h"
 #include "util/FileUtils.h"
 #include "util/NativePlugins.h"
 #include "Backend.h"
@@ -2127,14 +2128,14 @@ void ProjectSettingsWindow::drawPlayerSettings() {
                 endSettingsRow("Experimental. Packs exported assets and Lua files into resources.pak for Desktop and Android source exports. "
                     "Packed resources are read through Data; direct File handles cannot open them.");
             }
-            if (settingsui::beginRow("player.build_method")) {
+            if (cpp_support::kSupported && settingsui::beginRow("player.build_method")) {
                 if (projectBeginSettingsRow("Build Method", m_buildMethodIndex != 0)) m_buildMethodIndex = 0;
                 ImGui::SetNextItemWidth(-helpMarkerWidth());
                 ImGui::Combo("##BuildMethod", &m_buildMethodIndex, buildMethodLabels, IM_ARRAYSIZE(buildMethodLabels));
                 endSettingsRow("How Build makes the game. Auto: a prebuilt player (no compiler needed) unless the project needs native code "
                                "(C++ scripts, ProjectBuild.cmake, capacities above the player's, native plugins it cannot carry), then compiled from source.");
             }
-            if (settingsui::beginRow("player.engine_library")) {
+            if (cpp_support::kSupported && settingsui::beginRow("player.engine_library")) {
                 // applied at once, one project undo step (the Build Settings row edits the same value)
                 static const char* const engineLibraryLabels[] = {"Auto", "Prebuilt", "Compile Locally"};
                 static const char* const engineLibraryNames[] = {"auto", "prebuilt", "local"};
@@ -4848,11 +4849,11 @@ void ProjectSettingsWindow::drawScriptingSettings() {
                 m_luaDir, fs::path(Project::defaultLuaDir), true
             );
         }
-        if (settingsui::beginRow("scripting.script_dirs")) {
+        if (cpp_support::kSupported && settingsui::beginRow("scripting.script_dirs")) {
             drawScriptDirsSetting(m_project, m_scriptDirs);
         }
 
-        if (settingsui::beginRow("scripting.cxx_standard")) {
+        if (cpp_support::kSupported && settingsui::beginRow("scripting.cxx_standard")) {
             drawComboSetting("C++ Standard", "##CxxStandard", cxxStandardNames(), cxxStandardCount, m_cxxStandardIndex,
                 findCxxStandardIndex(Project::defaultCxxStandard),
                 "Language standard for C++ scripts in Play and exported games. Saved with the project. "
@@ -6156,6 +6157,7 @@ void ProjectSettingsWindow::refreshNativeSummary() {
     static const char* const labels[] = {"Android", "Apple", "iOS", "macOS", "Web", "C++"};
     const auto& platforms = NativePlugins::platformNames();
     for (size_t i = 0; i < platforms.size(); i++) {
+        if (!cpp_support::kSupported && platforms[i] == "cpp") continue;
         const size_t count = scan.allFiles(platforms[i]).size();
         if (count) summary += (summary.empty() ? "" : ", ") + std::string(labels[i]) + " " + std::to_string(count);
     }
@@ -6417,6 +6419,7 @@ void ProjectSettingsWindow::drawNativePluginFolders() {
         EditorModal::field("name", m_newPluginFolderName);
         inputString("Name", m_newPluginFolderName, "AdsKit");
         for (const std::string& platform : NativePlugins::platformNames()) {
+            if (!cpp_support::kSupported && platform == "cpp") continue;
             bool on = std::find(m_newPluginFolderPlatforms.begin(), m_newPluginFolderPlatforms.end(), platform) != m_newPluginFolderPlatforms.end();
             const bool was = on;
             EditorModal::field(platform.c_str(), on);
@@ -6434,6 +6437,7 @@ void ProjectSettingsWindow::drawNativePluginFolders() {
             std::vector<NativePlugins::CreatedFile> written;
             std::vector<std::string> platforms;
             for (const std::string& platform : NativePlugins::platformNames()) {
+                if (!cpp_support::kSupported && platform == "cpp") continue;
                 if (std::find(m_newPluginFolderPlatforms.begin(), m_newPluginFolderPlatforms.end(), platform) != m_newPluginFolderPlatforms.end())
                     platforms.push_back(platform);
             }
@@ -7407,11 +7411,13 @@ bool ProjectSettingsWindow::applySettings() {
         }
     }
 
-    m_project->setScriptDirs(m_scriptDirs);
-    if (m_cxxStandardIndex < 0 || m_cxxStandardIndex >= cxxStandardCount) {
-        m_cxxStandardIndex = 0;
+    if (cpp_support::kSupported) {
+        m_project->setScriptDirs(m_scriptDirs);
+        if (m_cxxStandardIndex < 0 || m_cxxStandardIndex >= cxxStandardCount) {
+            m_cxxStandardIndex = 0;
+        }
+        m_project->setCxxStandard(cxxStandards[m_cxxStandardIndex]);
     }
-    m_project->setCxxStandard(cxxStandards[m_cxxStandardIndex]);
     m_project->setPhysics2DEnabled(m_physics2DEnabled);
     m_project->setSpriteAtlasMode(m_spriteAtlasMode);
     m_project->setPhysics3DEnabled(m_physics3DEnabled);

@@ -15,6 +15,7 @@
 
 #include "AppSettings.h"
 #include "Project.h"
+#include "util/CppSupport.h"
 #include "util/EditorScripts.h"
 #include "util/ExternalCodeEditor.h"
 #include "util/NumericExpression.h"
@@ -39,8 +40,12 @@ void reloadScriptsTool(const CallPtr& call) {
         call->fail("language is lua, cpp or all.");
         return;
     }
+    if (!cpp_support::kSupported && language == "cpp") {
+        call->fail(cpp_support::kUnsupportedMessage);
+        return;
+    }
     const bool lua = language != "cpp";
-    const bool cpp = language != "lua";
+    const bool cpp = cpp_support::kSupported && language != "lua";
     const bool wait = args.value("wait", true);
     const int timeoutMs = static_cast<int>(std::lround(args.value("timeout_seconds", 300.0) * 1000.0));
 
@@ -119,7 +124,7 @@ void reloadScriptsTool(const CallPtr& call) {
 
 Json scriptSettingsJson() {
     return {{"changes_while_playing", AppSettings::getScriptChangesWhilePlaying()},
-            {"reload_cpp_during_play", AppSettings::getReloadCppDuringPlay()},
+            {"reload_cpp_during_play", cpp_support::kSupported && AppSettings::getReloadCppDuringPlay()},
             {"external_script_editor", AppSettings::getExternalScriptEditor()},
             {"external_script_editor_command", AppSettings::getExternalScriptEditorCommand()}};
 }
@@ -144,8 +149,14 @@ void setScriptSettingsTool(const CallPtr& call) {
         changed = true;
     }
     if (args.contains("reload_cpp_during_play") && args["reload_cpp_during_play"].is_boolean()) {
-        AppSettings::setReloadCppDuringPlay(args["reload_cpp_during_play"].get<bool>());
-        changed = true;
+        if (!cpp_support::kSupported && args["reload_cpp_during_play"].get<bool>()) {
+            call->fail(cpp_support::kUnsupportedMessage);
+            return;
+        }
+        if (cpp_support::kSupported) {
+            AppSettings::setReloadCppDuringPlay(args["reload_cpp_during_play"].get<bool>());
+            changed = true;
+        }
     }
     if (args.contains("external_script_editor") && args["external_script_editor"].is_string()) {
         const std::string id = args["external_script_editor"].get<std::string>();

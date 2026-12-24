@@ -5,6 +5,7 @@
 #include "audio/SourceEffectEdit.h"
 #include "component/ScriptComponent.h"
 #include "external/IconsFontAwesome6.h"
+#include "util/CppSupport.h"
 #include "util/UIUtils.h"
 #include "Theme.h"
 #include "search/SearchScorer.h"
@@ -210,7 +211,7 @@ ComponentAddDialog::ComponentAddDialog() {
             {ComponentType::HitStopExemptComponent, "Keeps this GameObject (and its children) running through a hit-stop"},
         }},
         {"Scripts", ICON_FA_CODE, {
-            {ComponentType::ScriptComponent, "Runs C++ or Lua scripts"},
+            {ComponentType::ScriptComponent, cpp_support::kSupported ? "Runs C++ or Lua scripts" : "Runs Lua scripts"},
         }},
         // dialogue-graphs.md R13
         {"Gameplay", ICON_FA_COMMENTS, {
@@ -419,7 +420,8 @@ void ComponentAddDialog::show() {
         }
     }
     if (m_onNewScript && (m_category < 0 || searching)) {
-        rows.push_back({Row::NewScript, -1, ComponentType::ScriptComponent, "Creates a C++ or Lua script and adds it", true});
+        rows.push_back({Row::NewScript, -1, ComponentType::ScriptComponent,
+                        cpp_support::kSupported ? "Creates a C++ or Lua script and adds it" : "Creates a Lua script and adds it", true});
     }
 
     // Keyboard: arrows move, Enter picks, Left/Backspace go back, Right opens

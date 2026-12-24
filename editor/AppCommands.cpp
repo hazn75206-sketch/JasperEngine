@@ -65,6 +65,7 @@
 #include "util/EditorScripts.h"
 #include "util/EntityClipboard.h"
 #include "util/ScriptReloadService.h"
+#include "util/CppSupport.h"
 #include "widget/ColorPickerWindow.h"
 #include "widget/CurveField.h"
 #include "widget/GradientField.h"
@@ -291,8 +292,15 @@ void editor::App::registerCommands(){
     enable("assets.scenesInBuild", notBusy);
     enable("assets.emptyTrash", notBusy);
     enable("scripts.reload", busy);
-    enable("scripts.rebuildCpp", []() { return !ScriptReloadService::get().isCppBuilding(); });
-    enable("scripts.cancelBuild", []() { return ScriptReloadService::get().isCppBuilding(); });
+    for (const char* id : {"assets.createCppScript", "assets.createCppSource", "assets.createCppHeader",
+                           "scripts.rebuildCpp", "scripts.cancelBuild"}) {
+        const CommandDef* existing = catalog.find(id);
+        if (!existing) continue;
+        CommandDef def = *existing;
+        def.enabled = []() { return cpp_support::kSupported; };
+        def.disabledReason = []() { return std::string(cpp_support::kUnsupportedMessage); };
+        catalog.add(std::move(def));
+    }
 
     // ---- GameObject
     const auto& entries = HierarchyWindow::getCreateMenuEntries();

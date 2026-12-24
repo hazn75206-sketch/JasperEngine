@@ -33,6 +33,9 @@ namespace jasperengine::editor {
         LogType type;
         // the counter and filter bucket (ConsoleWindow::Severity): a build line by its own level
         int severity = 0;
+        LogLevel level = LogLevel::Info;
+        uint32_t flags = 0;
+        double timeSeconds = 0.0;            // wall clock, seconds since the Unix epoch
         std::string message;
         uint64_t id = 0;                     // the logger's record id (increasing)
         bool detail = false;                 // Debug or Trace: drawn grey
@@ -44,6 +47,28 @@ namespace jasperengine::editor {
         // the file locations in the message (tracebacks: all of them), parsed once when it
         // arrives; the logger's source (file, line) is not among them
         std::vector<SourceLocation> locations;
+    };
+
+    // What a Console log export says about the filter that produced it.
+    struct ConsoleExportFilters {
+        bool info = true;
+        bool warnings = true;
+        bool errors = true;
+        std::string search;
+        bool searchMatchCase = false;
+        std::vector<std::string> hiddenCategories;
+        bool eventsOnly = false;
+        bool collapse = false;
+    };
+
+    // The context above the exported log entries.
+    struct ConsoleExportMetadata {
+        std::string generatedAt;
+        std::string editorVersion;
+        std::string platform;
+        std::string projectName;
+        std::string projectPath;
+        size_t storedEntries = 0;
     };
 
     // The Console. Unity-style: a toolbar (Clear, Collapse, Clear on Play,
@@ -65,6 +90,11 @@ namespace jasperengine::editor {
         // line (compiler/shader output) goes by its level: a compiler error counts as an Error.
         enum Severity { SEVERITY_LOG = 0, SEVERITY_WARNING = 1, SEVERITY_ERROR_MESSAGE = 2, SEVERITY_COUNT = 3 };
         static Severity severityOf(LogType type, LogLevel level);
+        // One entry of a copied/exported log, plain text for a person or an AI assistant.
+        static std::string formatLogEntry(const LogData& log, int repeatCount = 1);
+        // The complete export text: metadata, active filters, counts, then the visible entries.
+        static std::string formatLogExport(const std::vector<LogData>& entries, const std::vector<int>& repeatCounts,
+                                           const ConsoleExportFilters& filters, const ConsoleExportMetadata& metadata);
         // Opens a file location of a message (a build-tree copy maps back to its project file):
         // Preferences > External Tools > External Script Editor when external, else the Code Editor
         static void openLocation(const SourceLocation& location, bool external);
@@ -131,6 +161,8 @@ namespace jasperengine::editor {
         bool windowOpen;
         bool focusRequested;
         bool isWindowVisible;
+        std::string actionStatus;
+        double actionStatusUntil = 0.0;
 
         static size_t countRawLines(const std::string& message);
         static size_t trimLeadingRawLines(std::string& message, size_t linesToTrim);
@@ -155,7 +187,10 @@ namespace jasperengine::editor {
         std::map<std::string, std::shared_ptr<DeviceCommandField>> deviceCommandFields;
         void showList(float height);
         void showDetails();
-        void copyAllToClipboard() const;
+        void setActionStatus(const std::string& text, double seconds = 4.0);
+        void copyAllToClipboard();
+        void copySelectedDetails();
+        void exportFilteredLog();
         // Where a message's links go: the logger's source first, then its locations
         static std::vector<SourceLocation> linkTargets(const LogData& log);
         // Opens the first target in the project (any, when none is), preferred: Preferences >
@@ -183,6 +218,10 @@ namespace jasperengine::editor {
         void requestFocus();
         // The search field's text (the messages shown are those containing it)
         void setSearchText(const std::string& text);
+        // Toolbar severity filters (also used by tests and agents)
+        void setSeverityFilter(Severity severity, bool enabled);
+        // The text Copy Filtered Log puts on the clipboard: metadata, filters and the visible rows
+        std::string exportFilteredText();
 
         // The message list has focus (the catalog's Console context): Ctrl+C copies the
         // selected message (console.copy)

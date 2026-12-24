@@ -56,6 +56,8 @@ namespace jasperengine::editor {
 
     // In Unity's order
     std::span<const AssetCreateItem> assetCreateItems();
+    // C++ asset kinds are desktop-only
+    bool assetCreateSupported(AssetCreateKind kind);
     const AssetCreateItem& assetCreateItem(AssetCreateKind kind);
 
 }
