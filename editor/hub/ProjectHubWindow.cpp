@@ -555,7 +555,10 @@ void ProjectHubWindow::drawProjects() {
                 else ImGui::SetTooltip("Remove or delete project");
             }
         }
-        ImGui::SetCursorScreenPos(ImVec2(rowMin.x, rowMin.y + rowHeight + style.ItemSpacing.y));
+        // Advance to the next row through an item so ImGui grows the child's content bounds
+        // without complaining about a bare SetCursorPos/SetCursorScreenPos past the last row.
+        ImGui::SetCursorScreenPos(ImVec2(rowMin.x, rowMin.y + rowHeight));
+        ImGui::Dummy(ImVec2(0.0f, 0.0f));
         ImGui::PopID();
         if (open && !missing && actions.openProject) actions.openProject(project.path, false);
         if (changed || removedFromList) break;

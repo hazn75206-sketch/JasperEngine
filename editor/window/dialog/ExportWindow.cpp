@@ -766,7 +766,10 @@ void ExportWindow::drawPlatformList() {
             if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
                 ImGui::SetTooltip(targets == bit ? "A game needs at least one target platform." : "Target platform: this game ships here.");
             }
-            ImGui::SetCursorScreenPos(after);
+            // Restore the row cursor through a zero-size item: a bare SetCursorScreenPos
+            // at the last row trips ImGui's parent-boundary assertion in this child.
+            ImGui::SetCursorScreenPos(ImVec2(after.x, after.y - ImGui::GetStyle().ItemSpacing.y));
+            ImGui::Dummy(ImVec2(0.0f, 0.0f));
         }
 
         ImDrawList* drawList = ImGui::GetWindowDrawList();

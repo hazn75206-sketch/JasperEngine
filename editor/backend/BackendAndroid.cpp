@@ -145,6 +145,8 @@ TouchState touch;
 struct TouchScrollState{
     bool candidate = false;
     bool scrolling = false;
+    bool scrollbarDrag = false;
+    bool horizontal = false;
     int32_t pointerId = -1;
     float startX = 0.0f;
     float startY = 0.0f;
@@ -360,15 +362,55 @@ void updateFlyJoystick(const TouchPoint& p, float radius){
     applyJoystickKeys();
 }
 
-ImGuiWindow* scrollableTouchWindow(float dx, float dy){
+ImGuiWindow* hoveredWindowAt(float x, float y){
     if (!GImGui) return nullptr;
-    ImGuiWindow* window = GImGui->HoveredWindow;
+    ImGuiWindow* hovered = nullptr;
+    ImGuiWindow* underMoving = nullptr;
+    ImGui::FindHoveredWindowEx(ImVec2(x, y), false, &hovered, &underMoving);
+    return hovered;
+}
+
+bool onScrollbarAt(float x, float y){
+    ImGuiWindow* window = hoveredWindowAt(x, y);
+    const float padding = std::max(6.0f * androidControlScale(), 4.0f);
+    for (; window; window = window->ParentWindow){
+        if (window->ScrollbarY && window->ScrollMax.y > 0.0f){
+            ImRect rect = ImGui::GetWindowScrollbarRect(window, ImGuiAxis_Y);
+            rect.Expand(ImVec2(padding, padding));
+            if (rect.Contains(ImVec2(x, y))) return true;
+        }
+        if (window->ScrollbarX && window->ScrollMax.x > 0.0f){
+            ImRect rect = ImGui::GetWindowScrollbarRect(window, ImGuiAxis_X);
+            rect.Expand(ImVec2(padding, padding));
+            if (rect.Contains(ImVec2(x, y))) return true;
+        }
+    }
+    return false;
+}
+
+struct ScrollTarget{
+    ImGuiWindow* window = nullptr;
+    bool horizontal = false;
+};
+
+ScrollTarget findScrollTarget(float startX, float startY, float dx, float dy){
+    ScrollTarget target;
+    ImGuiWindow* window = hoveredWindowAt(startX, startY);
+    if (!window && GImGui) window = GImGui->HoveredWindow;
+    const bool wantHorizontal = std::fabs(dx) > std::fabs(dy);
     for (; window; window = window->ParentWindow){
         if (window->Flags & ImGuiWindowFlags_NoScrollWithMouse) continue;
-        if (std::fabs(dy) >= std::fabs(dx) && window->ScrollMax.y > 0.0f) return window;
-        if (window->ScrollMax.x > 0.0f) return window;
+        const bool canY = window->ScrollMax.y > 0.0f;
+        const bool canX = window->ScrollMax.x > 0.0f;
+        if (!canX && !canY) continue;
+        if (wantHorizontal){
+            if (canX){ target.window = window; target.horizontal = true; return target; }
+            target.window = window; target.horizontal = false; return target;
+        }
+        if (canY){ target.window = window; target.horizontal = false; return target; }
+        target.window = window; target.horizontal = true; return target;
     }
-    return nullptr;
+    return target;
 }
 
 void resetTouchScroll(){
@@ -385,24 +427,27 @@ void androidAfterNewFrame(){
         const float dy = uiScroll.y - uiScroll.startY;
         const float slop = std::max(8.0f, 6.0f * androidControlScale());
         if (dx * dx + dy * dy < slop * slop) return;
-        ImGuiWindow* window = scrollableTouchWindow(dx, dy);
-        if (!window) return;
+        const ScrollTarget target = findScrollTarget(uiScroll.startX, uiScroll.startY, dx, dy);
+        if (!target.window) return;
         uiScroll.candidate = false;
         uiScroll.scrolling = true;
-        uiScroll.window = window;
-        uiScroll.startScrollX = window->Scroll.x;
-        uiScroll.startScrollY = window->Scroll.y;
+        uiScroll.window = target.window;
+        uiScroll.horizontal = target.horizontal;
+        uiScroll.startScrollX = target.window->Scroll.x;
+        uiScroll.startScrollY = target.window->Scroll.y;
         ImGui::ClearActiveID();
         io.AddMouseButtonEvent(0, false);
     }
     if (uiScroll.scrolling && uiScroll.window){
+        // Swipe scrolling consumes MOVE events before ImGui sees them, so keep the frame loop awake.
+        Backend::getApp().requestFrame();
         ImGuiWindow* window = uiScroll.window;
         const float dx = uiScroll.x - uiScroll.startX;
         const float dy = uiScroll.y - uiScroll.startY;
-        if (window->ScrollMax.y > 0.0f && std::fabs(dy) >= std::fabs(dx)){
-            ImGui::SetScrollY(window, std::clamp(uiScroll.startScrollY - dy, 0.0f, window->ScrollMax.y));
-        }else if (window->ScrollMax.x > 0.0f){
+        if (uiScroll.horizontal && window->ScrollMax.x > 0.0f){
             ImGui::SetScrollX(window, std::clamp(uiScroll.startScrollX - dx, 0.0f, window->ScrollMax.x));
+        }else if (!uiScroll.horizontal && window->ScrollMax.y > 0.0f){
+            ImGui::SetScrollY(window, std::clamp(uiScroll.startScrollY - dy, 0.0f, window->ScrollMax.y));
         }
     }
 }
@@ -486,6 +531,7 @@ void cancelAllTouches(){
     }
     touch.pointCount = 0;
     clearJoystickKeys();
+    resetTouchScroll();
 }
 
 void runConsoleCommand(){
@@ -1198,12 +1244,17 @@ int32_t handleInput(struct android_app* app, AInputEvent* event){
             }
             return 1;
         }
-        if (!uiScroll.candidate && !uiScroll.scrolling){
+        if (!uiScroll.candidate && !uiScroll.scrolling && !uiScroll.scrollbarDrag){
             uiScroll = TouchScrollState{};
-            uiScroll.candidate = true;
             uiScroll.pointerId = id;
-            uiScroll.startX = uiScroll.x = x;
-            uiScroll.startY = uiScroll.y = y;
+            if (onScrollbarAt(x, y)){
+                // ImGui owns scrollbar drags: keep Hold/drag alive instead of turning it into a swipe.
+                uiScroll.scrollbarDrag = true;
+            }else{
+                uiScroll.candidate = true;
+                uiScroll.startX = uiScroll.x = x;
+                uiScroll.startY = uiScroll.y = y;
+            }
         }
         return ImGui_ImplAndroid_HandleInputEvent(event);
     }
@@ -1217,7 +1268,7 @@ int32_t handleInput(struct android_app* app, AInputEvent* event){
             const int32_t id = AMotionEvent_getPointerId(event, i);
             const float x = AMotionEvent_getX(event, i);
             const float y = AMotionEvent_getY(event, i);
-            if (uiScroll.candidate && id == uiScroll.pointerId){
+            if ((uiScroll.candidate || uiScroll.scrolling) && id == uiScroll.pointerId){
                 uiScroll.x = x;
                 uiScroll.y = y;
                 if (uiScroll.scrolling) scrollPointerMoved = true;
@@ -1253,13 +1304,13 @@ int32_t handleInput(struct android_app* app, AInputEvent* event){
         const int32_t id = AMotionEvent_getPointerId(event, pointerIndex);
         const float x = AMotionEvent_getX(event, pointerIndex);
         const float y = AMotionEvent_getY(event, pointerIndex);
-        if (uiScroll.scrolling && id == uiScroll.pointerId){
-            uiScroll.x = x;
-            uiScroll.y = y;
-            resetTouchScroll();
-            return 1;
-        }
-        if (uiScroll.candidate && id == uiScroll.pointerId){
+        if ((uiScroll.scrolling || uiScroll.candidate || uiScroll.scrollbarDrag) && id == uiScroll.pointerId){
+            if (uiScroll.scrolling){
+                uiScroll.x = x;
+                uiScroll.y = y;
+                resetTouchScroll();
+                return 1;
+            }
             resetTouchScroll();
             return ImGui_ImplAndroid_HandleInputEvent(event);
         }
