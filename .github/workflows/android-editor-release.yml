@@ -119,6 +119,8 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           BUILD_ONLY: ${{ inputs.build_only }}
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
         run: |
           set -euo pipefail
           if [ -z "${KEYSTORE_B64:-}" ]; then
@@ -130,6 +132,13 @@ jobs:
             exit 1
           fi
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/jasper-release.keystore"
+          VERSION_NAME="${INPUT_VERSION_NAME:-1.0}"
+          VERSION_CODE="${INPUT_VERSION_CODE:-1}"
+          if ! [[ "$VERSION_CODE" =~ ^[0-9]+$ ]] || [ "$VERSION_CODE" -lt 1 ] || [ "$VERSION_CODE" -gt 2100000000 ]; then
+            echo "::warning::version_code '$VERSION_CODE' is not a valid Android versionCode; deriving it from version_name '$VERSION_NAME'"
+            VERSION_CODE="$(python3 -c 'import re, sys; parts = [int(part) for part in re.findall(r"[0-9]+", sys.argv[1])[:3]]; parts += [0] * (3 - len(parts)); print(max(1, min(2100000000, parts[0] * 10000 + parts[1] * 100 + parts[2])))' "$VERSION_NAME")"
+            echo "Derived ANDROID_VERSION_CODE=$VERSION_CODE from ANDROID_VERSION_NAME=$VERSION_NAME"
+          fi
           JOBS="$(nproc)"
           {
             echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/jasper-release.keystore"
@@ -137,8 +146,8 @@ jobs:
             echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
             echo "ANDROID_KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
             echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
-            echo "ANDROID_VERSION_NAME=${{ inputs.version_name }}"
-            echo "ANDROID_VERSION_CODE=${{ inputs.version_code }}"
+            echo "ANDROID_VERSION_NAME=$VERSION_NAME"
+            echo "ANDROID_VERSION_CODE=$VERSION_CODE"
             echo "JASPERENGINE_ANDROID_JOBS=$JOBS"
             echo "CMAKE_BUILD_PARALLEL_LEVEL=$JOBS"
           } >> "$GITHUB_ENV"
