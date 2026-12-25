@@ -3,6 +3,7 @@
 
 #include "ConsoleWindow.h"
 #include "window/ProjectWindow.h"
+#include "window/StatusBar.h"
 
 #include "shortcuts/CommandCatalog.h"
 #include <cstdio>
@@ -784,8 +785,7 @@ std::string ConsoleWindow::formatLogExport(const std::vector<LogData>& entries, 
 }
 
 void ConsoleWindow::setActionStatus(const std::string& text, double seconds) {
-    actionStatus = text;
-    actionStatusUntil = ImGui::GetCurrentContext() ? ImGui::GetTime() + seconds : 0.0;
+    StatusBar::setTransientMessage(text, seconds);
 }
 
 std::string ConsoleWindow::exportFilteredText() {
@@ -1021,9 +1021,32 @@ void ConsoleWindow::showToolbar() {
 
     const float rightEdge = barMax.x - barPadX;
     const float searchWidth = std::min(Theme::dpi(220.0f), std::max(Theme::dpi(90.0f), (rightEdge - barMin.x) * 0.3f));
-    const float searchX = rightEdge - countersWidth - Theme::dpi(6.0f) - searchWidth;
+    const float actionGap = Theme::dpi(2.0f);
+    const char* copyLabel = ICON_FA_CLIPBOARD_LIST " Copy##copy_filtered_log";
+    const char* exportLabel = ICON_FA_FILE_EXPORT " Export##export_filtered_log";
+    const float actionWidth = ImGui::CalcTextSize(copyLabel, nullptr, true).x + style.FramePadding.x * 2.0f;
+    const float exportWidth = ImGui::CalcTextSize(exportLabel, nullptr, true).x + style.FramePadding.x * 2.0f;
+    const float actionsWidth = actionWidth + actionGap + exportWidth;
+    const float actionsGap = Theme::dpi(6.0f);
+    const float searchX = rightEdge - countersWidth - Theme::dpi(6.0f) - searchWidth - actionsGap - actionsWidth;
 
     ImGui::SameLine();
+    const float actionsX = searchX - actionsGap - actionsWidth;
+    if (actionsX > ImGui::GetCursorScreenPos().x) {
+        ImGui::SetCursorScreenPos(ImVec2(actionsX, barMin.y + barPadY));
+    }
+    ImGui::BeginDisabled(rows.empty());
+    if (toolbarButton(copyLabel, false,
+                      "Copy all visible log entries using the active Info, Warning, Error, search, category, Events and Collapse filters")) {
+        copyAllToClipboard();
+    }
+    ImGui::SameLine(0.0f, actionGap);
+    if (toolbarButton(exportLabel, false, "Save the filtered log as a text file")) {
+        exportFilteredLog();
+    }
+    ImGui::EndDisabled();
+
+    ImGui::SameLine(0.0f, actionsGap);
     if (searchX > ImGui::GetCursorScreenPos().x) {
         ImGui::SetCursorScreenPos(ImVec2(searchX, barMin.y + barPadY));
     }
@@ -1284,26 +1307,10 @@ void ConsoleWindow::showDetails() {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
     ImGui::BeginChild("##ConsoleDetails", ImVec2(0, 0), ImGuiChildFlags_None);
     ImGui::PopStyleVar();
-    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + Theme::dpi(8.0f));
-    ImGui::BeginDisabled(rows.empty());
-    if (ImGui::SmallButton(ICON_FA_CLIPBOARD_LIST " Copy Filtered Log")) copyAllToClipboard();
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Copy all visible log entries using the active Info, Warning, Error, search, category, Events and Collapse filters");
-    ImGui::SameLine();
-    if (ImGui::SmallButton(ICON_FA_FILE_EXPORT " Export Filtered Log...")) exportFilteredLog();
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Save the filtered log as a text file");
-    ImGui::EndDisabled();
     if (log) {
-        ImGui::SameLine();
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + Theme::dpi(8.0f));
         if (ImGui::SmallButton(ICON_FA_COPY " Copy Selected Entry")) copySelectedDetails();
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Copy this entry with timestamp, severity, category, source, message, locations and details");
-    }
-    if (!actionStatus.empty() && ImGui::GetCurrentContext() && ImGui::GetTime() < actionStatusUntil) {
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + Theme::dpi(8.0f));
-        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.45f, 0.80f, 0.45f, 1.00f));
-        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - Theme::dpi(8.0f));
-        ImGui::TextUnformatted(actionStatus.c_str());
-        ImGui::PopTextWrapPos();
-        ImGui::PopStyleColor();
     }
     ImGui::Separator();
     if (log) {
@@ -1409,30 +1416,36 @@ void ConsoleWindow::show() {
     showToolbar();
     showDeviceStrip();
 
-    // List above, details pane below, split by a draggable bar.
-    const float splitterH = Theme::dpi(4.0f);
+    // List above, details pane below while a message is selected, split by a draggable bar.
+    const bool showDetailsPane = selectedLog() != nullptr;
+    const float splitterH = showDetailsPane ? Theme::dpi(4.0f) : 0.0f;
     const float avail = ImGui::GetContentRegionAvail().y;
     const float minPane = ImGui::GetTextLineHeight() * 2.0f;
-    float details = std::clamp(Theme::dpi(detailsHeight), minPane, std::max(minPane, avail - minPane - splitterH));
+    float details = 0.0f;
+    if (showDetailsPane) {
+        details = std::clamp(Theme::dpi(detailsHeight), minPane, std::max(minPane, avail - minPane - splitterH));
+    }
     const float listH = std::max(1.0f, avail - details - splitterH);
 
     showList(listH);
 
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
-    ImVec2 splitMin = ImGui::GetCursorScreenPos();
-    ImGui::InvisibleButton("##ConsoleSplitter", ImVec2(ImGui::GetContentRegionAvail().x, splitterH));
-    if (ImGui::IsItemHovered() || ImGui::IsItemActive()) {
-        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNS);
-    }
-    if (ImGui::IsItemActive()) {
-        detailsHeight = std::max(20.0f, detailsHeight - ImGui::GetIO().MouseDelta.y / Theme::dpiScale());
-    }
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    dl->AddRectFilled(splitMin, ImVec2(splitMin.x + ImGui::GetItemRectSize().x, splitMin.y + splitterH),
-                      ImGui::GetColorU32(Theme::Colors::ToolbarBorder));
-    ImGui::PopStyleVar();
+    if (showDetailsPane) {
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
+        ImVec2 splitMin = ImGui::GetCursorScreenPos();
+        ImGui::InvisibleButton("##ConsoleSplitter", ImVec2(ImGui::GetContentRegionAvail().x, splitterH));
+        if (ImGui::IsItemHovered() || ImGui::IsItemActive()) {
+            ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNS);
+        }
+        if (ImGui::IsItemActive()) {
+            detailsHeight = std::max(20.0f, detailsHeight - ImGui::GetIO().MouseDelta.y / Theme::dpiScale());
+        }
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        dl->AddRectFilled(splitMin, ImVec2(splitMin.x + ImGui::GetItemRectSize().x, splitMin.y + splitterH),
+                          ImGui::GetColorU32(Theme::Colors::ToolbarBorder));
+        ImGui::PopStyleVar();
 
-    showDetails();
+        showDetails();
+    }
 
     ImGui::End();
 

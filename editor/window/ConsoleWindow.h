@@ -161,8 +161,6 @@ namespace jasperengine::editor {
         bool windowOpen;
         bool focusRequested;
         bool isWindowVisible;
-        std::string actionStatus;
-        double actionStatusUntil = 0.0;
 
         static size_t countRawLines(const std::string& message);
         static size_t trimLeadingRawLines(std::string& message, size_t linesToTrim);
