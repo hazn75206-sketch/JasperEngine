@@ -294,12 +294,19 @@ The curve maths and graph references (`Mathematics/Curve.h`, `AnimationClip.h:34
 - **R15** The **Project Hub** is an ImGui window that fills the main window. While it is open,
   `App::show` draws only the hub and does not load a project, in the same way the `projectLoading`
   early return works (`App.cpp:1871-1878`). Its left navigation has:
-  - **Projects.** Recent projects as rows with thumbnail, name, path and "Opened 3 days ago", plus a
-    pin, a search box, and sort by Last Opened or Name.
-    - Action buttons sit at the right of each row: Locate… (with a folder icon), Remove from List,
-      Pin and Delete Project for normal projects; missing projects are greyed with only Remove from
-      List. Remove Project dialogs are centered in the work area.
-    - Right-click offers Show in Explorer/Finder, Remove from List, and Open Without Last Scene.
+  - **Projects.** Recent projects as a selectable list with thumbnail, name, path and "Opened 3
+    days ago", plus a search box and sort by Last Opened or Name. Click selects a project;
+    double-click edits it.
+    - A vertical action panel at the right edits or plays the selected project, as in Godot's
+      Project Manager: **Edit** (pencil) and **Play** (play icon) at the top, then Show in Folder,
+      Open Without Last Scene, Pin/Unpin, Remove from List and Delete Project. Edit opens the
+      project in the editor. Play opens the project, selects its Start Scene (opening the scene
+      when needed) and starts Play with the Game view maximized for that session without changing
+      the saved Maximize On Play preference.
+    - Missing projects are greyed: only Remove from List stays enabled. Remove Project dialogs are
+      centered in the work area.
+    - Right-click offers Show in Explorer/Finder, Remove from List, Pin/Unpin and Delete Project,
+      and Open Without Last Scene.
     - Delete Project removes the folder permanently (after confirmation) and only then its record;
       Remove from List removes only the record. A project deleted outside the editor stays listed as
       Missing.

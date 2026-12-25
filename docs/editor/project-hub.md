@@ -20,8 +20,13 @@ repository.
 
 Recent projects with their thumbnail (written from the Scene view when a project closes), name,
 path and when they were last opened. Search filters; sort by Last Opened or Name; **Pin** keeps
-a project at the top. Missing projects are greyed with **Locate...** and **Remove from List**.
-Right-click: Show in Explorer/Finder, Remove from List, **Open Without Last Scene**. The list
+a project at the top. Click a project to select it; double-click it to edit. A vertical action
+panel on the right edits or plays the selected project and offers Show in Folder, Open Without
+Last Scene, Pin/Unpin, Remove from List and Delete Project. **Edit** opens the project in the
+editor. **Play** opens it, opens its Start Scene if needed, and starts Play with the Game view
+maximized for that session (the saved Maximize On Play preference stays as it was). Missing
+projects are greyed: only **Remove from List** is enabled. Right-click: Show in
+Explorer/Finder, Open Without Last Scene, Pin, Remove from List and Delete Project. The list
 keeps 30 projects (pinned ones are never dropped); File > Recent Projects shows the first 10.
 
 Only an editor a person works in records recent projects and the last project. The command line

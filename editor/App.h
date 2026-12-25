@@ -430,6 +430,7 @@ namespace jasperengine::editor{
         std::unique_ptr<HubCreation> hubCreation;
         bool hubCreationOpening = false;
         bool hubCreationPrompt = true;
+        bool pendingHubPlay = false;
         std::string hubCreationError;
         std::string hubMessage;
         // File > Save Project as Template...
@@ -440,7 +441,8 @@ namespace jasperengine::editor{
 
         void setupProjectHub();
         bool startupShowsHub();
-        void hubOpenProject(const std::filesystem::path& dir, bool withoutLastScene);
+        void hubOpenProject(const std::filesystem::path& dir, bool withoutLastScene, bool playAfterOpen = false);
+        void startPendingHubPlay();
         void hubCreateProject(const hub::ProjectTemplate& info, const std::string& name, const std::filesystem::path& dir);
         void updateHubCreation();
         void drawSaveProjectAsTemplate();

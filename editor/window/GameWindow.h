@@ -45,6 +45,9 @@ namespace jasperengine::editor {
         // Drawn in the last show(): the view the engine should size the game for
         bool visible = false;
         bool maximizedShown = false;
+        // Maximize On Play for this Play session only (the Project Hub's Play button); the
+        // saved preference is left alone
+        bool maximizePlayRequested = false;
         // Maximize On Play's hint (the key that shows the editor again) fades out by then
         double maximizeHintUntil = 0.0;
         bool focused = false;
@@ -206,6 +209,9 @@ namespace jasperengine::editor {
         // at once during Play
         void toggleMaximizeOnPlay();
         bool isMaximizeOnPlay();
+        // Maximize the next Play session without changing the saved preference (Project Hub Play)
+        void requestMaximizedPlay();
+        void cancelMaximizedPlay();
         // the Game view fills the editor now (maximized in the last show())
         bool isMaximizedNow() const { return maximizedShown; }
         // what Play simulates of the device (Device::setSimulation, applied each frame of Play):

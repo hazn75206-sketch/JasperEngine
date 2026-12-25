@@ -565,6 +565,7 @@ void editor::GameWindow::resetProjectState() {
     playInput->releaseAll();
     // another project: its own Play Data choice
     playDataChoice.clear();
+    maximizePlayRequested = false;
     visible = false;
     focused = false;
     cursorInView = false;
@@ -583,6 +584,7 @@ const editor::GameViewSettings& editor::GameWindow::getSettings() {
 
 void editor::GameWindow::applySettings(const GameViewSettings& newSettings) {
     loadSettings();
+    maximizePlayRequested = false;
     settings = newSettings;
     settings.aspect = std::clamp(settings.aspect, 0, ASPECT_COUNT - 1);
     settings.scale = std::clamp(settings.scale, MIN_SCALE, MAX_SCALE);
@@ -598,13 +600,25 @@ void editor::GameWindow::applySettings(const GameViewSettings& newSettings) {
 
 void editor::GameWindow::toggleMaximizeOnPlay() {
     loadSettings();
-    settings.maximizeOnPlay = !settings.maximizeOnPlay;
+    const bool sessionActive = project->getPlaySessionSceneId() != NULL_PROJECT_SCENE;
+    const bool maximized = sessionActive && (settings.maximizeOnPlay || maximizePlayRequested);
+    maximizePlayRequested = false;
+    settings.maximizeOnPlay = sessionActive ? !maximized : !settings.maximizeOnPlay;
     saveSettings();
 }
 
 bool editor::GameWindow::isMaximizeOnPlay() {
     loadSettings();
-    return settings.maximizeOnPlay;
+    return settings.maximizeOnPlay ||
+           (maximizePlayRequested && project->getPlaySessionSceneId() != NULL_PROJECT_SCENE);
+}
+
+void editor::GameWindow::requestMaximizedPlay() {
+    maximizePlayRequested = true;
+}
+
+void editor::GameWindow::cancelMaximizedPlay() {
+    maximizePlayRequested = false;
 }
 
 int editor::GameWindow::getAspectCount() {
@@ -648,6 +662,7 @@ void editor::GameWindow::show() {
 
     const uint32_t sceneId = getTargetSceneId();
     const bool sessionActive = project->getPlaySessionSceneId() != NULL_PROJECT_SCENE;
+    if (!sessionActive) maximizePlayRequested = false;
 
     if (contactSheet) contactSheet->show();
 
@@ -671,7 +686,7 @@ void editor::GameWindow::show() {
         }
     }
 
-    const bool maximize = settings.maximizeOnPlay && sessionActive;
+    const bool maximize = (settings.maximizeOnPlay || maximizePlayRequested) && sessionActive;
 
     if (focusRequested && !maximize) {
         ImGui::SetNextWindowFocus();
@@ -1190,9 +1205,10 @@ void editor::GameWindow::drawToolbar() {
     }
 
     ImGui::SameLine();
-    if (toggleButton(maximizeLabel, settings.maximizeOnPlay, "Maximize On Play: fill the editor with the Game view while playing")) {
-        settings.maximizeOnPlay = !settings.maximizeOnPlay;
-        saveSettings();
+    const bool maximizeOnPlay = settings.maximizeOnPlay ||
+                                (maximizePlayRequested && project->getPlaySessionSceneId() != NULL_PROJECT_SCENE);
+    if (toggleButton(maximizeLabel, maximizeOnPlay, "Maximize On Play: fill the editor with the Game view while playing")) {
+        toggleMaximizeOnPlay();
     }
 
     ImGui::SameLine();

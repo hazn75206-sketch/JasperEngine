@@ -439,30 +439,46 @@ void ProjectHubWindow::drawProjects() {
         textfit::wrappedDisabled(records.empty() ? "No recent projects: make one in New Project, or Open or Import one." : "No project matches.");
         return;
     }
+    auto samePath = [](const fs::path& a, const fs::path& b) {
+        if (a.empty() || b.empty()) return false;
+        std::error_code ec;
+        if (fs::equivalent(a, b, ec)) return true;
+        return a.lexically_normal() == b.lexically_normal();
+    };
+    auto findProject = [&](const fs::path& path) -> const hub::RecentProject* {
+        for (const hub::RecentProject& project : rows) {
+            if (samePath(project.path, path)) return &project;
+        }
+        return nullptr;
+    };
+    if (!findProject(selectedProject)) selectedProject = rows.front().path;
+
     const auto now = std::chrono::system_clock::now();
     const ImGuiStyle& style = ImGui::GetStyle();
     const float thumbWidth = Theme::dpi(160.0f), thumbHeight = Theme::dpi(90.0f);
-    const float locateWidth = ImGui::CalcTextSize(ICON_FA_FOLDER_OPEN " Locate...").x + 2.0f * style.FramePadding.x;
-    const float removeWidth = ImGui::CalcTextSize(ICON_FA_MINUS " Remove from List").x + 2.0f * style.FramePadding.x;
-    const float pinWidth = ImGui::CalcTextSize(ICON_FA_THUMBTACK).x + 2.0f * style.FramePadding.x;
-    const float trashWidth = ImGui::CalcTextSize(ICON_FA_TRASH_CAN).x + 2.0f * style.FramePadding.x;
-    const float normalActionsWidth = locateWidth + removeWidth + pinWidth + trashWidth + 3.0f * style.ItemSpacing.x;
     // the row holds the thumbnail and its three lines of text, whichever is taller
     const float rowHeight = std::max(thumbHeight, 3.0f * ImGui::GetTextLineHeightWithSpacing());
-    const float actionYOffset = std::max(0.0f, (rowHeight - ImGui::GetTextLineHeight()) * 0.5f);
     bool changed = false;
     bool removedFromList = false;
     bool openRemovePopup = false;
-    for (size_t rowIndex = 0; rowIndex < rows.size(); rowIndex++) {
-        const hub::RecentProject& project = rows[rowIndex];
+
+    const float gap = style.ItemSpacing.x;
+    const float availableWidth = ImGui::GetContentRegionAvail().x;
+    const float panelWidth = std::clamp(availableWidth * 0.24f, Theme::dpi(190.0f), Theme::dpi(240.0f));
+    const float listWidth = std::max(Theme::dpi(80.0f), availableWidth - panelWidth - gap);
+
+    ImGui::BeginChild("##hubProjectList", ImVec2(listWidth, 0), ImGuiChildFlags_Borders);
+    for (const hub::RecentProject& project : rows) {
         std::error_code ec;
         const bool missing = !fs::exists(project.path / "project.yaml", ec);
         ImGui::PushID(project.path.generic_string().c_str());
         const ImVec2 rowMin = ImGui::GetCursorScreenPos();
         const float rowWidth = ImGui::GetContentRegionAvail().x;
-        const bool clicked = ImGui::Selectable("##row", false, ImGuiSelectableFlags_AllowDoubleClick | ImGuiSelectableFlags_AllowOverlap,
+        const bool selected = samePath(project.path, selectedProject);
+        const bool clicked = ImGui::Selectable("##row", selected, ImGuiSelectableFlags_AllowDoubleClick | ImGuiSelectableFlags_AllowOverlap,
                                                ImVec2(0, rowHeight + style.ItemSpacing.y));
         const bool open = clicked && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
+        if (clicked) selectedProject = project.path;
         const bool isOpenProject = actions.isProjectOpen && actions.isProjectOpen(project.path);
         if (ImGui::BeginPopupContextItem("##projectMenu")) {
             if (ImGui::MenuItem(
@@ -491,7 +507,7 @@ void ProjectHubWindow::drawProjects() {
             }
             ImGui::EndPopup();
         }
-        // the row's content over the selectable: thumbnail, text, then the action column at the right
+        // the row's content over the selectable: thumbnail, then the text across the list
         ImGui::SetCursorScreenPos(rowMin);
         if (missing) ImGui::BeginDisabled();
         const fs::path thumbFile = project.thumbnail.empty() ? project.path / ".jasperengine" / "user" / "hub-thumbnail.png" : project.thumbnail;
@@ -504,10 +520,7 @@ void ProjectHubWindow::drawProjects() {
             ImGui::Dummy(ImVec2(thumbWidth, thumbHeight));
         }
         ImGui::SameLine();
-        // the text keeps clear of the buttons at the row's end: a long name or path ends with an
-        // ellipsis (the whole of it in a tooltip) instead of running under them
-        const float actionWidth = missing ? removeWidth : normalActionsWidth;
-        const float textWidth = std::max(Theme::dpi(40.0f), rowWidth - thumbWidth - 2.0f * style.ItemSpacing.x - actionWidth);
+        const float textWidth = std::max(Theme::dpi(40.0f), rowWidth - thumbWidth - style.ItemSpacing.x);
         ImGui::BeginGroup();
         textfit::text((std::string(project.pinned ? ICON_FA_THUMBTACK " " : "") + project.name).c_str(), textWidth);
         ImGui::PushStyleColor(ImGuiCol_Text, style.Colors[ImGuiCol_TextDisabled]);
@@ -516,45 +529,6 @@ void ProjectHubWindow::drawProjects() {
         ImGui::PopStyleColor();
         ImGui::EndGroup();
         if (missing) ImGui::EndDisabled();
-        ImGui::SetCursorScreenPos(ImVec2(rowMin.x + rowWidth - actionWidth, rowMin.y + actionYOffset));
-        if (!missing) {
-            if (ImGui::SmallButton(ICON_FA_FOLDER_OPEN " Locate...##locate")) {
-                std::string error;
-                if (!Platform::openWithSystemDefault(FileUtils::pathToUtf8(project.path), &error)) projectsMessage = error;
-            }
-            UIProbe::item("hub.project." + std::to_string(rowIndex) + ".locate");
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Locate project folder");
-            ImGui::SameLine();
-        }
-        if (ImGui::SmallButton(ICON_FA_MINUS " Remove from List##remove_list")) {
-            removeProjectFromList(project);
-            removedFromList = true;
-        }
-        UIProbe::item("hub.project." + std::to_string(rowIndex) + ".remove");
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Remove from the Project Hub list; the project folder stays");
-        if (!missing) {
-            ImGui::SameLine();
-            if (ImGui::SmallButton(project.pinned ? ICON_FA_THUMBTACK "##unpin" : ICON_FA_THUMBTACK "##pin")) {
-                hub::recent::setPinned(records, project.path, !project.pinned);
-                changed = true;
-            }
-            UIProbe::item("hub.project." + std::to_string(rowIndex) + ".pin");
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip(project.pinned ? "Unpin" : "Pin to the top");
-            ImGui::SameLine();
-            ImGui::BeginDisabled(removeTask.valid() || isOpenProject);
-            if (ImGui::SmallButton(ICON_FA_TRASH_CAN "##delete")) {
-                removeConfirmPath = project.path;
-                removeConfirmName = project.name;
-                openRemovePopup = true;
-            }
-            ImGui::EndDisabled();
-            UIProbe::item("hub.project." + std::to_string(rowIndex) + ".delete");
-            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-                if (isOpenProject) ImGui::SetTooltip("Close the project before deleting its folder");
-                else if (removeTask.valid()) ImGui::SetTooltip("A project is being deleted");
-                else ImGui::SetTooltip("Remove or delete project");
-            }
-        }
         // Advance to the next row through an item so ImGui grows the child's content bounds
         // without complaining about a bare SetCursorPos/SetCursorScreenPos past the last row.
         ImGui::SetCursorScreenPos(ImVec2(rowMin.x, rowMin.y + rowHeight));
@@ -562,6 +536,85 @@ void ProjectHubWindow::drawProjects() {
         ImGui::PopID();
         if (open && !missing && actions.openProject) actions.openProject(project.path, false);
         if (changed || removedFromList) break;
+    }
+    ImGui::EndChild();
+
+    ImGui::SameLine();
+    const hub::RecentProject* selected = removedFromList ? nullptr : findProject(selectedProject);
+    if (!selected && !removedFromList) {
+        selectedProject = rows.front().path;
+        selected = &rows.front();
+    }
+    bool editClicked = false;
+    bool playClicked = false;
+    bool openWithoutLastSceneClicked = false;
+    bool showInFolderClicked = false;
+    bool pinClicked = false;
+    bool removeClicked = false;
+    bool deleteClicked = false;
+    ImGui::BeginChild("##hubProjectActions", ImVec2(panelWidth, 0), ImGuiChildFlags_Borders);
+    if (selected) {
+        std::error_code ec;
+        const bool missing = !fs::exists(selected->path / "project.yaml", ec);
+        const bool deleting = removeTask.valid() && samePath(selected->path, removingProject);
+        const bool isOpenProject = actions.isProjectOpen && actions.isProjectOpen(selected->path);
+        const float buttonWidth = ImGui::GetContentRegionAvail().x;
+        const float primaryHeight = ImGui::GetFrameHeight() * 1.35f;
+        ImGui::BeginDisabled(missing || deleting || !actions.openProject);
+        editClicked = ImGui::Button(ICON_FA_PEN_TO_SQUARE " Edit", ImVec2(buttonWidth, primaryHeight));
+        ImGui::EndDisabled();
+        UIProbe::item("hub.project.edit");
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("Open this project in the editor");
+        ImGui::BeginDisabled(missing || deleting || !actions.playProject);
+        playClicked = ImGui::Button(ICON_FA_PLAY " Play", ImVec2(buttonWidth, primaryHeight));
+        ImGui::EndDisabled();
+        UIProbe::item("hub.project.play");
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("Open this project and play its start scene maximized");
+        ImGui::Separator();
+        auto actionButton = [&](const char* label, const char* probe, bool enabled) {
+            ImGui::BeginDisabled(!enabled);
+            const bool pressed = ImGui::Button(label, ImVec2(buttonWidth, 0));
+            ImGui::EndDisabled();
+            UIProbe::item(probe);
+            return pressed;
+        };
+        showInFolderClicked = actionButton(ICON_FA_FOLDER_OPEN " Show in Folder", "hub.project.showInFolder", !missing && !deleting);
+        openWithoutLastSceneClicked = actionButton("Open Without Last Scene", "hub.project.openWithoutLastScene", !missing && !deleting && actions.openProject);
+        pinClicked = actionButton(selected->pinned ? ICON_FA_THUMBTACK " Unpin" : ICON_FA_THUMBTACK " Pin", "hub.project.pin", !missing);
+        removeClicked = actionButton(ICON_FA_MINUS " Remove from List", "hub.project.remove", true);
+        deleteClicked = actionButton(ICON_FA_TRASH_CAN " Delete Project...", "hub.project.delete",
+                                     !missing && !removeTask.valid() && !isOpenProject);
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+            if (isOpenProject) ImGui::SetTooltip("Close the project before deleting its folder");
+            else if (removeTask.valid()) ImGui::SetTooltip("A project is being deleted");
+        }
+    } else {
+        textfit::wrappedDisabled("Select a project to edit or play.");
+    }
+    ImGui::EndChild();
+
+    if (selected) {
+        if (showInFolderClicked) {
+            std::string error;
+            if (!Platform::openWithSystemDefault(FileUtils::pathToUtf8(selected->path), &error)) projectsMessage = error;
+        }
+        if (openWithoutLastSceneClicked && actions.openProject) actions.openProject(selected->path, true);
+        if (editClicked && actions.openProject) actions.openProject(selected->path, false);
+        if (playClicked && actions.playProject) actions.playProject(selected->path);
+        if (pinClicked) {
+            hub::recent::setPinned(records, selected->path, !selected->pinned);
+            changed = true;
+        }
+        if (removeClicked) {
+            removeProjectFromList(*selected);
+            removedFromList = true;
+            selectedProject.clear();
+        }
+        if (deleteClicked) {
+            removeConfirmPath = selected->path;
+            removeConfirmName = selected->name;
+            openRemovePopup = true;
+        }
     }
     if (changed && !removedFromList) AppSettings::setRecentProjectRecords(records);
     if (openRemovePopup) ImGui::OpenPopup(kRemoveProjectPopup);

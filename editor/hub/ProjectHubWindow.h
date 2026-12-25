@@ -5,8 +5,9 @@
 
 // The Project Hub (docs/specs/S27-editor-tools.md R15-R23): an ImGui window filling the main
 // window, drawn alone while it is open (App::show returns before the editor's windows, as it
-// does while a project loads). Projects (recent projects: thumbnail, name, path, last opened,
-// pin, search, sort; missing ones greyed with Locate... and Remove from List), New Project
+// does while a project loads). Projects (recent projects as a selectable list with thumbnail,
+// name, path, last opened, search, sort and a Godot-style action panel on the right: Edit, Play,
+// and the project actions; missing ones greyed with only Remove from List), New Project
 // (Built-in and My Templates cards, Project Name, Location), Open (a folder with project.yaml)
 // and Import (zip or Git URL, progress, log tail, Cancel), with the leftover staging folders of
 // stopped copies on Projects and Import (S66). What it does to the editor goes through Actions (App:
@@ -50,6 +51,8 @@ namespace jasperengine::editor {
         struct Actions {
             // open a project (without the scenes its workspace had open)
             std::function<void(const std::filesystem::path& dir, bool withoutLastScene)> openProject;
+            // open a project and start its Start Scene, maximized in Play
+            std::function<void(const std::filesystem::path& dir)> playProject;
             // make a project from a template at <location>/<folder of name> and open it
             std::function<void(const hub::ProjectTemplate& info, const std::string& name, const std::filesystem::path& location)> createProject;
             // a project is open behind the hub (Esc returns to it)
@@ -99,6 +102,7 @@ namespace jasperengine::editor {
         // Projects
         std::array<char, 128> search{};
         hub::recent::Sort sort = hub::recent::Sort::LastOpened;
+        std::filesystem::path selectedProject;
         std::string projectsMessage;
         struct ProjectRemovalDone {
             std::filesystem::path path;
