@@ -3566,6 +3566,9 @@ void editor::SceneWindow::show() {
         }
         const std::string windowTitle = isStage ? getPrefabStageWindowTitle(sceneProject) : getWindowTitle(sceneProject);
         const bool sceneWindowVisible = ImGui::Begin(windowTitle.c_str(), canClose ? &isOpen : nullptr, windowFlags);
+        if (sceneWindowVisible && ImGui::GetCurrentContext()) {
+            viewWindowId[sceneProject.id] = ImGui::GetCurrentWindow()->ID;
+        }
         if (hasNotification[sceneProject.id]) App::popTabNotificationStyle();
 
         if (!isRuntimeActive) {
@@ -4258,6 +4261,18 @@ bool editor::SceneWindow::getViewRect(uint32_t sceneId, float& x, float& y, floa
     w = it->second.z;
     h = it->second.w;
     return true;
+}
+
+bool editor::SceneWindow::isViewPointExposed(uint32_t sceneId, float x, float y) const {
+    const auto it = viewWindowId.find(sceneId);
+    if (it == viewWindowId.end() || !GImGui) return false;
+    ImGuiWindow* hovered = nullptr;
+    ImGuiWindow* underMoving = nullptr;
+    ImGui::FindHoveredWindowEx(ImVec2(x, y), false, &hovered, &underMoving);
+    for (ImGuiWindow* window = hovered; window; window = window->ParentWindow) {
+        if (window->ID == it->second) return true;
+    }
+    return false;
 }
 
 int editor::SceneWindow::getWidth(uint32_t sceneId) const{

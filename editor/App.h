@@ -617,6 +617,7 @@ namespace jasperengine::editor{
         SearchPalette* getSearchPalette() const { return searchPalette; }
         ShortcutsWindow* getShortcutsWindow() const { return shortcutsWindow; }
         BookmarksWindow* getBookmarksWindow() const { return bookmarksWindow; }
+        mcp::McpActivityWindow* getMcpActivityWindow() const { return mcpActivityWindow; }
         SavedDataWindow* getSavedDataWindow() const { return savedDataWindow; }
         // Runs a main-menu command as a menu click would (the palette, run_command)
         void runMenuCommand(const PlatformMenuCommand& command) { executeMenuCommand(command); }

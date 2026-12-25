@@ -62,6 +62,8 @@ namespace jasperengine::editor {
         std::map<uint32_t, ImVec2> framebufferScale;
         // The view's rect in the editor window's client area (x, y, width, height), last frame
         std::map<uint32_t, ImVec4> viewRect;
+        // The scene's ImGui window, for touch input that must stay out of windows covering it
+        std::map<uint32_t, ImGuiID> viewWindowId;
         std::map<uint32_t, float> canvasDpiScale;
 
         std::map<uint32_t, bool> hasNotification;
@@ -226,6 +228,9 @@ namespace jasperengine::editor {
         // Where the scene's view sits in the editor window (client-area pixels, as the OS
         // pointer sees them): false before it was drawn
         bool getViewRect(uint32_t sceneId, float& x, float& y, float& w, float& h) const;
+        // True when the topmost window at (x, y) is the scene window or one of its child
+        // windows: a floating window over the scene covers the point.
+        bool isViewPointExposed(uint32_t sceneId, float x, float y) const;
         int getWidth(uint32_t sceneId) const;
         int getHeight(uint32_t sceneId) const;
         float getOverlayScale(uint32_t sceneId) const;

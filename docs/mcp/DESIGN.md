@@ -32,11 +32,15 @@ windows, Project, command histories). Two transports, same server:
    (and kill it at exit) so agents on servers need nothing else.
    Client config: `{"command": "jasperengine-editor", "args": ["mcp", "--project", "..."]}`.
 2. **Streamable HTTP**: `http://127.0.0.1:<port>/mcp`, for attaching an agent to an editor a
-   human already has open. Enabled by `--mcp-port N` on the normal editor command line or
-   by the MCP Server window (Window > MCP: Serve over HTTP + port, default 47615), persisted
-   in AppSettings. Bind 127.0.0.1 only; reject requests whose `Origin` or `Host` is not
-   localhost (DNS rebinding). Every request needs `Authorization: Bearer <token>` (401 and
-   `WWW-Authenticate: Bearer` otherwise, compared in constant time): settings.yaml
+   human already has open. Enabled by `--mcp-port N` on the normal editor command line, the
+   topbar MCP quick toggle, or the MCP Server window (Window > MCP: Serve over HTTP + port,
+   default 47615), persisted in AppSettings. Bind 127.0.0.1 by default; the opt-in "Allow
+   LAN" setting (`mcp.allow_lan`, default off) binds 0.0.0.0 and shows the device's IPv4 URL.
+   Reject requests whose `Origin` or `Host` is not localhost (or a private IPv4 address when
+   Allow LAN is on) (DNS rebinding). On Android a foreground notification with Copy URL and
+   Stop server actions follows the running HTTP server. Every request needs
+   `Authorization: Bearer <token>` (401 and `WWW-Authenticate: Bearer` otherwise, compared in
+   constant time): settings.yaml
    64 random hex digits made the first time HTTP is enabled, in `mcp_http_token` next to
    settings.yaml (POSIX mode 0600, set before the token is written and on a readable file at
    load; an `mcp.http_token` older editors left in settings.yaml moves there); the MCP Server

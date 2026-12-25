@@ -180,6 +180,7 @@ bool AppSettings::mcpHttpEnabled = false;
 int AppSettings::mcpHttpPort = 47615;
 std::string AppSettings::mcpHttpToken;
 bool AppSettings::mcpHttpAllowChanges = true;
+bool AppSettings::mcpHttpAllowLan = false;
 std::string AppSettings::mcpToolGroups;
 bool AppSettings::mcpLogCalls = false;
 bool AppSettings::htmlUiAutoImport = true;
@@ -600,6 +601,7 @@ bool AppSettings::applySettings(const YAML::Node& node) {
             if (mcpNode["http_port"]) mcpHttpPort = mcpNode["http_port"].as<int>();
             if (mcpNode["http_token"]) mcpHttpToken = mcpNode["http_token"].as<std::string>();
             if (mcpNode["allow_changes"]) mcpHttpAllowChanges = mcpNode["allow_changes"].as<bool>();
+            if (mcpNode["allow_lan"]) mcpHttpAllowLan = mcpNode["allow_lan"].as<bool>();
             if (mcpNode["log_calls"]) mcpLogCalls = mcpNode["log_calls"].as<bool>();
             // "a,b", "all" or a list of group names
             if (mcpNode["tool_groups"]) {
@@ -944,6 +946,7 @@ bool AppSettings::saveSettings() {
         mcpNode["http_port"] = mcpHttpPort;
         // The token lives in its own owner-only file (getMcpHttpTokenPath), not here
         mcpNode["allow_changes"] = mcpHttpAllowChanges;
+        mcpNode["allow_lan"] = mcpHttpAllowLan;
         if (!mcpToolGroups.empty()) mcpNode["tool_groups"] = mcpToolGroups;
         if (mcpLogCalls) mcpNode["log_calls"] = true;
         settingsData["mcp"] = mcpNode;
@@ -1696,6 +1699,16 @@ void AppSettings::setMcpHttp(bool enabled, int port) {
 void AppSettings::setMcpHttpToken(const std::string& token) {
     mcpHttpToken = token;
     writeMcpHttpTokenFile(token);
+}
+
+bool AppSettings::getMcpHttpAllowLan() {
+    return mcpHttpAllowLan;
+}
+
+void AppSettings::setMcpHttpAllowLan(bool allow) {
+    if (mcpHttpAllowLan == allow) return;
+    mcpHttpAllowLan = allow;
+    saveSettings();
 }
 
 bool AppSettings::getMcpHttpAllowChanges() {

@@ -384,6 +384,7 @@ private:
     static int mcpHttpPort;
     static std::string mcpHttpToken;
     static bool mcpHttpAllowChanges;
+    static bool mcpHttpAllowLan;
     static void loadMcpHttpToken();
     static bool writeMcpHttpTokenFile(const std::string& token);
     static std::string mcpToolGroups;
@@ -597,6 +598,8 @@ public:
     static void setMcpHttp(bool enabled, int port);
     static void setMcpHttpToken(const std::string& token);
     static std::filesystem::path getMcpHttpTokenPath();
+    static bool getMcpHttpAllowLan();
+    static void setMcpHttpAllowLan(bool allow);
     static bool getMcpHttpAllowChanges();
     static void setMcpHttpAllowChanges(bool allow);
     // mcp.log_calls: the MCP Server window's Log Calls To File (default off)

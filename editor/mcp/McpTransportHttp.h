@@ -17,9 +17,10 @@ namespace jasperengine::editor::mcp {
 
     class McpServer;
 
-    // MCP Streamable HTTP (http://127.0.0.1:<port>/mcp) on a minimal hand-written HTTP/1.1
-    // server: BSD sockets / Winsock, one thread per connection.
-    //  - binds 127.0.0.1 only; rejects an Origin or Host that is not localhost (DNS rebinding)
+    // MCP Streamable HTTP (http://127.0.0.1:<port>/mcp, or the LAN address when allowLan) on a
+    // minimal hand-written HTTP/1.1 server: BSD sockets / Winsock, one thread per connection.
+    //  - binds 127.0.0.1, or 0.0.0.0 only when allowLan is on; rejects an Origin or Host that
+    //    is not localhost (or a private LAN address in LAN mode) (DNS rebinding)
     //  - requires "Authorization: Bearer <token>" (AppSettings: the owner-only mcp_http_token
     //    file, made the first time HTTP is enabled; the MCP window copies it), compared in
     //    constant time
@@ -36,11 +37,14 @@ namespace jasperengine::editor::mcp {
         explicit McpTransportHttp(McpServer& server);
         ~McpTransportHttp();
 
-        bool start(int port, std::string& error);
+        bool start(int port, bool allowLan, std::string& error);
         void stop();
 
         bool isRunning() const { return running.load(); }
-        int port() const { return listenPort; }
+        int port() const { return listenPort.load(); }
+        bool allowsLan() const { return allowLanBind; }
+        static bool isAllowedHostHeader(const std::string& host, bool allowLan);
+        static bool isAllowedOriginHeader(const std::string& origin, bool allowLan);
         std::string lastError() const;
 
         // The bearer token every request must carry; applies to the next request. Any thread.
@@ -63,7 +67,8 @@ namespace jasperengine::editor::mcp {
     private:
         McpServer& server;
         std::atomic<bool> running{false};
-        int listenPort = 0;
+        std::atomic<int> listenPort{0};
+        bool allowLanBind = false;
         mutable std::mutex tokenMutex;
         std::string bearerToken;
         intptr_t listenSocket = -1;

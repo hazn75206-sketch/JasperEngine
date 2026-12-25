@@ -299,14 +299,29 @@ bool isLocalHostName(std::string host) {
     return host == "localhost" || host == "127.0.0.1";
 }
 
-bool isLocalOrigin(const std::string& origin) {
-    if (origin.empty() || origin == "null") return origin.empty();
+bool isPrivateIpv4HostName(std::string host) {
+    host = lowerCase(host);
+    const size_t colon = host.find(':');
+    if (colon != std::string::npos) host.resize(colon);
+    if (host.empty()) return false;
+    in_addr addr{};
+    if (::inet_pton(AF_INET, host.c_str(), &addr) != 1) return false;
+    const uint32_t ip = ntohl(addr.s_addr);
+    const uint32_t a = (ip >> 24) & 0xFF;
+    const uint32_t b = (ip >> 16) & 0xFF;
+    return a == 10 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168) ||
+           a == 127 || (a == 169 && b == 254) || (a == 100 && b >= 64 && b <= 127);
+}
+
+bool isLocalOrigin(const std::string& origin, bool allowLan) {
+    if (origin.empty()) return true;
+    if (origin == "null") return false;
     const size_t scheme = origin.find("://");
     if (scheme == std::string::npos) return false;
     std::string host = origin.substr(scheme + 3);
     const size_t slash = host.find('/');
     if (slash != std::string::npos) host.resize(slash);
-    return isLocalHostName(host);
+    return isLocalHostName(host) || (allowLan && isPrivateIpv4HostName(host));
 }
 
 Json jsonError(int code, const std::string& message) {
@@ -496,8 +511,18 @@ std::string McpTransportHttp::lastError() const {
     return error;
 }
 
-bool McpTransportHttp::start(int port, std::string& errorOut) {
+bool McpTransportHttp::isAllowedHostHeader(const std::string& host, bool allowLan) {
+    if (host.empty()) return true;
+    return isLocalHostName(host) || (allowLan && isPrivateIpv4HostName(host));
+}
+
+bool McpTransportHttp::isAllowedOriginHeader(const std::string& origin, bool allowLan) {
+    return isLocalOrigin(origin, allowLan);
+}
+
+bool McpTransportHttp::start(int port, bool allowLan, std::string& errorOut) {
     stop();
+    allowLanBind = allowLan;
     if (port <= 0 || port > 65535) {
         errorOut = "invalid port " + std::to_string(port);
         std::lock_guard<std::mutex> lock(mutex);
@@ -536,7 +561,7 @@ bool McpTransportHttp::start(int port, std::string& errorOut) {
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
     addr.sin_port = htons(static_cast<uint16_t>(port));
-    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    addr.sin_addr.s_addr = htonl(allowLanBind ? INADDR_ANY : INADDR_LOOPBACK);
     if (::bind(s, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0) {
         const int code = lastSocketError();
         closeSock(s);
@@ -553,7 +578,7 @@ bool McpTransportHttp::start(int port, std::string& errorOut) {
         return false;
     }
 
-    listenPort = port;
+    listenPort.store(port);
     listenSocket = static_cast<intptr_t>(s);
     {
         std::lock_guard<std::mutex> lock(mutex);
@@ -630,9 +655,9 @@ void McpTransportHttp::serveConnection(intptr_t clientFd) {
         }
         const bool keepAlive = lowerCase(request.header("connection")) != "close" && request.version != "HTTP/1.0";
 
-        // DNS rebinding: a browser page may only reach a localhost server through a local Origin/Host
-        if (!isLocalOrigin(request.header("origin")) ||
-            (!request.header("host").empty() && !isLocalHostName(request.header("host")))) {
+        // DNS rebinding: a browser page may only reach this server through a local/LAN Origin/Host
+        if (!isAllowedOriginHeader(request.header("origin"), allowLanBind) ||
+            !isAllowedHostHeader(request.header("host"), allowLanBind)) {
             sendResponse(s, 403, "application/json", jsonError(-32600, "Forbidden: non-local Origin or Host.").dump(), {}, false);
             return;
         }

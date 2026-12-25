@@ -17,12 +17,15 @@ namespace jasperengine::editor::mcp {
         void show();
         void setOpen(bool open);
         bool isOpen() const { return windowOpen; }
+        // Read the saved HTTP settings again (the topbar quick toggle changed them).
+        void reloadSettings();
 
     private:
         bool windowOpen = false;
         bool focusRequested = false;
         bool settingsLoaded = false;
         bool httpEnabled = false;
+        bool httpAllowLan = false;
         int httpPort = 0;
         bool autoScroll = true;
         bool showToken = false;

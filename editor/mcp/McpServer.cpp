@@ -4,6 +4,8 @@
 #include "McpServer.h"
 #include "log/LogSinks.h"
 
+#include "McpAndroid.h"
+#include "McpActivityWindow.h"
 #include "McpAutoSync.h"
 #include "McpContext.h"
 #include "McpDialogs.h"
@@ -44,6 +46,14 @@
 #include <new>
 #include <optional>
 #include <stdexcept>
+
+#ifndef _WIN32
+#include <arpa/inet.h>
+#include <ifaddrs.h>
+#include <net/if.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#endif
 
 using namespace jasperengine::editor;
 
@@ -288,6 +298,7 @@ void McpServer::stop() {
     if (httpTransport) {
         httpTransport->stop();
     }
+    androidMcpNotificationOff();
     instanceRecord.httpStopped();
     // Calls still waiting on frames would never finish now
     std::vector<Deferred> pending;
@@ -321,13 +332,72 @@ std::filesystem::path McpServer::defaultCallLogPath() {
     return AppSettings::getConfigDirectory() / "mcp-calls.jsonl";
 }
 
+std::string McpServer::localIpv4Address() {
+#ifndef _WIN32
+    ifaddrs* addresses = nullptr;
+    if (getifaddrs(&addresses) != 0) return {};
+    std::string fallback;
+    for (ifaddrs* item = addresses; item; item = item->ifa_next) {
+        if (!item->ifa_addr || item->ifa_addr->sa_family != AF_INET) continue;
+        if (!(item->ifa_flags & IFF_UP) || !(item->ifa_flags & IFF_RUNNING)) continue;
+        if (item->ifa_flags & IFF_LOOPBACK) continue;
+        char text[INET_ADDRSTRLEN] = {};
+        const auto* address = reinterpret_cast<const sockaddr_in*>(item->ifa_addr);
+        if (!inet_ntop(AF_INET, &address->sin_addr, text, sizeof(text))) continue;
+        const std::string ip(text);
+        if (ip == "127.0.0.1") continue;
+        if (ip.rfind("169.254.", 0) == 0) {
+            if (fallback.empty()) fallback = ip;
+            continue;
+        }
+        freeifaddrs(addresses);
+        return ip;
+    }
+    freeifaddrs(addresses);
+    return fallback;
+#else
+    return {};
+#endif
+}
+
+std::string McpServer::httpUrl(int port, bool allowLan) {
+    std::string host = "127.0.0.1";
+    if (allowLan) {
+        const std::string local = localIpv4Address();
+        if (!local.empty()) host = local;
+    }
+    return "http://" + host + ":" + std::to_string(port) + "/mcp";
+}
+
+std::string McpServer::activeHttpUrl() const {
+    int port = 0;
+    bool allowLan = AppSettings::getMcpHttpAllowLan();
+    if (httpTransport && httpTransport->isRunning()) {
+        port = httpTransport->port();
+        allowLan = httpTransport->allowsLan();
+    }
+    if (port <= 0) port = AppSettings::getMcpHttpPort();
+    return httpUrl(port, allowLan);
+}
+
+void McpServer::stopHttpFromNotification() {
+    const int port = AppSettings::getMcpHttpPort();
+    AppSettings::setMcpHttp(false, port);
+    setHttpEnabled(false, port);
+    if (appPtr) {
+        if (McpActivityWindow* window = appPtr->getMcpActivityWindow()) window->reloadSettings();
+    }
+}
+
 void McpServer::setHttpEnabled(bool enabled, int port) {
+    std::lock_guard<std::mutex> lock(httpControlMutex);
     if (!httpTransport) {
         httpTransport = std::make_unique<McpTransportHttp>(*this);
     }
     if (!enabled) {
         httpTransport->stop();
         instanceRecord.httpStopped();
+        androidMcpNotificationOff();
         return;
     }
     // The first time HTTP is on: from now on clients need the token
@@ -335,14 +405,22 @@ void McpServer::setHttpEnabled(bool enabled, int port) {
         AppSettings::setMcpHttpToken(McpTransportHttp::newToken());
     }
     httpTransport->setToken(AppSettings::getMcpHttpToken());
-    if (httpTransport->isRunning() && httpTransport->port() == port) return;
+    const bool allowLan = AppSettings::getMcpHttpAllowLan();
+    if (httpTransport->isRunning() && httpTransport->port() == port && httpTransport->allowsLan() == allowLan) {
+        androidMcpNotificationOn(port);
+        return;
+    }
+    if (httpTransport->isRunning()) httpTransport->stop();
     std::string error;
-    if (httpTransport->start(port, error)) {
-        Out::info("MCP server listening on http://127.0.0.1:%d/mcp", port);
+    if (httpTransport->start(port, allowLan, error)) {
+        const std::string url = httpUrl(port, allowLan);
+        Out::info("MCP server listening on %s", url.c_str());
         // `jasperengine-editor call` finds this editor through its instance file
         instanceRecord.httpStarted(port, !AppSettings::getMcpHttpToken().empty(), currentProjectPath());
+        androidMcpNotificationOn(port);
     } else {
         instanceRecord.httpStopped();
+        androidMcpNotificationOff();
         Out::error("MCP HTTP server could not start on port %d: %s", port, error.c_str());
     }
 }
@@ -386,6 +464,7 @@ McpServerStatus McpServer::status() const {
     out.stdioOpen = stdioTransport && stdioTransport->isOpen();
     if (httpTransport) {
         out.httpRunning = httpTransport->isRunning();
+        out.httpAllowLan = httpTransport->allowsLan();
         out.httpPort = httpTransport->port();
         out.httpError = httpTransport->lastError();
     }

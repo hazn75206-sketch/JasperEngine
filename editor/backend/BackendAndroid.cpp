@@ -16,6 +16,7 @@
 #include "Out.h"
 #include "renderer/Renderer.h"
 #include "mcp/McpServer.h"
+#include "mcp/McpAndroid.h"
 #include "mcp/McpCall.h"
 #include "json.hpp"
 
@@ -27,6 +28,7 @@
 #include <android/input.h>
 #include <android/keycodes.h>
 #include <android/log.h>
+#include <android/looper.h>
 #include <android/native_window.h>
 #include <android_native_app_glue.h>
 #include <jni.h>
@@ -156,6 +158,7 @@ struct TouchScrollState{
     float startScrollX = 0.0f;
     float startScrollY = 0.0f;
     ImGuiWindow* window = nullptr;
+    int startFrame = 0;
 };
 
 TouchScrollState uiScroll;
@@ -217,6 +220,7 @@ ImVec4 androidWorkAreaInsets(ImGuiViewport*){
 
 struct MobileSceneLayout{
     bool active = false;
+    uint32_t sceneId = 0;
     float viewX = 0.0f;
     float viewY = 0.0f;
     float viewWidth = 0.0f;
@@ -258,6 +262,7 @@ MobileSceneLayout getMobileSceneLayout(){
     const float margin = 14.0f * scale;
     const float radius = std::max(40.0f * scale, std::min(width, height) * 0.10f);
     layout.active = true;
+    layout.sceneId = scene->id;
     layout.viewX = x;
     layout.viewY = y;
     layout.viewWidth = width;
@@ -271,6 +276,23 @@ MobileSceneLayout getMobileSceneLayout(){
     return layout;
 }
 
+bool isScenePointExposed(const MobileSceneLayout& layout, float x, float y){
+    if (!layout.active || layout.sceneId == 0) return false;
+    SceneWindow* sceneWindow = Backend::getApp().getSceneWindow();
+    return sceneWindow && sceneWindow->isViewPointExposed(layout.sceneId, x, y);
+}
+
+bool isStickExposed(const MobileSceneLayout& layout, float baseX, float baseY, float radius){
+    if (!isScenePointExposed(layout, baseX, baseY)) return false;
+    constexpr int samples = 8;
+    constexpr float twoPi = 6.28318530717958647692f;
+    for (int i = 0; i < samples; i++){
+        const float angle = twoPi * static_cast<float>(i) / static_cast<float>(samples);
+        if (!isScenePointExposed(layout, baseX + std::cos(angle) * radius, baseY + std::sin(angle) * radius)) return false;
+    }
+    return true;
+}
+
 bool inStick(float x, float y, float baseX, float baseY, float radius){
     const float dx = x - baseX;
     const float dy = y - baseY;
@@ -279,15 +301,17 @@ bool inStick(float x, float y, float baseX, float baseY, float radius){
 }
 
 bool inMoveJoystick(const MobileSceneLayout& layout, float x, float y){
-    return layout.active && inStick(x, y, layout.joyX, layout.joyY, layout.joyRadius);
+    return layout.active && isStickExposed(layout, layout.joyX, layout.joyY, layout.joyRadius) &&
+           inStick(x, y, layout.joyX, layout.joyY, layout.joyRadius);
 }
 
 bool inFlyJoystick(const MobileSceneLayout& layout, float x, float y){
-    return layout.active && inStick(x, y, layout.flyX, layout.flyY, layout.joyRadius);
+    return layout.active && isStickExposed(layout, layout.flyX, layout.flyY, layout.joyRadius) &&
+           inStick(x, y, layout.flyX, layout.flyY, layout.joyRadius);
 }
 
 bool inCameraZone(const MobileSceneLayout& layout, float x, float y){
-    if (!layout.active) return false;
+    if (!layout.active || !isScenePointExposed(layout, x, y)) return false;
     return x >= layout.viewX && x <= layout.viewX + layout.viewWidth &&
            y >= layout.lookTop && y <= layout.viewY + layout.viewHeight &&
            !inMoveJoystick(layout, x, y) && !inFlyJoystick(layout, x, y);
@@ -340,6 +364,21 @@ void cancelJoystickTouches(){
     }
 }
 
+void cancelCoveredJoystickTouches(const MobileSceneLayout& layout){
+    for (int i = touch.pointCount - 1; i >= 0; i--){
+        const TouchPoint::Mode mode = touch.points[i].mode;
+        if (mode == TouchPoint::Mode::MoveStick &&
+            (!layout.active || !isStickExposed(layout, layout.joyX, layout.joyY, layout.joyRadius))){
+            removeTouch(touch.points[i].id);
+            clearMoveJoystick();
+        }else if (mode == TouchPoint::Mode::FlyStick &&
+                 (!layout.active || !isStickExposed(layout, layout.flyX, layout.flyY, layout.joyRadius))){
+            removeTouch(touch.points[i].id);
+            clearFlyJoystick();
+        }
+    }
+}
+
 void updateMoveJoystick(const TouchPoint& p, float radius){
     const float dx = p.x - p.startX;
     const float dy = p.startY - p.y;
@@ -369,6 +408,28 @@ ImGuiWindow* hoveredWindowAt(float x, float y){
     ImGuiWindow* underMoving = nullptr;
     ImGui::FindHoveredWindowEx(ImVec2(x, y), false, &hovered, &underMoving);
     return hovered;
+}
+
+bool inWindowTitleBar(float x, float y){
+    ImGuiWindow* hovered = hoveredWindowAt(x, y);
+    const ImVec2 point(x, y);
+    for (ImGuiWindow* window = hovered; window; window = window->ParentWindow){
+        if (!(window->Flags & ImGuiWindowFlags_NoTitleBar) && window->TitleBarHeight > 0.0f &&
+            window->TitleBarRect().Contains(point)) return true;
+    }
+    return false;
+}
+
+// ImGui is already moving a window, dragging an item, or in a drag/drop: a swipe must not take it over.
+bool imguiOwnsDrag(){
+    ImGuiContext* ctx = ImGui::GetCurrentContext();
+    if (!ctx) return false;
+    if (ctx->MovingWindow || ctx->DragDropActive) return true;
+    if (ctx->ActiveId != 0){
+        const bool windowMoveId = ctx->ActiveIdWindow && ctx->ActiveId == ctx->ActiveIdWindow->MoveId;
+        if (!windowMoveId) return true;
+    }
+    return false;
 }
 
 bool onScrollbarAt(float x, float y){
@@ -424,12 +485,22 @@ void androidAfterNewFrame(){
     if (!uiScroll.candidate && !uiScroll.scrolling) return;
     ImGuiIO& io = ImGui::GetIO();
     if (uiScroll.candidate && !uiScroll.scrolling){
+        // Give ImGui one full UI frame to claim the press (window move, slider, button, tab)
+        // before a swipe turns it into a scroll.
+        if (touch.frameSerial < uiScroll.startFrame + 2) return;
         const float dx = uiScroll.x - uiScroll.startX;
         const float dy = uiScroll.y - uiScroll.startY;
         const float slop = std::max(8.0f, 6.0f * androidControlScale());
         if (dx * dx + dy * dy < slop * slop) return;
+        if (imguiOwnsDrag()){
+            resetTouchScroll();
+            return;
+        }
         const ScrollTarget target = findScrollTarget(uiScroll.startX, uiScroll.startY, dx, dy);
-        if (!target.window) return;
+        if (!target.window){
+            resetTouchScroll();
+            return;
+        }
         uiScroll.candidate = false;
         uiScroll.scrolling = true;
         uiScroll.window = target.window;
@@ -987,9 +1058,10 @@ void androidNewFrame(){
 void androidOverlay(){
     const ImGuiIO& io = ImGui::GetIO();
     if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f) return;
-    ImDrawList* drawList = ImGui::GetForegroundDrawList();
+    ImDrawList* drawList = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
     const MobileSceneLayout layout = getMobileSceneLayout();
     if (!layout.active) cancelJoystickTouches();
+    else cancelCoveredJoystickTouches(layout);
     if (layout.active){
         const float radius = layout.joyRadius;
         drawList->PushClipRect(ImVec2(layout.viewX, layout.viewY),
@@ -1014,8 +1086,10 @@ void androidOverlay(){
             }
             drawList->AddCircleFilled(ImVec2(knobX, knobY), radius * 0.5f, tipColor, 32);
         };
-        drawStick(layout.joyX, layout.joyY, TouchPoint::Mode::MoveStick);
-        drawStick(layout.flyX, layout.flyY, TouchPoint::Mode::FlyStick);
+        if (isStickExposed(layout, layout.joyX, layout.joyY, layout.joyRadius))
+            drawStick(layout.joyX, layout.joyY, TouchPoint::Mode::MoveStick);
+        if (isStickExposed(layout, layout.flyX, layout.flyY, layout.joyRadius))
+            drawStick(layout.flyX, layout.flyY, TouchPoint::Mode::FlyStick);
         drawList->PopClipRect();
     }
 
@@ -1118,7 +1192,7 @@ void createRendererAndStart(){
     });
 
     if (!state.editorCreated){
-        mcp::mcpLaunchOptions().httpPort = mcp::McpServer::DEFAULT_HTTP_PORT;
+        mcp::mcpLaunchOptions().httpPort = AppSettings::getMcpHttpEnabled() ? mcp::McpServer::DEFAULT_HTTP_PORT : 0;
         char program[] = "jasperengine-editor";
         char* argv[] = { program, nullptr };
         app.engineInit(1, argv);
@@ -1136,7 +1210,9 @@ void createRendererAndStart(){
         app.engineViewLoaded();
     }
 
-    app.setWakeCallback([]() {});
+    app.setWakeCallback([]() {
+        if (state.app && state.app->looper) ALooper_wake(state.app->looper);
+    });
     appendJavaStartupLog("native: editor ready");
     logInfo("Android editor ready");
 }
@@ -1247,12 +1323,16 @@ int32_t handleInput(struct android_app* app, AInputEvent* event){
         }
         if (!uiScroll.candidate && !uiScroll.scrolling && !uiScroll.scrollbarDrag){
             uiScroll = TouchScrollState{};
-            uiScroll.pointerId = id;
             if (onScrollbarAt(x, y)){
                 // ImGui owns scrollbar drags: keep Hold/drag alive instead of turning it into a swipe.
+                uiScroll.pointerId = id;
                 uiScroll.scrollbarDrag = true;
-            }else{
+            }else if (!inWindowTitleBar(x, y)){
+                // Window title bars are dragged to move the window; a scroll candidate would cancel
+                // ImGui's MovingWindow. Content-area swipes still become scrolls below.
+                uiScroll.pointerId = id;
                 uiScroll.candidate = true;
+                uiScroll.startFrame = touch.frameSerial;
                 uiScroll.startX = uiScroll.x = x;
                 uiScroll.startY = uiScroll.y = y;
             }
@@ -1279,9 +1359,15 @@ int32_t handleInput(struct android_app* app, AInputEvent* event){
             handled = true;
             p->x = x;
             p->y = y;
-            if ((p->mode == TouchPoint::Mode::MoveStick || p->mode == TouchPoint::Mode::FlyStick) && !layout.active){
+            if (p->mode == TouchPoint::Mode::MoveStick &&
+                (!layout.active || !isStickExposed(layout, layout.joyX, layout.joyY, layout.joyRadius))){
                 removeTouch(id);
-                clearJoystickKeys();
+                clearMoveJoystick();
+                continue;
+            }else if (p->mode == TouchPoint::Mode::FlyStick &&
+                     (!layout.active || !isStickExposed(layout, layout.flyX, layout.flyY, layout.joyRadius))){
+                removeTouch(id);
+                clearFlyJoystick();
                 continue;
             }else if (p->mode == TouchPoint::Mode::MoveStick){
                 updateMoveJoystick(*p, layout.joyRadius);
@@ -1407,6 +1493,12 @@ extern "C" JNIEXPORT void JNICALL Java_com_jaspergameengine_editor_EditorActivit
     logInfo("display density=%.2f (clamped=%.2f)", density, clamped);
 }
 
+extern "C" JNIEXPORT void JNICALL Java_com_jaspergameengine_editor_EditorActivity_nativeStopMcp(JNIEnv*, jclass){
+    getEditorHost().enqueueMainThreadTask([]() {
+        mcp::McpServer::get().stopHttpFromNotification();
+    });
+}
+
 extern "C" JNIEXPORT void JNICALL Java_com_jaspergameengine_editor_EditorActivity_nativeSetDisplayInsets(JNIEnv*, jclass, jint left, jint top, jint right, jint bottom){
     {
         std::lock_guard<std::mutex> lock(state.displayMutex);
@@ -1417,6 +1509,51 @@ extern "C" JNIEXPORT void JNICALL Java_com_jaspergameengine_editor_EditorActivit
     }
     logInfo("display insets=%d,%d,%d,%d", static_cast<int>(left), static_cast<int>(top), static_cast<int>(right), static_cast<int>(bottom));
 }
+
+namespace jasperengine::editor::mcp{
+
+void androidMcpNotificationOn(int port){
+    if (!state.jniEnv || !state.app || !state.app->activity || !state.app->activity->clazz) return;
+    JNIEnv* env = state.jniEnv;
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    jobject activity = state.app->activity->clazz;
+    jclass cls = env->GetObjectClass(activity);
+    if (!cls) return;
+    jmethodID start = env->GetMethodID(cls, "startMcpService", "(ILjava/lang/String;)V");
+    if (!start){
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        env->DeleteLocalRef(cls);
+        return;
+    }
+    const std::string url = McpServer::httpUrl(port, AppSettings::getMcpHttpAllowLan());
+    jstring jUrl = env->NewStringUTF(url.c_str());
+    if (jUrl){
+        env->CallVoidMethod(activity, start, static_cast<jint>(port), jUrl);
+        env->DeleteLocalRef(jUrl);
+    }
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(cls);
+}
+
+void androidMcpNotificationOff(){
+    if (!state.jniEnv || !state.app || !state.app->activity || !state.app->activity->clazz) return;
+    JNIEnv* env = state.jniEnv;
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    jobject activity = state.app->activity->clazz;
+    jclass cls = env->GetObjectClass(activity);
+    if (!cls) return;
+    jmethodID stop = env->GetMethodID(cls, "stopMcpService", "()V");
+    if (!stop){
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        env->DeleteLocalRef(cls);
+        return;
+    }
+    env->CallVoidMethod(activity, stop);
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(cls);
+}
+
+} // namespace jasperengine::editor::mcp
 
 namespace jasperengine::editor{
 
@@ -1534,6 +1671,18 @@ void runAndroidEditor(struct android_app* app){
             if (app->destroyRequested != 0 || state.shouldClose) break;
         }
         if (state.shouldClose || app->destroyRequested != 0) break;
+        if (state.editorCreated && !state.windowReady) {
+            try{
+                Backend::getApp().processMainThreadTasks();
+                mcp::McpServer::get().tick();
+            }catch (const std::exception& e){
+                logError("Background task exception: %s", e.what());
+                Out::error("Android background task exception: %s", e.what());
+            }catch (...){
+                logError("Background task exception: unknown");
+                Out::error("Android background task exception: unknown");
+            }
+        }
         if (state.editorCreated && state.windowReady && state.renderer){
             try{
                 App& editorApp = Backend::getApp();

@@ -35,13 +35,9 @@ std::string clockTime(std::chrono::system_clock::time_point time) {
     return buffer;
 }
 
-std::string httpUrl(int port) {
-    return "http://127.0.0.1:" + std::to_string(port) + "/mcp";
-}
-
 // Claude Code's command; other clients take the URL and the same header
-std::string connectCommand(int port, const std::string& token) {
-    return "claude mcp add --transport http jasper " + httpUrl(port) +
+std::string connectCommand(int port, bool allowLan, const std::string& token) {
+    return "claude mcp add --transport http jasper " + McpServer::httpUrl(port, allowLan) +
            " --header \"Authorization: Bearer " + token + "\"";
 }
 
@@ -54,8 +50,18 @@ std::string clientLabel(const McpSession& session) {
 }
 
 void McpActivityWindow::setOpen(bool open) {
-    if (open && !windowOpen) focusRequested = true;
+    if (open && !windowOpen) {
+        focusRequested = true;
+        reloadSettings();
+    }
     windowOpen = open;
+}
+
+void McpActivityWindow::reloadSettings() {
+    httpEnabled = AppSettings::getMcpHttpEnabled();
+    httpPort = AppSettings::getMcpHttpPort();
+    httpAllowLan = AppSettings::getMcpHttpAllowLan();
+    settingsLoaded = true;
 }
 
 void McpActivityWindow::show() {
@@ -70,11 +76,7 @@ void McpActivityWindow::show() {
         return;
     }
 
-    if (!settingsLoaded) {
-        httpEnabled = AppSettings::getMcpHttpEnabled();
-        httpPort = AppSettings::getMcpHttpPort();
-        settingsLoaded = true;
-    }
+    if (!settingsLoaded) reloadSettings();
 
     drawStatus();
     ImGui::Separator();
@@ -105,18 +107,19 @@ void McpActivityWindow::drawStatus() {
     // HTTP
     const std::string token = server.httpToken();
     if (status.httpRunning) {
-        ImGui::Text("HTTP: %s", httpUrl(status.httpPort).c_str());
+        const bool allowLan = status.httpAllowLan;
+        ImGui::Text("HTTP: %s", McpServer::httpUrl(status.httpPort, allowLan).c_str());
         ImGui::SameLine();
         if (ImGui::SmallButton(ICON_FA_COPY " Copy URL")) {
-            ImGui::SetClipboardText(httpUrl(status.httpPort).c_str());
+            ImGui::SetClipboardText(McpServer::httpUrl(status.httpPort, allowLan).c_str());
         }
         ImGui::SameLine();
         if (ImGui::SmallButton(ICON_FA_COPY " Copy connect command")) {
-            ImGui::SetClipboardText(connectCommand(status.httpPort, token).c_str());
+            ImGui::SetClipboardText(connectCommand(status.httpPort, allowLan, token).c_str());
         }
         if (ImGui::IsItemHovered()) {
             ImGui::SetTooltip("Claude Code:\n  %s\nOther clients: the URL, with the header \"Authorization: Bearer <token>\".",
-                              connectCommand(status.httpPort, showToken ? token : "<token>").c_str());
+                              connectCommand(status.httpPort, allowLan, showToken ? token : "<token>").c_str());
         }
     } else {
         ImGui::TextColored(Theme::Colors::SubtleText, "HTTP: stopped");
@@ -127,16 +130,22 @@ void McpActivityWindow::drawStatus() {
     }
 
     ImGui::Checkbox("Serve over HTTP", &httpEnabled);
+    ImGui::SameLine();
+    ImGui::Checkbox("Allow LAN", &httpAllowLan);
+    ImGui::SetItemTooltip("Listen on the local network too (0.0.0.0). Every request still needs the bearer token. Off: 127.0.0.1 only.");
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 5.0f);
     ImGui::InputInt("Port", &httpPort, 0, 0);
     if (httpPort < 1) httpPort = 1;
     if (httpPort > 65535) httpPort = 65535;
     ImGui::SameLine();
+    const int runningPort = status.httpRunning ? status.httpPort : 0;
     const bool changed = httpEnabled != AppSettings::getMcpHttpEnabled() || httpPort != AppSettings::getMcpHttpPort() ||
-                         httpEnabled != status.httpRunning || (httpEnabled && httpPort != status.httpPort);
+                         httpAllowLan != AppSettings::getMcpHttpAllowLan() || (httpEnabled && !status.httpRunning) ||
+                         (httpEnabled && httpPort != runningPort) || (httpEnabled && httpAllowLan != status.httpAllowLan);
     ImGui::BeginDisabled(!changed);
     if (ImGui::Button(ICON_FA_CHECK " Apply")) {
         AppSettings::setMcpHttp(httpEnabled, httpPort);
+        AppSettings::setMcpHttpAllowLan(httpAllowLan);
         server.setHttpEnabled(httpEnabled, httpPort);
     }
     ImGui::EndDisabled();

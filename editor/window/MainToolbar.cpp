@@ -19,6 +19,9 @@
 #include "util/FileDialogs.h"
 #include "util/FileUtils.h"
 #include "window/dialog/EditorSettingsWindow.h"
+#include "AppSettings.h"
+#include "mcp/McpActivityWindow.h"
+#include "mcp/McpServer.h"
 
 #include <algorithm>
 
@@ -30,6 +33,9 @@ namespace {
     const ImVec4 PLAY_ACTIVE = ImVec4(0.24f, 0.45f, 0.70f, 1.00f);
     const ImVec4 PLAY_ACTIVE_HOVERED = ImVec4(0.30f, 0.52f, 0.78f, 1.00f);
     constexpr const char* LAYOUT_BUTTON_LABEL = ICON_FA_TABLE_CELLS_LARGE " Layout " ICON_FA_CARET_DOWN "##MainLayout";
+    constexpr const char* MCP_BUTTON_LABEL = ICON_FA_PLUG " MCP " ICON_FA_CARET_DOWN "##MainMcp";
+    const ImVec4 MCP_RUNNING = ImVec4(0.36f, 0.78f, 0.42f, 1.0f);
+    const ImVec4 MCP_STOPPED = ImVec4(0.60f, 0.60f, 0.60f, 1.0f);
 
     bool isRunningState(editor::ScenePlayState state) {
         return state == editor::ScenePlayState::PLAYING || state == editor::ScenePlayState::PAUSED;
@@ -493,6 +499,62 @@ void editor::MainToolbar::drawLayoutMenu(float rowHeight) {
     }
 }
 
+void editor::MainToolbar::drawMcpMenu(float rowHeight) {
+    mcp::McpServer& server = mcp::McpServer::get();
+    const mcp::McpServerStatus status = server.status();
+    const ImVec4 stateColor = status.httpRunning ? MCP_RUNNING : MCP_STOPPED;
+
+    ImGui::PushStyleColor(ImGuiCol_Text, stateColor);
+    if (ImGui::Button(MCP_BUTTON_LABEL, ImVec2(0.0f, rowHeight))) {
+        ImGui::OpenPopup("MainMcpPopup");
+    }
+    ImGui::PopStyleColor();
+    ImGui::SetItemTooltip("%s", status.httpRunning ? "MCP server is running. Click for the URL and quick controls."
+                                                    : "MCP server is stopped. Click to serve it over HTTP.");
+
+    ImGui::SetNextWindowPos(ImVec2(ImGui::GetItemRectMax().x, ImGui::GetItemRectMax().y), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+    if (!ImGui::BeginPopup("MainMcpPopup")) return;
+
+    ImGui::TextUnformatted("MCP Server");
+    ImGui::Separator();
+    ImGui::TextColored(stateColor, ICON_FA_CIRCLE " HTTP: %s", status.httpRunning ? "running" : "stopped");
+    if (status.httpRunning) {
+        ImGui::SameLine();
+        ImGui::TextColored(Theme::Colors::SubtleText, "(%s)", status.httpAllowLan ? "LAN" : "localhost");
+        const std::string url = mcp::McpServer::httpUrl(status.httpPort, status.httpAllowLan);
+        ImGui::PushStyleColor(ImGuiCol_Text, Theme::Colors::SubtleText);
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetFontSize() * 26.0f);
+        ImGui::TextUnformatted(url.c_str());
+        ImGui::PopTextWrapPos();
+        ImGui::PopStyleColor();
+        if (ImGui::SmallButton(ICON_FA_COPY " Copy URL")) ImGui::SetClipboardText(url.c_str());
+        ImGui::SameLine();
+        if (ImGui::SmallButton(ICON_FA_GEAR " MCP Server")) {
+            if (mcp::McpActivityWindow* window = Backend::getApp().getMcpActivityWindow()) {
+                window->setOpen(true);
+                ImGui::SetWindowFocus(mcp::McpActivityWindow::WINDOW_NAME);
+            }
+            ImGui::CloseCurrentPopup();
+        }
+    } else {
+        if (!status.httpError.empty()) {
+            ImGui::SameLine();
+            ImGui::TextColored(Theme::Colors::ErrorText, "%s", status.httpError.c_str());
+        }
+    }
+
+    bool serve = status.httpRunning;
+    if (ImGui::Checkbox("Serve over HTTP", &serve)) {
+        const int port = AppSettings::getMcpHttpPort();
+        AppSettings::setMcpHttp(serve, port);
+        server.setHttpEnabled(serve, port);
+        if (mcp::McpActivityWindow* window = Backend::getApp().getMcpActivityWindow()) window->reloadSettings();
+    }
+    ImGui::SetItemTooltip("HTTP clients connect on 127.0.0.1:%d/mcp by default. Port and Allow LAN are in the MCP Server window.",
+                          AppSettings::getMcpHttpPort());
+    ImGui::EndPopup();
+}
+
 void editor::MainToolbar::show() {
     ImGuiViewport* viewport = ImGui::GetMainViewport();
     if (!viewport) return;
@@ -531,12 +593,16 @@ void editor::MainToolbar::show() {
         ImGui::SetCursorPosY(startY);
         scriptBadge.draw(rowHeight);
 
-        // Right: Layout, then the editor scripts' Tools strip
+        // Right: Layout, MCP, then the editor scripts' Tools strip
         const float layoutWidth = ImGui::CalcTextSize(LAYOUT_BUTTON_LABEL, nullptr, true).x + style.FramePadding.x * 2.0f;
-        const float rightX = ImGui::GetWindowContentRegionMax().x - layoutWidth - toolsStripWidth(rowHeight);
+        const float mcpWidth = ImGui::CalcTextSize(MCP_BUTTON_LABEL, nullptr, true).x + style.FramePadding.x * 2.0f;
+        const float rightX = ImGui::GetWindowContentRegionMax().x - layoutWidth - mcpWidth - style.ItemSpacing.x * 2.0f -
+                             toolsStripWidth(rowHeight);
         ImGui::SameLine();
         ImGui::SetCursorPos(ImVec2(std::max(rightX, ImGui::GetCursorPosX() + style.ItemSpacing.x), startY));
         drawLayoutMenu(rowHeight);
+        ImGui::SameLine();
+        drawMcpMenu(rowHeight);
         drawToolsStrip(rowHeight);
 
         ImGui::PopStyleVar();

@@ -221,7 +221,6 @@ bool EditorFrame::run(EditorFrameState& state){
     PointerGestures::beginFrame();
     ImGui::NewFrame();
     if (afterNewFrame) afterNewFrame();
-    if (overlayDraw) overlayDraw();
     // the clicks this frame took, counted by the OS's times (a double click across slow frames)
     DoubleClicks::apply(ImGui::GetIO());
 
@@ -252,6 +251,8 @@ bool EditorFrame::run(EditorFrameState& state){
         app->show();
         toolchains::ToolchainInstallTask::get().drawModals();
     }
+    // Android's touch overlay draws after the windows so its hit test sees this frame's layout
+    if (overlayDraw) overlayDraw();
     // the windows are still active: the top-most modal is what MCP sees until the next frame
     EditorModal::endFrame();
     if (EditorModal::wantsFrame() || (app->getVcsUi() && app->getVcsUi()->wantsFrame())) app->requestRedraw();

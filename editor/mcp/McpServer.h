@@ -112,6 +112,7 @@ namespace jasperengine::editor::mcp {
         bool stdio = false;
         bool stdioOpen = false;
         bool httpRunning = false;
+        bool httpAllowLan = false;
         bool httpAllowChanges = true;
         int httpPort = 0;
         std::string httpError;
@@ -147,6 +148,13 @@ namespace jasperengine::editor::mcp {
         // HTTP transport control (Activity window / Editor Settings). Main thread. Enabling
         // it makes the bearer token first if settings.yaml has none.
         void setHttpEnabled(bool enabled, int port);
+        // Android notification action: stop the HTTP server and save the off setting. Main thread.
+        void stopHttpFromNotification();
+        // The URL an MCP client connects to for this editor: 127.0.0.1, or the LAN IPv4 when
+        // allowLan is on (falls back to 127.0.0.1 when no LAN address is found).
+        static std::string httpUrl(int port, bool allowLan);
+        static std::string localIpv4Address();
+        std::string activeHttpUrl() const;
         // The bearer token HTTP clients send, and a fresh one replacing it (saved; applies to
         // the next request, so connected clients need the new one). Main thread.
         std::string httpToken() const;
@@ -291,6 +299,7 @@ namespace jasperengine::editor::mcp {
         std::unique_ptr<McpTransportStdio> stdioTransport;
         std::string shutdownReason;
         std::unique_ptr<McpTransportHttp> httpTransport;
+        mutable std::mutex httpControlMutex;
         // this editor's file in the instance registry while HTTP serves (McpInstances.h)
         InstanceRecord instanceRecord;
         std::string currentProjectPath() const;

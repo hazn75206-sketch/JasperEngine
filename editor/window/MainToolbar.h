@@ -38,6 +38,8 @@ namespace jasperengine::editor {
         void drawTools(float rowHeight);
         void drawPlayControls(float rowHeight);
         void drawLayoutMenu(float rowHeight);
+        // MCP HTTP server status, quick on/off, URL copy and the MCP Server window
+        void drawMcpMenu(float rowHeight);
         // Record Input (input-recorder-and-input-scripts R36): the button and its menu
         void drawRecordInput(float rowHeight);
         // The "Tools" strip: toolbar buttons project editor scripts declare (---@toolbar)

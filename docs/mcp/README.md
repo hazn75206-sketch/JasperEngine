@@ -44,8 +44,8 @@ The design is in [DESIGN.md](DESIGN.md).
 | | stdio (the agent starts the editor) | Streamable HTTP (attach to your open editor) |
 |---|---|---|
 | Use it for | Agents working alone, CI, servers without a screen | Working next to the agent in the editor |
-| Start | The client runs `jasperengine-editor mcp --project <dir> [--headless]` | The MCP Server window (Window > MCP: Serve over HTTP, port 47615 by default), or `jasperengine-editor --mcp-port 47615` |
-| Endpoint | The editor process's stdin and stdout | `http://127.0.0.1:47615/mcp` |
+| Start | The client runs `jasperengine-editor mcp --project <dir> [--headless]` | The topbar MCP button or MCP Server window (Serve over HTTP, port 47615 by default), or `jasperengine-editor --mcp-port 47615` |
+| Endpoint | The editor process's stdin and stdout | `http://127.0.0.1:47615/mcp` (or the LAN address with Allow LAN) |
 | Authentication | None: only the client that started the editor can talk to it | A bearer token, made the first time HTTP is enabled; the MCP Server window copies it and the connect command |
 | Lifetime | The editor quits when the client disconnects | The editor stays open and agents come and go |
 
@@ -62,7 +62,7 @@ jasperengine-editor mcp [--project <dir|project.yaml>] [--create <dir> [--name <
 - `--headless` (Linux): if `DISPLAY` is not set, the editor starts its own virtual X server
   (`Xvfb`) and stops it when it exits. The editor window still exists, so screenshots and
   play mode work, but nobody sees it.
-- `--http-port N` also serves HTTP on `127.0.0.1:N`, so you can attach a second client to an
+- `--http-port N` also serves HTTP on `127.0.0.1:N` (or the saved LAN setting), so you can attach a second client to an
   editor that a stdio client started.
 - `--no-stdio` (with `--http-port`) serves MCP only over HTTP: the editor does not read stdin, so
   stdin closing (a detached start, `< /dev/null`) does not close it. Stop it with a signal
@@ -266,14 +266,25 @@ no effect there.
 ## Security
 
 - **stdio** opens no network port. Only the client that started the editor can talk to it.
-- **HTTP** listens on `127.0.0.1` only. It rejects requests whose `Origin` header is not
-  localhost, which blocks DNS-rebinding attacks from web pages you visit, and every request
-  must send `Authorization: Bearer <token>`, so other programs and users on the machine can't
-  drive the editor. The editor makes the token the first time HTTP is enabled and keeps it in
-  `mcp_http_token` next to `settings.yaml`, a file only your user can read (mode 0600); the MCP Server window shows it, copies it and the connect command,
-  and "New token" replaces it (clients then need the new one). To reach an editor on another
-  machine, use an SSH tunnel (`ssh -L 47615:127.0.0.1:47615 host`). Never expose the port
-  directly.
+- **HTTP** listens on `127.0.0.1` by default. It rejects requests whose `Origin` or `Host`
+  header is not localhost, which blocks DNS-rebinding attacks from web pages you visit, and
+  every request must send `Authorization: Bearer <token>`, so other programs and users on the
+  machine can't drive the editor. The editor makes the token the first time HTTP is enabled
+  and keeps it in `mcp_http_token` next to `settings.yaml`, a file only your user can read
+  (mode 0600); the MCP Server window shows it, copies it and the connect command, and "New
+  token" replaces it (clients then need the new one).
+- **LAN (opt-in)**: turn on "Allow LAN" in the MCP Server window (settings.yaml
+  `mcp.allow_lan`, off by default). The server then listens on `0.0.0.0`, shows the device's
+  IPv4 URL, and accepts only localhost or private IPv4 `Host`/`Origin` values. Every request
+  still needs the bearer token, and "Allow changes" still gates writes. Use it only on a
+  trusted network; to reach an editor across machines, prefer an SSH tunnel
+  (`ssh -L 47615:127.0.0.1:47615 host`). Never expose the port publicly or through a tunnel
+  relay.
+- **Android**: while HTTP is serving, a foreground notification shows the MCP URL with
+  **Copy URL** and **Stop server** actions. It keeps the editor process alive while you switch
+  apps; the editor's MCP Server window remains the place to change the port, LAN mode and
+  token. Turning the server off from the notification or the topbar is saved: it stays off
+  after the editor restarts until you turn it on again.
 - **Read-only mode**: turn off "Allow changes" in the MCP Server window and HTTP clients
   only get the tools that change nothing (inspecting, screenshots, reading files and the
   Console, checks): `tools/list` leaves the others out, calling one fails, `batch` is
@@ -349,7 +360,7 @@ uv run --no-project --with-requirements tools/mcp/requirements.txt python tools/
 | `Failed to parse JSONRPC message` in the client | Something wrote to stdout that is not protocol. Report it as a bug; stdio mode redirects all output to stderr. |
 | HTTP: connection refused | HTTP is off in the MCP Server window, the port is different, or another program already uses it (the editor logs this in the Console). |
 | HTTP: 401 | The bearer token is missing or wrong (or was replaced with "New token"). Copy the connect command again from the MCP Server window. |
-| HTTP: 403 | The request's `Origin` or `Host` is not localhost. |
+| HTTP: 403 | The request's `Origin` or `Host` is not localhost (or a private IPv4 address when Allow LAN is on). |
 | HTTP tools fail with "Changes are turned off" | "Allow changes" is off in the MCP Server window: only read-only tools run over HTTP. |
 | Edits don't show in the Hierarchy | They went to another scene. Pass `scene` explicitly, or check the selected scene with `editor_status`. |
 | A script "works" but nothing happens | Play, then read the Console with the console tool: Lua errors and `Script crash in scene ...` entries are there. |

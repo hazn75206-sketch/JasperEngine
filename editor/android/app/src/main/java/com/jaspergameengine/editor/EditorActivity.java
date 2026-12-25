@@ -44,6 +44,7 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import com.jaspergameengine.editor.mcp.McpServerService;
 
 public class EditorActivity extends NativeActivity {
     private static final String TAG = "JasperEditor";
@@ -69,6 +70,23 @@ public class EditorActivity extends NativeActivity {
     private static native void nativeSetDocumentsDirectory(String directory);
     private static native void nativeSetDisplayDensity(float density);
     private static native void nativeSetDisplayInsets(int left, int top, int right, int bottom);
+    private static native void nativeStopMcp();
+
+    public void startMcpService(final int port, final String url) {
+        runOnUiThread(() -> McpServerService.start(this, port, url));
+    }
+
+    public void stopMcpService() {
+        runOnUiThread(() -> McpServerService.stop(this));
+    }
+
+    public static void notifyMcpStop() {
+        try {
+            nativeStopMcp();
+        } catch (Throwable t) {
+            Log.w(TAG, "native MCP stop bridge unavailable", t);
+        }
+    }
 
     private View inputView;
     private String lastExternalLogDirectory = "";

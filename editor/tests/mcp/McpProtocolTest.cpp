@@ -241,4 +241,31 @@ TEST(McpHttp, BearerToken) {
     EXPECT_TRUE(McpTransportHttp::constantTimeEquals("", ""));
 }
 
+TEST(McpHttp, LoopbackAndLanHostChecks) {
+    // Loopback: localhost names only
+    EXPECT_TRUE(McpTransportHttp::isAllowedHostHeader("127.0.0.1:47615", false));
+    EXPECT_TRUE(McpTransportHttp::isAllowedHostHeader("localhost:47615", false));
+    EXPECT_TRUE(McpTransportHttp::isAllowedHostHeader("[::1]:47615", false));
+    EXPECT_FALSE(McpTransportHttp::isAllowedHostHeader("192.168.1.20:47615", false));
+    EXPECT_FALSE(McpTransportHttp::isAllowedHostHeader("evil.example:47615", false));
+    EXPECT_TRUE(McpTransportHttp::isAllowedOriginHeader("http://localhost:47615", false));
+    EXPECT_FALSE(McpTransportHttp::isAllowedOriginHeader("http://192.168.1.20:47615", false));
+    EXPECT_FALSE(McpTransportHttp::isAllowedOriginHeader("null", false));
+
+    // LAN: private IPv4 literals too, never an arbitrary public host or null origin
+    EXPECT_TRUE(McpTransportHttp::isAllowedHostHeader("192.168.1.20:47615", true));
+    EXPECT_TRUE(McpTransportHttp::isAllowedHostHeader("10.0.0.8:47615", true));
+    EXPECT_TRUE(McpTransportHttp::isAllowedHostHeader("172.16.4.2:47615", true));
+    EXPECT_TRUE(McpTransportHttp::isAllowedOriginHeader("http://192.168.1.20:47615", true));
+    EXPECT_FALSE(McpTransportHttp::isAllowedHostHeader("8.8.8.8:47615", true));
+    EXPECT_FALSE(McpTransportHttp::isAllowedHostHeader("172.32.0.1:47615", true));
+    EXPECT_FALSE(McpTransportHttp::isAllowedOriginHeader("https://evil.example", true));
+    EXPECT_FALSE(McpTransportHttp::isAllowedOriginHeader("null", true));
+
+    EXPECT_EQ(McpServer::httpUrl(47615, false), "http://127.0.0.1:47615/mcp");
+    const std::string lan = McpServer::httpUrl(47615, true);
+    EXPECT_EQ(lan.rfind("http://", 0), 0u);
+    EXPECT_NE(lan.find(":47615/mcp"), std::string::npos);
+}
+
 }  // namespace McpProtocolTest_cpp
