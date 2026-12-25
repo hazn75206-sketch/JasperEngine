@@ -18,7 +18,7 @@
 namespace jasperengine::editor::cli {
 
     // A failure talking to the editor, with the exit code it maps to: Connection (refused,
-    // 401/403, unknown session, timeout, the spawned editor gone) or Internal (malformed JSON-RPC)
+    // 403, unknown session, timeout, the spawned editor gone) or Internal (malformed JSON-RPC)
     class ClientError : public std::runtime_error {
     public:
         ClientError(Exit code, const std::string& message): std::runtime_error(message), exitCode(code) {}
@@ -59,10 +59,10 @@ namespace jasperengine::editor::cli {
     };
 
     // Streamable HTTP on 127.0.0.1: one POST per message (Connection: close), Mcp-Session-Id
-    // kept after initialize, a bearer token when given. Sends no Origin and Host 127.0.0.1:<port>.
+    // kept after initialize. Sends no Origin and Host 127.0.0.1:<port>.
     class HttpClient : public McpClient {
     public:
-        HttpClient(int port, std::string path, std::string token);
+        HttpClient(int port, std::string path);
         void close() override;
         std::string url() const override;
 
@@ -72,7 +72,6 @@ namespace jasperengine::editor::cli {
     private:
         int port;
         std::string path;
-        std::string token;
         std::string sessionId;
         std::string protocolVersion;
     };

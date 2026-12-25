@@ -15,7 +15,7 @@ import socket
 import subprocess
 import uuid
 
-from harness import HTTP_TOKEN, Editor, RawEditor, skip
+from harness import Editor, RawEditor, skip
 import ui_input
 
 
@@ -53,8 +53,7 @@ class Http:
             self.writer = None
 
     def head(self, body_len: int | None, extra: dict | None = None, accept: str = "application/json, text/event-stream") -> bytes:
-        lines = ["POST /mcp HTTP/1.1", f"Host: 127.0.0.1:{self.port}", "Content-Type: application/json", f"Accept: {accept}",
-                 f"Authorization: Bearer {HTTP_TOKEN}"]
+        lines = ["POST /mcp HTTP/1.1", f"Host: 127.0.0.1:{self.port}", "Content-Type: application/json", f"Accept: {accept}"]
         if body_len is not None:
             lines.append(f"Content-Length: {body_len}")
         if self.session:

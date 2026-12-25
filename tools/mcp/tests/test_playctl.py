@@ -55,7 +55,7 @@ async def test_play_owner_across_clients():
     port = free_port()
     async with Editor(create=True, name="Play Owner", extra_args=["--http-port", str(port)]) as ed:
         await ed.call("editor_status")  # The main thread answers after HTTP startup.
-        other = HttpSession(port, token=harness.HTTP_TOKEN)
+        other = HttpSession(port)
         await asyncio.to_thread(other.initialize)
 
         async def by_other(tool: str, args: dict) -> tuple[bool, str]:
@@ -96,7 +96,7 @@ async def test_play_saves_only_its_clients_scenes():
     port = free_port()
     async with Editor(create=True, name="Play Saves", extra_args=["--http-port", str(port)]) as ed:
         await ed.call("editor_status")
-        other = HttpSession(port, token=harness.HTTP_TOKEN)
+        other = HttpSession(port)
         await asyncio.to_thread(other.initialize)
 
         async def stdio(tool: str, args: dict) -> dict:
@@ -114,7 +114,7 @@ async def test_play_saves_only_its_clients_scenes():
                 env = {k: v for k, v in os.environ.items() if k not in ("JASPER_MCP_URL", "JASPER_MCP_CLIENT")}
                 if env_name:
                     env["JASPER_MCP_CLIENT"] = env_name
-                argv = [*harness.editor_command(), "call", "--port", str(port), "--token", harness.HTTP_TOKEN, "--json",
+                argv = [*harness.editor_command(), "call", "--port", str(port), "--json",
                         *(["--client", name] if name else []), tool, json.dumps(args)]
                 p = await asyncio.to_thread(subprocess.run, argv, env=env, capture_output=True, text=True, timeout=300)
                 envelope = json.loads(p.stdout.strip().splitlines()[-1]) if p.stdout.strip() else {}

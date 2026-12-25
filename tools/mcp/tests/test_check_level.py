@@ -25,10 +25,8 @@ from harness import Editor, free_port
 
 CI = True
 PORT = free_port()
-TOKEN = "s106-check-level-token"
-EDITOR = {"create": True, "name": "CheckLevel", "extra_args": ["--http-port", str(PORT)],
-          "settings": {"mcp": {"http_token": TOKEN}}}
-ATTACH = ["--port", str(PORT), "--token", TOKEN]
+EDITOR = {"create": True, "name": "CheckLevel", "extra_args": ["--http-port", str(PORT)]}
+ATTACH = ["--port", str(PORT)]
 
 TILES_PNG = "assets/art/check_tiles.png"
 TILESET = "assets/art/check_tiles.tileset"
@@ -271,7 +269,7 @@ class Cli:
         (self.root / "cwd").mkdir()
 
     def run(self, *args: str) -> subprocess.CompletedProcess:
-        env = {k: v for k, v in os.environ.items() if k not in ("JASPER_MCP_URL", "JASPER_MCP_TOKEN", "DISPLAY", "WAYLAND_DISPLAY")}
+        env = {k: v for k, v in os.environ.items() if k not in ("JASPER_MCP_URL", "DISPLAY", "WAYLAND_DISPLAY")}
         env["HOME"] = str(self.root / "home")
         return subprocess.run(harness.editor_command() + list(args), cwd=str(self.root / "cwd"), env=env,
                               capture_output=True, text=True, timeout=600)

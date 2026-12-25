@@ -178,7 +178,6 @@ LatticeViewSettings AppSettings::latticeViewSettings;
 ProfilerSettings AppSettings::profilerSettings;
 bool AppSettings::mcpHttpEnabled = false;
 int AppSettings::mcpHttpPort = 47615;
-std::string AppSettings::mcpHttpToken;
 bool AppSettings::mcpHttpAllowChanges = true;
 bool AppSettings::mcpHttpAllowLan = false;
 std::string AppSettings::mcpToolGroups;
@@ -230,78 +229,9 @@ bool AppSettings::initialize(bool preferUserDirectory) {
 
     ensureConfigDirectory();
     const bool loaded = loadSettings();
-    loadMcpHttpToken();
+    std::error_code tokenEc;
+    std::filesystem::remove(getConfigDirectory() / "mcp_http_token", tokenEc);
     return loaded;
-}
-
-std::filesystem::path AppSettings::getMcpHttpTokenPath() {
-    return getConfigDirectory() / "mcp_http_token";
-}
-
-void AppSettings::loadMcpHttpToken() {
-    const std::filesystem::path path = getMcpHttpTokenPath();
-    std::error_code ec;
-    if (std::filesystem::exists(path, ec)) {
-        std::ifstream in(path, std::ios::binary);
-        std::string token;
-        std::getline(in, token);
-        while (!token.empty() && (token.back() == '\r' || token.back() == ' ' || token.back() == '\t')) token.pop_back();
-        if (!token.empty()) mcpHttpToken = token;
-#ifndef _WIN32
-        // One others could read (made by hand, or copied): owner-only from now on
-        struct stat st;
-        if (::stat(path.c_str(), &st) == 0 && (st.st_mode & (S_IRWXG | S_IRWXO)) != 0) {
-            ::chmod(path.c_str(), S_IRUSR | S_IWUSR);
-        }
-#endif
-        return;
-    }
-    // Older settings kept it in settings.yaml (mcp.http_token): it moves to its own file
-    if (!mcpHttpToken.empty() && writeMcpHttpTokenFile(mcpHttpToken)) saveSettings();
-}
-
-bool AppSettings::writeMcpHttpTokenFile(const std::string& token) {
-    const std::filesystem::path path = getMcpHttpTokenPath();
-    const std::string content = token + "\n";
-    io::WriteResult result;
-#ifdef _WIN32
-    // (the user's profile directory keeps it from other users)
-    result = io::writeFileAtomic(path, content);
-#else
-    // Owner-only: the token gives full control of the editor to whoever reads it. The
-    // temporary file is owner-only before the token is written into it, and a file already
-    // there is made so first (the publish keeps the mode of the file it replaces).
-    std::error_code ec;
-    if (std::filesystem::exists(path, ec)) {
-        ::chmod(path.c_str(), S_IRUSR | S_IWUSR);
-    }
-    const std::filesystem::path temp = io::makeTemporarySiblingPath(path);
-    std::filesystem::create_directories(path.parent_path(), ec);
-    bool written = false;
-    const int fd = ::open(temp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, S_IRUSR | S_IWUSR);
-    if (fd >= 0) {
-        written = ::fchmod(fd, S_IRUSR | S_IWUSR) == 0;
-        size_t done = 0;
-        while (written && done < content.size()) {
-            const ssize_t n = ::write(fd, content.data() + done, content.size() - done);
-            if (n < 0 && errno == EINTR) continue;
-            if (n <= 0) written = false;
-            else done += static_cast<size_t>(n);
-        }
-        if (::close(fd) != 0) written = false;
-    }
-    if (!written) {
-        std::filesystem::remove(temp, ec);
-        Out::error("Failed to write the MCP HTTP token to %s", path.string().c_str());
-        return false;
-    }
-    // synced and renamed over the old token: a crash leaves the old one or the new one
-    result = io::publishFile(temp, path);
-#endif
-    if (!result.ok()) {
-        Out::error("Failed to write the MCP HTTP token to %s: %s", path.string().c_str(), io::describeWriteError(result).c_str());
-    }
-    return result.ok();
 }
 
 bool AppSettings::initializeWithFile(const std::filesystem::path& file) {
@@ -599,7 +529,6 @@ bool AppSettings::applySettings(const YAML::Node& node) {
             auto mcpNode = settingsData["mcp"];
             if (mcpNode["http_enabled"]) mcpHttpEnabled = mcpNode["http_enabled"].as<bool>();
             if (mcpNode["http_port"]) mcpHttpPort = mcpNode["http_port"].as<int>();
-            if (mcpNode["http_token"]) mcpHttpToken = mcpNode["http_token"].as<std::string>();
             if (mcpNode["allow_changes"]) mcpHttpAllowChanges = mcpNode["allow_changes"].as<bool>();
             if (mcpNode["allow_lan"]) mcpHttpAllowLan = mcpNode["allow_lan"].as<bool>();
             if (mcpNode["log_calls"]) mcpLogCalls = mcpNode["log_calls"].as<bool>();
@@ -944,7 +873,6 @@ bool AppSettings::saveSettings() {
         YAML::Node mcpNode;
         mcpNode["http_enabled"] = mcpHttpEnabled;
         mcpNode["http_port"] = mcpHttpPort;
-        // The token lives in its own owner-only file (getMcpHttpTokenPath), not here
         mcpNode["allow_changes"] = mcpHttpAllowChanges;
         mcpNode["allow_lan"] = mcpHttpAllowLan;
         if (!mcpToolGroups.empty()) mcpNode["tool_groups"] = mcpToolGroups;
@@ -1678,10 +1606,6 @@ int AppSettings::getMcpHttpPort() {
     return mcpHttpPort;
 }
 
-std::string AppSettings::getMcpHttpToken() {
-    return mcpHttpToken;
-}
-
 std::string AppSettings::getMcpToolGroups() {
     return mcpToolGroups;
 }
@@ -1694,11 +1618,6 @@ void AppSettings::setMcpHttp(bool enabled, int port) {
     mcpHttpEnabled = enabled;
     mcpHttpPort = port;
     saveSettings();
-}
-
-void AppSettings::setMcpHttpToken(const std::string& token) {
-    mcpHttpToken = token;
-    writeMcpHttpTokenFile(token);
 }
 
 bool AppSettings::getMcpHttpAllowLan() {

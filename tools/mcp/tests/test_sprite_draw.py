@@ -239,7 +239,7 @@ async def test_cli_one_shot_reports_a_misspelled_field(ed: Editor):
     home.mkdir(exist_ok=True)
     work.mkdir(exist_ok=True)
     (work / "settings.yaml").write_text("")
-    env = {k: v for k, v in os.environ.items() if k not in ("JASPER_MCP_URL", "JASPER_MCP_TOKEN", "DISPLAY", "XDG_CONFIG_HOME", "WAYLAND_DISPLAY")}
+    env = {k: v for k, v in os.environ.items() if k not in ("JASPER_MCP_URL", "DISPLAY", "XDG_CONFIG_HOME", "WAYLAND_DISPLAY")}
     env["HOME"] = str(home)
     proc = subprocess.run(harness.editor_command() + ["call", "--project", str(copy), "edit_sprite", "--sprite", path,
                                                       "--ops", json.dumps([{"op": "pixel", "pointz": [[0, 0]], "color": 1}])],

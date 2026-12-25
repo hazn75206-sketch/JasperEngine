@@ -479,7 +479,7 @@ async def test_cli_bake_wait_job(ed: Editor):
     await ed.call("save_project")
     copy = ed.scratch.root / "cli-copy"
     shutil.copytree(ed.project, copy, ignore=shutil.ignore_patterns("*.lock", "lock", "build"))
-    env = {k: v for k, v in os.environ.items() if k not in ("JASPER_MCP_URL", "JASPER_MCP_TOKEN", "DISPLAY")}
+    env = {k: v for k, v in os.environ.items() if k not in ("JASPER_MCP_URL", "DISPLAY")}
     env["HOME"] = str(ed.scratch.home)
 
     def cli() -> subprocess.CompletedProcess:

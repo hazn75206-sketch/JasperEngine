@@ -400,11 +400,6 @@ void McpServer::setHttpEnabled(bool enabled, int port) {
         androidMcpNotificationOff();
         return;
     }
-    // The first time HTTP is on: from now on clients need the token
-    if (AppSettings::getMcpHttpToken().empty()) {
-        AppSettings::setMcpHttpToken(McpTransportHttp::newToken());
-    }
-    httpTransport->setToken(AppSettings::getMcpHttpToken());
     const bool allowLan = AppSettings::getMcpHttpAllowLan();
     if (httpTransport->isRunning() && httpTransport->port() == port && httpTransport->allowsLan() == allowLan) {
         androidMcpNotificationOn(port);
@@ -416,25 +411,13 @@ void McpServer::setHttpEnabled(bool enabled, int port) {
         const std::string url = httpUrl(port, allowLan);
         Out::info("MCP server listening on %s", url.c_str());
         // `jasperengine-editor call` finds this editor through its instance file
-        instanceRecord.httpStarted(port, !AppSettings::getMcpHttpToken().empty(), currentProjectPath());
+        instanceRecord.httpStarted(port, currentProjectPath());
         androidMcpNotificationOn(port);
     } else {
         instanceRecord.httpStopped();
         androidMcpNotificationOff();
         Out::error("MCP HTTP server could not start on port %d: %s", port, error.c_str());
     }
-}
-
-std::string McpServer::httpToken() const {
-    return AppSettings::getMcpHttpToken();
-}
-
-std::string McpServer::newHttpToken() {
-    const std::string token = McpTransportHttp::newToken();
-    AppSettings::setMcpHttpToken(token);
-    if (httpTransport) httpTransport->setToken(token);
-    Out::info("MCP: made a new HTTP token; HTTP clients need it to keep working");
-    return token;
 }
 
 void McpServer::setHttpAllowChanges(bool allow) {

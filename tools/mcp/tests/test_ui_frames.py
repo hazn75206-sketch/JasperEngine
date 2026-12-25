@@ -15,9 +15,8 @@ from job_result import job_reply
 
 CI = True
 PORT = free_port()
-TOKEN = "ui-frame-test-token"
 EDITOR = {"create": True, "name": "UI frame preview", "env": {"JASPER_TEXTURE_LOAD_DELAY_MS": "250"},
-          "extra_args": ["--http-port", str(PORT)], "settings": {"mcp": {"http_token": TOKEN}}}
+          "extra_args": ["--http-port", str(PORT)]}
 TIMEOUT = 300
 
 HTML = """<!doctype html><html><head><link rel="stylesheet" href="frames.css"></head><body>
@@ -315,7 +314,7 @@ img {position:absolute; left:0; top:0; width:32px; height:32px;}
 
 async def test_real_cli_one_shot_and_watch(ed: Editor):
     await setup(ed)
-    command = harness.editor_command() + ["call", "--port", str(PORT), "--token", TOKEN, "--json", "render_ui_frames",
+    command = harness.editor_command() + ["call", "--port", str(PORT), "--json", "render_ui_frames",
         "--document", "assets/ui/frames.html", "--times", "0.5", "--width", "128", "--height", "96"]
     one = await asyncio.to_thread(subprocess.run, command + ["--out", "cli.png"], cwd=str(ed.scratch.root),
                                   capture_output=True, text=True, timeout=120)

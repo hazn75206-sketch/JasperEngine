@@ -38,14 +38,10 @@ windows, Project, command histories). Two transports, same server:
    LAN" setting (`mcp.allow_lan`, default off) binds 0.0.0.0 and shows the device's IPv4 URL.
    Reject requests whose `Origin` or `Host` is not localhost (or a private IPv4 address when
    Allow LAN is on) (DNS rebinding). On Android a foreground notification with Copy URL and
-   Stop server actions follows the running HTTP server. Every request needs
-   `Authorization: Bearer <token>` (401 and `WWW-Authenticate: Bearer` otherwise, compared in
-   constant time): settings.yaml
-   64 random hex digits made the first time HTTP is enabled, in `mcp_http_token` next to
-   settings.yaml (POSIX mode 0600, set before the token is written and on a readable file at
-   load; an `mcp.http_token` older editors left in settings.yaml moves there); the MCP Server
-   window shows and copies it, copies the `claude mcp add` connect command and makes a new
-   one (applies to the next request). POST /mcp answers `application/json` (one JSON-RPC
+   Stop server actions follows the running HTTP server. There is no authentication (like
+   Godot's editor MCP): any client that can reach the bound address may call the server.
+   A legacy `mcp_http_token` file is removed on startup. The MCP Server window copies the
+   `claude mcp add` connect command. POST /mcp answers `application/json` (one JSON-RPC
    response) or `text/event-stream` when the request wants progress notifications (2026-07-28:
    once the first one comes; an answer before any goes as JSON);
    GET /mcp → 405; DELETE /mcp ends an initialize-era session. Hand-written minimal
@@ -58,8 +54,7 @@ windows, Project, command histories). Two transports, same server:
    call runs. A read-only tool's call is refused too when its arguments write files
    (`ToolDef::writesFiles`: screenshot `save_path`, get_asset_info on an .fbx;
    `McpServer::mayChange`, which auto-sync's settle uses as well). stdio clients are not
-   affected: they launched the editor themselves (and the spec has stdio take credentials
-   from the environment, so stdio has no token either).
+   affected: they launched the editor themselves.
 
 Protocol: JSON-RPC 2.0, dual-era.
 

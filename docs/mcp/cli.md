@@ -36,7 +36,6 @@ Options go **before** the tool name; everything after it belongs to the tool (ex
 |---|---|
 | `--url U` | `http://127.0.0.1:<port>/mcp` of a running editor |
 | `--port N` | the port of a running editor (started with `--mcp-port N`, or MCP enabled in Editor Settings) |
-| `--token T` | bearer token; else `JASPER_MCP_TOKEN`; else `mcp.http_token` of that editor's `settings.yaml` |
 | `--project DIR` | the running editor that has DIR open, else a one-shot headless editor on DIR |
 | `--timeout S` | give up after S seconds and exit 3 (the CLI cancels the request). Default 120 s for the tool's reply (or the tool's own `timeout_seconds` and 30 s), and no limit while a job this call started is running; an explicit value bounds the whole call, its jobs included |
 | `--json` | exactly one JSON envelope line per call on stdout |
@@ -62,7 +61,7 @@ writes `<user-config-dir>/mcp/instances/<pid>.json` (`~/.config/jasperengine` on
 `~/Library/Application Support/JasperEngine` on macOS, `%APPDATA%\JasperEngine` on Windows)
 with its pid, url, port, project, working directory, settings path, version and start time,
 mode 0600, and removes it when HTTP stops or it quits. Readers delete the files of processes
-that are gone. **The token is never in that file.** The CLI sends no `Origin` header and
+that are gone. HTTP needs no token. The CLI sends no `Origin` header and
 `Host: 127.0.0.1:<port>`.
 
 ### One-shot editors (`--project` with no editor open)
@@ -134,7 +133,7 @@ A version mismatch between the CLI and the editor is a warning on stderr.
 | 0 | ok |
 | 1 | the tool answered with an error (refusals such as busy, play mode or an open dialog included); a job the call waited for that failed or was cancelled |
 | 2 | usage: a bad option, flag or value, an unknown tool, several editors and no target |
-| 3 | connection: refused, wrong token (401/403), unknown session, timeout (after `notifications/cancelled`), Ctrl-C, the one-shot editor failed to start, `project_locked`; with a job still running, the `--json` envelope's `job` is `{"id": ..., "status": "running"}` |
+| 3 | connection: refused, forbidden Origin/Host (403), unknown session, timeout (after `notifications/cancelled`), Ctrl-C, the one-shot editor failed to start, `project_locked`; with a job still running, the `--json` envelope's `job` is `{"id": ..., "status": "running"}` |
 | 4 | internal: malformed JSON-RPC, an unsupported protocol version, an unexpected error |
 
 When the editor stops answering during a call, the exit-3 message says why: a one-shot editor's exit

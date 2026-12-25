@@ -148,8 +148,8 @@ void McpClient::notify(const std::string& method, const Json& params) {
 
 // ---------------------------------------------------------------- HttpClient
 
-HttpClient::HttpClient(int port, std::string path, std::string token)
-    : port(port), path(path.empty() ? std::string("/mcp") : std::move(path)), token(std::move(token)) {
+HttpClient::HttpClient(int port, std::string path)
+    : port(port), path(path.empty() ? std::string("/mcp") : std::move(path)) {
 }
 
 std::string HttpClient::url() const {
@@ -173,7 +173,6 @@ Json HttpClient::exchange(const Json& message, bool isRequest, double timeoutSec
                        "Accept: application/json, text/event-stream\r\n"
                        "Content-Length: " + std::to_string(body.size()) + "\r\n"
                        "Connection: close\r\n";
-    if (!token.empty()) head += "Authorization: Bearer " + token + "\r\n";
     if (!sessionId.empty()) head += "Mcp-Session-Id: " + sessionId + "\r\n";
     if (!protocolVersion.empty()) head += "MCP-Protocol-Version: " + protocolVersion + "\r\n";
     head += "\r\n";
@@ -233,11 +232,9 @@ Json HttpClient::exchange(const Json& message, bool isRequest, double timeoutSec
         return true;
     };
 
-    if (status == 401 || status == 403) {
+    if (status == 403) {
         readBody();
-        throw ClientError(Connection, url() + " refused the request (HTTP " + std::to_string(status) + "): " +
-                          (status == 401 ? "missing or wrong token (--token, JASPER_MCP_TOKEN, or the mcp_http_token file next to its settings.yaml)"
-                                         : data.substr(0, 200)));
+        throw ClientError(Connection, url() + " refused the request (HTTP 403): " + data.substr(0, 200));
     }
     if (status == 404) throw ClientError(Connection, url() + ": session or endpoint not found (HTTP 404); did the editor restart?");
     if (status == 202 || !isRequest) return Json::object();
@@ -286,7 +283,6 @@ void HttpClient::close() {
     if (s == net::INVALID) return;
     std::string requestText = "DELETE " + path + " HTTP/1.1\r\nHost: 127.0.0.1:" + std::to_string(port) +
                               "\r\nMcp-Session-Id: " + sessionId + "\r\nContent-Length: 0\r\nConnection: close\r\n";
-    if (!token.empty()) requestText += "Authorization: Bearer " + token + "\r\n";
     net::sendAll(s, requestText + "\r\n");
     std::string answer;
     if (net::waitReadable(s, 2000) > 0) net::receive(s, answer);

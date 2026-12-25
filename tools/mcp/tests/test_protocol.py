@@ -10,7 +10,6 @@ import json
 import os
 import re
 import socket
-import stat
 import sys
 import uuid
 
@@ -18,7 +17,7 @@ import yaml
 import tool_budget
 from mcp.client.stdio import StdioServerParameters
 
-from harness import (HTTP_TOKEN, Editor, ProtocolError, RawEditor, Scratch, TestFailure, _env_flag, find_key,
+from harness import (Editor, ProtocolError, RawEditor, Scratch, TestFailure, _env_flag, find_key,
                      launch_spec, skip)
 
 CI = True
@@ -424,7 +423,7 @@ async def test_sdk_client_negotiates_modern_over_stdio():
             print(f"[harness] scratch kept: {scratch.root}", file=sys.stderr)
 
 
-# -- Streamable HTTP: bearer token, both eras, read-only mode ----------------------------------
+# -- Streamable HTTP: tokenless, both eras, read-only mode -------------------------------------
 
 
 def free_port() -> int:
@@ -433,7 +432,7 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
-async def http_post(port: int, body, headers: dict | None = None, token: str | None = HTTP_TOKEN,
+async def http_post(port: int, body, headers: dict | None = None,
                     timeout: float = 120.0, before_close=None, method: str = "POST"):
     """One POST on its own connection: (status, lower-case headers, the JSON-RPC message or None).
     before_close: close the request side once pending and await the server's EOF."""
@@ -441,8 +440,6 @@ async def http_post(port: int, body, headers: dict | None = None, token: str | N
     data = body if isinstance(body, bytes) else json.dumps(body).encode()
     lines = [f"{method} /mcp HTTP/1.1", f"Host: 127.0.0.1:{port}", "Content-Type: application/json",
              "Accept: application/json, text/event-stream", f"Content-Length: {len(data)}", "Connection: close"]
-    if token:
-        lines.append(f"Authorization: Bearer {token}")
     lines += [f"{k}: {v}" for k, v in (headers or {}).items()]
     writer.write(("\r\n".join(lines) + "\r\n\r\n").encode() + data)
     await writer.drain()
@@ -491,35 +488,30 @@ async def stdio_status(raw: RawEditor, request_id: int | str) -> dict:
     return (await raw.response(request_id))["result"]["structuredContent"]
 
 
-async def test_http_token_and_protocol_eras():
-    """HTTP needs the bearer token; an initialize-era client gets its Mcp-Session-Id as before;
+async def test_http_and_protocol_eras():
+    """HTTP needs no token; an initialize-era client gets its Mcp-Session-Id as before;
     a 2026-07-28 client needs no session but must mirror MCP-Protocol-Version / Mcp-Method /
     Mcp-Name (base64 when not ASCII) in headers; closing the connection cancels its call."""
     if _env_flag("JASPER_FAKE"):
-        skip("the fake server's HTTP transport has no token or header checks")
+        skip("the fake server's HTTP transport has no header checks")
     port = free_port()
     async with RawEditor(create=True, name="Protocol CI", extra_args=["--http-port", str(port)]) as raw:
         await raw.initialize()
         await stdio_status(raw, "http-ready")
         ping = {"jsonrpc": "2.0", "id": 1, "method": "ping"}
 
-        # the harness put the token in settings.yaml: it moved to mcp_http_token, owner-only
-        token_file = raw.scratch.root / "mcp_http_token"
-        if not token_file.is_file() or token_file.read_text().strip() != HTTP_TOKEN:
-            raw.fail(f"the token should be in {token_file}")
-        if stat.S_IMODE(token_file.stat().st_mode) != 0o600:
-            raw.fail(f"mcp_http_token should be mode 0600, is {oct(stat.S_IMODE(token_file.stat().st_mode))}")
-        if HTTP_TOKEN in (raw.scratch.root / "settings.yaml").read_text():
-            raw.fail("settings.yaml should no longer hold the token")
+        if (raw.scratch.root / "mcp_http_token").exists():
+            raw.fail("tokenless HTTP should not create mcp_http_token")
+        if "http_token" in (raw.scratch.root / "settings.yaml").read_text():
+            raw.fail("settings.yaml should not hold http_token")
 
-        # the token
-        for token, what in ((None, "no token"), ("wrong-" + HTTP_TOKEN, "a wrong token")):
-            status, headers, _ = await http_post(port, ping, token=token)
-            if status != 401 or headers.get("www-authenticate", "").lower() != "bearer":
-                raw.fail(f"{what}: expected 401 with WWW-Authenticate: Bearer, got {status} {headers}")
-        status, _, _ = await http_post(port, ping, headers={"Authorization": "Basic " + HTTP_TOKEN}, token=None)
-        if status != 401:
-            raw.fail(f"a Basic credential is not the bearer token: {status}")
+        init_request = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+            "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "raw-http", "version": "1"}}}
+        for headers, what in (({}, "no Authorization"), ({"Authorization": "Bearer wrong"}, "a wrong Bearer"),
+                              ({"Authorization": "Basic dXNlcjpwYXNz"}, "Basic credentials")):
+            status, _, init = await http_post(port, init_request, headers=headers)
+            if status != 200 or init["result"]["protocolVersion"] != "2025-06-18":
+                raw.fail(f"tokenless HTTP with {what}: expected 200, got {status} {init}")
 
         status, _, _ = await http_post(port, ping, headers={"Origin": "http://evil.example"})
         if status != 403:
@@ -642,11 +634,11 @@ async def test_http_token_and_protocol_eras():
         if status != 200:
             raw.fail(f"the server after a cancelled call: {status}")
 
-        # the SDK's client over HTTP with the token: discovers 2026-07-28 and calls a tool
+        # the SDK's client over HTTP: discovers 2026-07-28 and calls a tool
         from mcp import ClientSession
         from mcp.client.client import Client
         from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
-        async with create_mcp_http_client(headers={"Authorization": f"Bearer {HTTP_TOKEN}"}) as http:
+        async with create_mcp_http_client() as http:
             async with Client(streamable_http_client(f"http://127.0.0.1:{port}/mcp", http_client=http),
                               mode="auto", read_timeout_seconds=120) as client:
                 if client.protocol_version != MODERN:
@@ -656,7 +648,7 @@ async def test_http_token_and_protocol_eras():
                     raw.fail(f"SDK client editor_status over HTTP: {r}")
         # The initialize-era SDK must also decode the SSE tool response it requests
         # when a caller supplies a progress callback.
-        async with create_mcp_http_client(headers={"Authorization": f"Bearer {HTTP_TOKEN}"}) as http:
+        async with create_mcp_http_client() as http:
             async with streamable_http_client(f"http://127.0.0.1:{port}/mcp", http_client=http) as streams:
                 async with ClientSession(streams[0], streams[1]) as session:
                     await session.initialize()
@@ -682,11 +674,7 @@ async def test_http_read_only_mode():
         path = scratch.root / "settings.yaml"
         settings = yaml.safe_load(path.read_text())
         settings.setdefault("mcp", {})["allow_changes"] = False
-        settings["mcp"].pop("http_token", None)
         path.write_text(yaml.safe_dump(settings, sort_keys=False))
-        token_file = scratch.root / "mcp_http_token"
-        token_file.write_text(HTTP_TOKEN + "\n")
-        token_file.chmod(0o644)
         return scratch
 
     port = free_port()
@@ -742,10 +730,6 @@ async def test_http_read_only_mode():
         found = json.dumps((await raw.response(6))["result"])
         if '"Nope"' in found or '"Smuggled"' in found:
             raw.fail(f"a write slipped through: {found[:300]}")
-        # an existing token file others could read is owner-only now (and its token is used)
-        mode = stat.S_IMODE((raw.scratch.root / "mcp_http_token").stat().st_mode)
-        if mode != 0o600:
-            raw.fail(f"a 0644 mcp_http_token should become 0600, is {oct(mode)}")
 
         # a read-only tool whose arguments write a file is refused too, and writes nothing
         project = raw.scratch.project
@@ -803,7 +787,7 @@ async def test_http_only_without_stdio():
                             stderr=open(scratch.stderr_log, "w"))
     try:
         await harness.wait_for_port(port, 180)
-        http = harness.HttpSession(port, token=HTTP_TOKEN)
+        http = harness.HttpSession(port)
         await asyncio.to_thread(http.initialize)
         # frames after its stdin closed at the start: the stdio editor quits within the first ones
         waited = await asyncio.to_thread(http.request, "tools/call", {"name": "wait", "arguments": {"frames": 30}})
@@ -934,7 +918,7 @@ async def test_call_log():
 
         # the MCP Server window's Log Calls To File, saved per user
         async with RawEditor(create=True, name="MCP Protocol",
-                             settings={"mcp": {"http_token": HTTP_TOKEN, "log_calls": True}}) as raw:
+                             settings={"mcp": {"log_calls": True}}) as raw:
             await raw.initialize()
             raw.send({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "editor_status", "arguments": {}}})
             await raw.response(2)

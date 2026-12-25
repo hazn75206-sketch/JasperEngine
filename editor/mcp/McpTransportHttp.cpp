@@ -19,7 +19,6 @@
 #include <deque>
 #include <map>
 #include <memory>
-#include <random>
 #include <stdexcept>
 #include <vector>
 
@@ -260,7 +259,6 @@ const char* statusText(int status) {
         case 202: return "Accepted";
         case 204: return "No Content";
         case 400: return "Bad Request";
-        case 401: return "Unauthorized";
         case 403: return "Forbidden";
         case 404: return "Not Found";
         case 405: return "Method Not Allowed";
@@ -403,37 +401,6 @@ const char* nameHeaderSource(const std::string& method) {
 
 } // namespace
 
-std::string McpTransportHttp::newToken() {
-    static const char* digits = "0123456789abcdef";
-    std::random_device device;
-    std::string token;
-    token.reserve(64);
-    for (int i = 0; i < 32; ++i) {
-        const unsigned int byte = device() & 0xFF;
-        token.push_back(digits[byte >> 4]);
-        token.push_back(digits[byte & 0x0F]);
-    }
-    return token;
-}
-
-bool McpTransportHttp::constantTimeEquals(const std::string& a, const std::string& b) {
-    // The length is no secret (every token has 64 digits); the content is compared in full
-    if (a.size() != b.size()) return false;
-    unsigned char diff = 0;
-    for (size_t i = 0; i < a.size(); ++i) {
-        diff |= static_cast<unsigned char>(a[i] ^ b[i]);
-    }
-    return diff == 0;
-}
-
-bool McpTransportHttp::bearerMatches(const std::string& authorization, const std::string& token) {
-    if (token.empty()) return false;
-    const std::string value = trim(authorization);
-    const size_t space = value.find_first_of(" \t");
-    if (space == std::string::npos || lowerCase(value.substr(0, space)) != "bearer") return false;
-    return constantTimeEquals(trim(value.substr(space + 1)), token);
-}
-
 std::string McpTransportHttp::decodeHeaderValue(const std::string& value) {
     const std::string prefix = "=?base64?";
     const std::string suffix = "?=";
@@ -490,16 +457,6 @@ Json McpTransportHttp::checkModernHeaders(const std::map<std::string, std::strin
 
 McpTransportHttp::McpTransportHttp(McpServer& server)
     : server(server) {
-}
-
-void McpTransportHttp::setToken(const std::string& value) {
-    std::lock_guard<std::mutex> lock(tokenMutex);
-    bearerToken = value;
-}
-
-std::string McpTransportHttp::token() const {
-    std::lock_guard<std::mutex> lock(tokenMutex);
-    return bearerToken;
 }
 
 McpTransportHttp::~McpTransportHttp() {
@@ -663,14 +620,6 @@ void McpTransportHttp::serveConnection(intptr_t clientFd) {
         }
         if (request.path != "/mcp" && request.path != "/mcp/") {
             if (!sendResponse(s, 404, "text/plain", "Not found. The MCP endpoint is /mcp.", {}, keepAlive) || !keepAlive) return;
-            continue;
-        }
-        // Read per request, so a new token applies at once
-        if (!bearerMatches(request.header("authorization"), token())) {
-            if (!sendResponse(s, 401, "application/json",
-                              jsonError(-32600, "Unauthorized: missing or wrong bearer token. Send \"Authorization: Bearer <token>\"; "
-                                                "the JasperEngine editor's MCP window copies the token and the connect command.").dump(),
-                              {{"WWW-Authenticate", "Bearer"}}, keepAlive) || !keepAlive) return;
             continue;
         }
 

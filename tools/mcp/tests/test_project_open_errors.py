@@ -41,7 +41,7 @@ async def test_gui_start_with_a_broken_last_project():
     """The GUI editor whose last project's project.yaml does not parse logs the parse error and keeps
     running (on a temporary project), instead of aborting"""
     port = harness.free_port()
-    http = {"http_enabled": True, "http_port": port, "http_token": harness.HTTP_TOKEN}
+    http = {"http_enabled": True, "http_port": port}
     scratch = harness.Scratch.make(SCENE_INPUTS, settings={"mcp": http})
     xvfb = harness.Xvfb()
     proc = None
@@ -63,7 +63,7 @@ async def test_gui_start_with_a_broken_last_project():
         async def fallback_ready():
             # The GUI serves main-thread tools only after it has handled the failed open.
             await harness.wait_for_port(port, timeout=180)
-            async with harness.Editor(url=f"http://127.0.0.1:{port}/mcp", token=harness.HTTP_TOKEN) as gui:
+            async with harness.Editor(url=f"http://127.0.0.1:{port}/mcp") as gui:
                 return (await gui.call("editor_status"))["project"]["temporary"]
 
         with open(out_log, "wb") as out, open(err_log, "wb") as err:

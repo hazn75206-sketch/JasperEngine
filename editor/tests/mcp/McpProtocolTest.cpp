@@ -3,8 +3,8 @@
 
 // The MCP server's protocol layer without an editor: MCP 2026-07-28 next to the
 // initialize-era versions (server/discover, per-request _meta, resultType and cache hints,
-// HTTP statuses of its errors), the HTTP transport's header checks (MCP-Protocol-Version /
-// Mcp-Method / Mcp-Name, base64 header values) and its bearer token.
+// HTTP statuses of its errors) and the HTTP transport's header checks
+// (MCP-Protocol-Version / Mcp-Method / Mcp-Name, base64 header values).
 
 #include <gtest/gtest.h>
 
@@ -215,30 +215,6 @@ TEST(McpHttp, ModernHeadersMustMirrorTheBody) {
     EXPECT_EQ(code(modernHeaders("prompts/get", "fix_errors"), prompt), 0);
     // The error answers the request's id
     EXPECT_EQ(McpTransportHttp::checkModernHeaders(modernHeaders("tools/call"), call)["id"], 1);
-}
-
-TEST(McpHttp, BearerToken) {
-    const std::string token = McpTransportHttp::newToken();
-    ASSERT_EQ(token.size(), 64u);
-    EXPECT_EQ(token.find_first_not_of("0123456789abcdef"), std::string::npos);
-    EXPECT_NE(token, McpTransportHttp::newToken());
-
-    EXPECT_TRUE(McpTransportHttp::bearerMatches("Bearer " + token, token));
-    EXPECT_TRUE(McpTransportHttp::bearerMatches("bearer " + token, token));
-    EXPECT_TRUE(McpTransportHttp::bearerMatches("  BEARER   " + token + " ", token));
-    EXPECT_FALSE(McpTransportHttp::bearerMatches("Basic " + token, token));
-    EXPECT_FALSE(McpTransportHttp::bearerMatches(token, token));
-    EXPECT_FALSE(McpTransportHttp::bearerMatches("Bearer " + token.substr(1), token));
-    EXPECT_FALSE(McpTransportHttp::bearerMatches("Bearer " + token + "0", token));
-    EXPECT_FALSE(McpTransportHttp::bearerMatches("", token));
-    // No token: nothing gets in
-    EXPECT_FALSE(McpTransportHttp::bearerMatches("Bearer ", ""));
-    EXPECT_FALSE(McpTransportHttp::bearerMatches("", ""));
-
-    EXPECT_TRUE(McpTransportHttp::constantTimeEquals("abc", "abc"));
-    EXPECT_FALSE(McpTransportHttp::constantTimeEquals("abc", "abd"));
-    EXPECT_FALSE(McpTransportHttp::constantTimeEquals("abc", "ab"));
-    EXPECT_TRUE(McpTransportHttp::constantTimeEquals("", ""));
 }
 
 TEST(McpHttp, LoopbackAndLanHostChecks) {

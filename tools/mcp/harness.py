@@ -10,14 +10,12 @@ Run with:  uv run --no-project --with-requirements tools/mcp/requirements.txt py
         await ed.screenshot(view="game", path="game.png")
 
     async with Editor(project="/path/proj") as ed: ...   # a copy of that project
-    async with Editor(url="http://127.0.0.1:47615/mcp", token="...") as ed: ...   # attach over HTTP
+    async with Editor(url="http://127.0.0.1:47615/mcp") as ed: ...   # attach over HTTP
 
 Each stdio Editor gets a scratch directory (temp) holding:
     project/             the copied (or created) project
     home/                $HOME of the editor
-    settings.yaml        editor settings (the editor reads/writes it in its cwd); its
-                         mcp.http_token is HTTP_TOKEN, so `--http-port` editors take that token
-                         (the editor moves it to mcp_http_token, an owner-only file, at start)
+    settings.yaml        editor settings (the editor reads/writes it in its cwd)
     editor.stderr.log    everything the editor wrote to stderr (stdout is the protocol)
 The scratch directory is deleted on success and kept (path printed) on failure,
 or always kept with keep=True / JASPER_KEEP_SCRATCH=1.
@@ -38,7 +36,6 @@ Environment:
     JASPER_MCP_URL   when set, Editor() with no project/url attaches to this URL instead
     JASPER_MCP_PERF_SLACK   the factor wall-clock budgets are enforced with (over_budget); unset
                      or 0: budgets are printed only (the benchmark run sets it, docs/testing.md)
-    JASPER_MCP_TOKEN bearer token for url mode (the editor's MCP window copies it)
     JASPER_MCP_HEAP_CHECK=1  glibc's heap checks in every editor (heap_check_env; CI: the nightly)
     JASPER_MCP_GRAPHICS_RECORD  a file: run_tests.py appends what the editors render with (graphics_record;
                      CI: tools/ci/mcp_shard.sh, the shard's mcp-build-ids.txt)
@@ -127,11 +124,6 @@ CONNECTION_CLOSED = -32000
 REQUEST_TIMEOUT = -32001
 # The lines of each log a lost-connection report quotes
 LOST_TAIL_LINES = 25
-
-# The bearer token of the editors the harness starts (settings.yaml mcp.http_token): HTTP
-# requires one, and an editor with none would make a random one
-HTTP_TOKEN = "jasper-harness-http-token"
-
 
 # ---------------------------------------------------------------------------
 # Errors and skips
@@ -416,7 +408,6 @@ class Scratch:
         extra_settings = settings
         settings = {
             "window": {"width": 1600, "height": 900, "maximized": True},
-            "mcp": {"http_token": HTTP_TOKEN},
             # builds an agent starts go to the default export location (or the project's chosen
             # export folder): the scratch dir, so the tests' output_dir under it is allowed
             "export": {"default_dir": str(root)},
@@ -939,7 +930,6 @@ class Editor:
     project   project dir or project.yaml to copy (default: JASPER_FIXTURE / build/fixture-unity)
     create    start with a new empty project (`mcp --create <scratch>/project --name <name>`)
     url       attach to a running editor over Streamable HTTP instead of launching one
-    token     bearer token for url mode (default JASPER_MCP_TOKEN)
     scratch_prefix  name prefix of the scratch directory (e.g. non-ASCII, to test such paths)
     xvfb      "editor"  (default) pass --headless with DISPLAY unset: the editor spawns its Xvfb
               "harness" the harness spawns `Xvfb -displayfd` and sets DISPLAY
@@ -958,7 +948,7 @@ class Editor:
     """
 
     def __init__(self, project: str | Path | None = None, *, create: bool = False, name: str = "Scratch",
-                 url: str | None = None, token: str | None = None, xvfb: str | None = None,
+                 url: str | None = None, xvfb: str | None = None,
                  command: list[str] | None = None, fake: bool | None = None,
                  extra_args: list[str] | None = None, env: dict[str, str] | None = None,
                  settings: dict[str, Any] | None = None, startup_timeout: float = 180.0,
@@ -973,7 +963,6 @@ class Editor:
         self.create = create
         self.name = name
         self.url = url
-        self.token = token or os.environ.get("JASPER_MCP_TOKEN")
         self.xvfb_mode = xvfb or os.environ.get("JASPER_XVFB", "editor")
         if self.xvfb_mode not in ("editor", "harness", "none"):
             raise HarnessError(f"xvfb must be editor, harness or none, not {self.xvfb_mode!r}")
@@ -1043,8 +1032,7 @@ class Editor:
         self._stack = contextlib.AsyncExitStack()
         if self.url:
             from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
-            headers = {"Authorization": f"Bearer {self.token}"} if self.token else None
-            http = await self._stack.enter_async_context(create_mcp_http_client(headers=headers))
+            http = await self._stack.enter_async_context(create_mcp_http_client())
             streams = await self._stack.enter_async_context(streamable_http_client(self.url, http_client=http))
         else:
             extra = {"prefix": self.scratch_prefix} if self.scratch_prefix else {}
@@ -1740,8 +1728,8 @@ class HttpSession:
         a.sse, a.notifications("notifications/tools/list_changed"), a.response["result"]
     """
 
-    def __init__(self, port: int, *, token: str | None = None, host: str = "127.0.0.1"):
-        self.port, self.token, self.host = port, token, host
+    def __init__(self, port: int, *, host: str = "127.0.0.1"):
+        self.port, self.host = port, host
         self.session_id: str | None = None
         self._next_id = 0
 
@@ -1752,8 +1740,6 @@ class HttpSession:
         try:
             h = {"Content-Type": "application/json",
                  "Accept": "application/json, text/event-stream" if sse else "application/json"}
-            if self.token:
-                h["Authorization"] = f"Bearer {self.token}"
             if self.session_id:
                 h["Mcp-Session-Id"] = self.session_id
             h.update(headers or {})

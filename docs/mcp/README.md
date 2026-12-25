@@ -46,7 +46,7 @@ The design is in [DESIGN.md](DESIGN.md).
 | Use it for | Agents working alone, CI, servers without a screen | Working next to the agent in the editor |
 | Start | The client runs `jasperengine-editor mcp --project <dir> [--headless]` | The topbar MCP button or MCP Server window (Serve over HTTP, port 47615 by default), or `jasperengine-editor --mcp-port 47615` |
 | Endpoint | The editor process's stdin and stdout | `http://127.0.0.1:47615/mcp` (or the LAN address with Allow LAN) |
-| Authentication | None: only the client that started the editor can talk to it | A bearer token, made the first time HTTP is enabled; the MCP Server window copies it and the connect command |
+| Authentication | None: only the client that started the editor can talk to it | None: use the URL directly. Any client that can reach the endpoint may call it |
 | Lifetime | The editor quits when the client disconnects | The editor stays open and agents come and go |
 
 ### The `mcp` command line
@@ -100,10 +100,10 @@ claude
 ```
 
 Attach to an editor you have open, after enabling HTTP in the MCP Server window (Window >
-MCP). Its "Copy connect command" button copies this line with your token filled in:
+MCP). Its "Copy connect command" button copies this line:
 
 ```sh
-claude mcp add --transport http jasper http://127.0.0.1:47615/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http jasper http://127.0.0.1:47615/mcp
 ```
 
 To share the setup with your team, put a `.mcp.json` file in the game's repository:
@@ -147,7 +147,6 @@ Attach to an editor you have open over Streamable HTTP:
 ```toml
 [mcp_servers.jasper]
 url = "http://127.0.0.1:47615/mcp"
-bearer_token_env_var = "JASPER_MCP_TOKEN"   # export JASPER_MCP_TOKEN=<the token from the MCP Server window>
 ```
 
 You can also add the stdio server from the command line:
@@ -169,8 +168,7 @@ project's `.cursor/mcp.json`, and Claude Desktop from `claude_desktop_config.jso
 }
 ```
 
-For HTTP, use `{"mcpServers": {"jasper": {"url": "http://127.0.0.1:47615/mcp",
-"headers": {"Authorization": "Bearer <token>"}}}}` with the token from the MCP Server window.
+For HTTP, use `{"mcpServers": {"jasper": {"url": "http://127.0.0.1:47615/mcp"}}}`.
 
 VS Code reads `.vscode/mcp.json` and uses a `servers` key with
 `"type": "stdio"` or `"type": "http"`.
@@ -267,23 +265,21 @@ no effect there.
 
 - **stdio** opens no network port. Only the client that started the editor can talk to it.
 - **HTTP** listens on `127.0.0.1` by default. It rejects requests whose `Origin` or `Host`
-  header is not localhost, which blocks DNS-rebinding attacks from web pages you visit, and
-  every request must send `Authorization: Bearer <token>`, so other programs and users on the
-  machine can't drive the editor. The editor makes the token the first time HTTP is enabled
-  and keeps it in `mcp_http_token` next to `settings.yaml`, a file only your user can read
-  (mode 0600); the MCP Server window shows it, copies it and the connect command, and "New
-  token" replaces it (clients then need the new one).
+  header is not localhost, which blocks DNS-rebinding attacks from web pages you visit.
+  There is no authentication, like Godot's editor MCP: any program that can reach the
+  endpoint on the machine may drive the editor, so keep the port closed to untrusted users
+  and processes.
 - **LAN (opt-in)**: turn on "Allow LAN" in the MCP Server window (settings.yaml
   `mcp.allow_lan`, off by default). The server then listens on `0.0.0.0`, shows the device's
-  IPv4 URL, and accepts only localhost or private IPv4 `Host`/`Origin` values. Every request
-  still needs the bearer token, and "Allow changes" still gates writes. Use it only on a
-  trusted network; to reach an editor across machines, prefer an SSH tunnel
-  (`ssh -L 47615:127.0.0.1:47615 host`). Never expose the port publicly or through a tunnel
-  relay.
+  IPv4 URL, and accepts only localhost or private IPv4 `Host`/`Origin` values. Anyone on the
+  network who can reach the port can control the editor, and "Allow changes" still gates
+  writes. Use it only on a trusted network; to reach an editor across machines, prefer an
+  SSH tunnel (`ssh -L 47615:127.0.0.1:47615 host`). Never expose the port publicly or
+  through a tunnel relay.
 - **Android**: while HTTP is serving, a foreground notification shows the MCP URL with
   **Copy URL** and **Stop server** actions. It keeps the editor process alive while you switch
-  apps; the editor's MCP Server window remains the place to change the port, LAN mode and
-  token. Turning the server off from the notification or the topbar is saved: it stays off
+  apps; the editor's MCP Server window remains the place to change the port and LAN mode.
+  Turning the server off from the notification or the topbar is saved: it stays off
   after the editor restarts until you turn it on again.
 - **Read-only mode**: turn off "Allow changes" in the MCP Server window and HTTP clients
   only get the tools that change nothing (inspecting, screenshots, reading files and the
@@ -359,7 +355,6 @@ uv run --no-project --with-requirements tools/mcp/requirements.txt python tools/
 | OpenGL or GLX errors under Xvfb | Set `LIBGL_ALWAYS_SOFTWARE=1` in the server's env and install Mesa (`libgl1-mesa-dri`). |
 | `Failed to parse JSONRPC message` in the client | Something wrote to stdout that is not protocol. Report it as a bug; stdio mode redirects all output to stderr. |
 | HTTP: connection refused | HTTP is off in the MCP Server window, the port is different, or another program already uses it (the editor logs this in the Console). |
-| HTTP: 401 | The bearer token is missing or wrong (or was replaced with "New token"). Copy the connect command again from the MCP Server window. |
 | HTTP: 403 | The request's `Origin` or `Host` is not localhost (or a private IPv4 address when Allow LAN is on). |
 | HTTP tools fail with "Changes are turned off" | "Allow changes" is off in the MCP Server window: only read-only tools run over HTTP. |
 | Edits don't show in the Hierarchy | They went to another scene. Pass `scene` explicitly, or check the selected scene with `editor_status`. |

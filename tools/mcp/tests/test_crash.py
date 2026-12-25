@@ -402,7 +402,7 @@ async def test_a_lost_editor_says_why():
 
         # a one-shot editor the CLI starts on that project
         env = dict(os.environ, HOME=str(work), JASPERENGINE_ALLOW_DEBUG_CRASH="1", **crash_env)
-        for key in ("JASPER_MCP_URL", "JASPER_MCP_TOKEN", "DISPLAY", "WAYLAND_DISPLAY", "XDG_CONFIG_HOME"):
+        for key in ("JASPER_MCP_URL", "DISPLAY", "WAYLAND_DISPLAY", "XDG_CONFIG_HOME"):
             env.pop(key, None)
         run = await asyncio.to_thread(cli_batch, ["--project", str(project)], lines, env, work)
         out = run.stdout + run.stderr
@@ -418,7 +418,7 @@ async def test_a_lost_editor_says_why():
             await http.call("editor_status")  # Wait for instance registration before the CLI looks up the editor.
             env = dict(env, HOME=str(http.scratch.home))
             env.pop("JASPERENGINE_ALLOW_DEBUG_CRASH", None)
-            run = await asyncio.to_thread(cli_batch, ["--port", str(port), "--token", harness.HTTP_TOKEN], lines, env, work)
+            run = await asyncio.to_thread(cli_batch, ["--port", str(port)], lines, env, work)
             out = run.stdout + run.stderr
             print(f"[lost] http: exit {run.returncode}: {out[-600:]}")
             http.check(run.returncode == 3 and "is no longer running" in out,

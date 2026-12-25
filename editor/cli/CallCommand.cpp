@@ -16,15 +16,12 @@
 #include "util/Base64.h"
 #include "util/FileUtils.h"
 
-#include <yaml-cpp/yaml.h>
-
 #include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
-#include <fstream>
 #include <iostream>
 #include <map>
 #include <memory>
@@ -126,8 +123,6 @@ std::string commandName(const char* executableName) {
 struct Options {
     std::string url;
     int port = 0;
-    std::string token;
-    bool tokenSet = false;
     std::string project;          // absolute
     double timeout = DEFAULT_TIMEOUT_SECONDS;
     // an explicit --timeout bounds a job the call waits for too; the default bounds only replies
@@ -197,9 +192,6 @@ void parseOptions(const std::vector<std::string>& args, size_t& i, Options& o, c
             const long port = std::strtol(text.c_str(), &end, 10);
             if (!end || *end || port < 1 || port > 65535) throw UsageError("--port takes a port number (1-65535)");
             o.port = static_cast<int>(port);
-        } else if (name == "--token") {
-            o.token = take();
-            o.tokenSet = true;
         } else if (name == "--project") o.project = CommandLine::projectArgPath(take()).string();
         else if (name == "--timeout") {
             const std::string text = take();
@@ -226,7 +218,7 @@ void parseOptions(const std::vector<std::string>& args, size_t& i, Options& o, c
     }
 }
 
-const std::vector<std::string> CALL_OPTIONS = {"--url", "--port", "--token", "--project", "--timeout", "--json", "--structured",
+const std::vector<std::string> CALL_OPTIONS = {"--url", "--port", "--project", "--timeout", "--json", "--structured",
                                                 "--quiet", "--dry-run", "--image-dir", "--wait-job", "--no-wait", "--client", "--help"};
 
 // ---------------------------------------------------------------- tool catalogue
@@ -344,33 +336,6 @@ UrlParts parseUrl(const std::string& url) {
     return parts;
 }
 
-std::string settingsToken(const std::string& settingsPath) {
-    if (settingsPath.empty()) return {};
-    // the editor keeps its token in an owner-only file next to settings.yaml
-    // (AppSettings::getMcpHttpTokenPath); older settings held it as mcp.http_token
-    {
-        std::ifstream in(fs::path(settingsPath).parent_path() / "mcp_http_token", std::ios::binary);
-        std::string token;
-        if (in && std::getline(in, token)) {
-            while (!token.empty() && (token.back() == '\r' || token.back() == ' ' || token.back() == '\t')) token.pop_back();
-            if (!token.empty()) return token;
-        }
-    }
-    try {
-        const YAML::Node root = YAML::LoadFile(settingsPath);
-        if (root["mcp"] && root["mcp"]["http_token"]) return root["mcp"]["http_token"].as<std::string>();
-    } catch (const std::exception&) {
-    }
-    return {};
-}
-
-// --token, else JASPER_MCP_TOKEN, else the editor's token file (or the older mcp.http_token)
-std::string chooseToken(const Options& o, const InstanceInfo* instance) {
-    if (o.tokenSet) return o.token;
-    if (const char* env = std::getenv("JASPER_MCP_TOKEN"); env && *env) return env;
-    return instance ? settingsToken(instance->settingsPath) : std::string();
-}
-
 std::string describeInstance(const InstanceInfo& info) {
     return "  pid " + std::to_string(info.pid) + "  " + info.url + "  " + (info.project.empty() ? "(no project)" : info.project);
 }
@@ -401,8 +366,8 @@ double spawnTimeout() {
     return seconds > 0 ? seconds : DEFAULT_SPAWN_TIMEOUT_SECONDS;
 }
 
-void attach(Session& session, int port, const std::string& path, const std::string& token, const InstanceInfo* instance) {
-    session.client = std::make_unique<HttpClient>(port, path, token);
+void attach(Session& session, int port, const std::string& path, const InstanceInfo* instance) {
+    session.client = std::make_unique<HttpClient>(port, path);
     session.editor = Json{{"url", "http://127.0.0.1:" + std::to_string(port) + path},
                           {"pid", instance ? Json(instance->pid) : Json(nullptr)},
                           {"project", instance ? Json(instance->project) : Json(nullptr)},
@@ -471,23 +436,23 @@ void connect(Session& session, const Options& o, const char* executableName) {
     if (!o.url.empty() || o.port > 0) {
         const UrlParts parts = !o.url.empty() ? parseUrl(o.url) : UrlParts{o.port, "/mcp"};
         const InstanceInfo* instance = byPort(parts.port);
-        attach(session, parts.port, parts.path, chooseToken(o, instance), instance);
+        attach(session, parts.port, parts.path, instance);
     } else if (const char* env = std::getenv("JASPER_MCP_URL"); env && *env) {
         const UrlParts parts = parseUrl(env);
         const InstanceInfo* instance = byPort(parts.port);
-        attach(session, parts.port, parts.path, chooseToken(o, instance), instance);
+        attach(session, parts.port, parts.path, instance);
     } else if (!o.project.empty()) {
         const InstanceInfo* match = nullptr;
         for (const InstanceInfo& info : instances) {
             if (mcp::sameProjectPath(info.project, o.project)) match = &info;
         }
-        if (match) attach(session, match->port, "/mcp", chooseToken(o, match), match);
+        if (match) attach(session, match->port, "/mcp", match);
         else if (o.noWait) {
             throw UsageError("--no-wait needs an editor that stays open: no editor has " + o.project + " open, and a one-shot "
                              "editor closes after the call, stopping its jobs. Start one with --mcp-port, or drop --no-wait");
         } else spawn(session, o.project, executableName);
     } else if (instances.size() == 1) {
-        attach(session, instances[0].port, "/mcp", chooseToken(o, &instances[0]), &instances[0]);
+        attach(session, instances[0].port, "/mcp", &instances[0]);
     } else if (instances.empty()) {
         throw Failure{Connection, "no running editor serves MCP over HTTP; pass --project <dir> to start one, or "
                                   "--port/--url for an editor started with --mcp-port"};
@@ -1005,7 +970,6 @@ void printUsage(const std::string& exe, const Catalog& catalog) {
         << "Options (before the tool name):\n"
         << "  --url U          http://127.0.0.1:<port>/mcp of a running editor\n"
         << "  --port N         a running editor's MCP port (editor started with --mcp-port N)\n"
-        << "  --token T        bearer token (else JASPER_MCP_TOKEN, else the editor's mcp_http_token file)\n"
         << "  --project DIR    the editor that has DIR open, else a one-shot headless editor on it\n"
         << "                   (it closes after the command and does not save on its own)\n"
         << "  --timeout S      give up after S seconds (exit 3); default " << DEFAULT_TIMEOUT_SECONDS << " s for the tool's reply,\n"
@@ -1330,7 +1294,7 @@ int runListTools(const std::vector<std::string>& args, const char* executableNam
     Options o;
     size_t i = 0;
     try {
-        std::vector<std::string> allowed = {"--url", "--port", "--token", "--project", "--timeout", "--json", "--quiet", "--group", "--help"};
+        std::vector<std::string> allowed = {"--url", "--port", "--project", "--timeout", "--json", "--quiet", "--group", "--help"};
         parseOptions(args, i, o, allowed);
         if (o.help) {
             std::cout << "Usage: " << commandName(executableName) << " list-tools [options] [--json] [--group G|all]\n\n"

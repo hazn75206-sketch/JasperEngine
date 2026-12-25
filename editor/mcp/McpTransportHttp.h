@@ -21,9 +21,7 @@ namespace jasperengine::editor::mcp {
     // minimal hand-written HTTP/1.1 server: BSD sockets / Winsock, one thread per connection.
     //  - binds 127.0.0.1, or 0.0.0.0 only when allowLan is on; rejects an Origin or Host that
     //    is not localhost (or a private LAN address in LAN mode) (DNS rebinding)
-    //  - requires "Authorization: Bearer <token>" (AppSettings: the owner-only mcp_http_token
-    //    file, made the first time HTTP is enabled; the MCP window copies it), compared in
-    //    constant time
+    //  - no authentication: any client that can reach the bound address may call the server
     //  - POST /mcp: one JSON-RPC message. Requests answer application/json, or
     //    text/event-stream (notifications such as progress or tools/list_changed, then the response) when the client
     //    accepts it and sent a progressToken. Notifications/responses answer 202.
@@ -47,16 +45,7 @@ namespace jasperengine::editor::mcp {
         static bool isAllowedOriginHeader(const std::string& origin, bool allowLan);
         std::string lastError() const;
 
-        // The bearer token every request must carry; applies to the next request. Any thread.
-        void setToken(const std::string& token);
-
         // --- helpers (any thread; public for the unit tests) ---
-        // 32 random bytes as 64 hex digits
-        static std::string newToken();
-        static bool constantTimeEquals(const std::string& a, const std::string& b);
-        // An Authorization header value carries this token (scheme "Bearer", any case). An
-        // empty token matches nothing.
-        static bool bearerMatches(const std::string& authorization, const std::string& token);
         // Header values that are not plain ASCII arrive as =?base64?<UTF-8 as base64>?=
         static std::string decodeHeaderValue(const std::string& value);
         // 2026-07-28: the MCP-Protocol-Version, Mcp-Method and Mcp-Name headers (lower-case
@@ -69,15 +58,12 @@ namespace jasperengine::editor::mcp {
         std::atomic<bool> running{false};
         std::atomic<int> listenPort{0};
         bool allowLanBind = false;
-        mutable std::mutex tokenMutex;
-        std::string bearerToken;
         intptr_t listenSocket = -1;
         std::thread acceptThread;
         mutable std::mutex mutex;
         std::string error;
         std::set<intptr_t> clients;
 
-        std::string token() const;
         void acceptLoop(intptr_t socket);
         void serveConnection(intptr_t socket);
     };

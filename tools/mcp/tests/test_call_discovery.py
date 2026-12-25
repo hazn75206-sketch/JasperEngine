@@ -3,8 +3,8 @@
 Discovery: two harness editors serve HTTP on their own free ports with their own projects and
 share one per-user config directory (XDG_CONFIG_HOME), so both write their instance files to
 <config>/mcp/instances. `editors --json` lists both; `call --project A editor_status` reaches A
-(its pid and project); with no target the CLI exits 2 naming both; an instance file holds no
-token and has mode 0600; after A is SIGKILLed, `editors` drops its stale file. A request with
+(its pid and project); with no target the CLI exits 2 naming both; an instance file has mode
+0600; after A is SIGKILLed, `editors` drops its stale file. A request with
 Origin: http://evil is still refused with 403 (regression of the HTTP transport).
 
 Spawn: `call --project <scratch copy> get_scene_tree` with no editor running starts one headless
@@ -39,7 +39,7 @@ FIXTURE = harness.REPO / "tools" / "fixtures" / "scene-inputs"
 
 
 def run_cli(args: list[str], config: Path, home: Path, cwd: Path, timeout: float = 900) -> subprocess.CompletedProcess:
-    env = {k: v for k, v in os.environ.items() if k not in ("JASPER_MCP_URL", "JASPER_MCP_TOKEN", "DISPLAY", "WAYLAND_DISPLAY")}
+    env = {k: v for k, v in os.environ.items() if k not in ("JASPER_MCP_URL", "DISPLAY", "WAYLAND_DISPLAY")}
     env.update({"XDG_CONFIG_HOME": str(config), "HOME": str(home)})
     return subprocess.run(harness.editor_command() + args, cwd=str(cwd), env=env, capture_output=True, text=True,
                           timeout=timeout)
@@ -81,10 +81,10 @@ async def test_discovery():
                     f"editors lists both: {listed}")
             entry_a = by_port[f"http://127.0.0.1:{port_a}/mcp"]
             a.check(Path(entry_a["project"]).resolve() == a.project.resolve(), f"A's project: {entry_a}")
-            keys = {"pid", "url", "port", "project", "cwd", "settings_path", "token_required", "version", "started"}
+            keys = {"pid", "url", "port", "project", "cwd", "settings_path", "version", "started"}
             for file in instances.glob("*.json"):
                 info = json.loads(file.read_text())
-                a.check(set(info) == keys, f"the instance file has exactly {sorted(keys)} (no token): {info}")
+                a.check(set(info) == keys, f"the instance file has exactly {sorted(keys)}: {info}")
                 a.check(stat.S_IMODE(file.stat().st_mode) == 0o600, f"{file.name} has mode 0600")
 
             p = await asyncio.to_thread(run_cli, ["call", "--json", "--project", str(a.project), "editor_status"],

@@ -382,11 +382,8 @@ private:
     // MCP server over HTTP (Editor Settings / MCP window); stdio needs no setting
     static bool mcpHttpEnabled;
     static int mcpHttpPort;
-    static std::string mcpHttpToken;
     static bool mcpHttpAllowChanges;
     static bool mcpHttpAllowLan;
-    static void loadMcpHttpToken();
-    static bool writeMcpHttpTokenFile(const std::string& token);
     static std::string mcpToolGroups;
     static bool mcpLogCalls;
 
@@ -581,14 +578,11 @@ public:
     static ProfilerSettings getProfilerSettings();
     static void setProfilerSettings(const ProfilerSettings& settings);
 
-    // MCP server HTTP transport: off by default, port 47615. Clients send
-    // "Authorization: Bearer <token>"; the server makes the token the first time HTTP is
-    // enabled. It is kept in its own file next to settings.yaml, readable by its owner only
-    // (POSIX mode 0600; an mcp.http_token left in settings.yaml by older editors moves there).
-    // With allow changes off, HTTP clients only get the read-only tools.
+    // MCP server HTTP transport: off by default, port 47615. HTTP clients need no
+    // authentication; the default bind is 127.0.0.1. With allow changes off, HTTP clients
+    // only get the read-only tools.
     static bool getMcpHttpEnabled();
     static int getMcpHttpPort();
-    static std::string getMcpHttpToken();
     // mcp.tool_groups: the tool groups MCP sessions list besides core ("a,b" or "all")
     static std::string getMcpToolGroups();
     // The per-user config directory (settings.yaml of a desktop start, the MCP instance
@@ -596,8 +590,6 @@ public:
     // $XDG_CONFIG_HOME/jasperengine or ~/.config/jasperengine
     static std::filesystem::path getUserConfigDirectory();
     static void setMcpHttp(bool enabled, int port);
-    static void setMcpHttpToken(const std::string& token);
-    static std::filesystem::path getMcpHttpTokenPath();
     static bool getMcpHttpAllowLan();
     static void setMcpHttpAllowLan(bool allow);
     static bool getMcpHttpAllowChanges();

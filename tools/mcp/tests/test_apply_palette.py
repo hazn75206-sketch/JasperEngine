@@ -33,10 +33,8 @@ from harness import REPO, Editor, free_port
 CI = True
 TIMEOUT = 900
 PORT = free_port()
-TOKEN = "s43-apply-palette-token"
-EDITOR = {"create": True, "name": "ApplyPalette", "extra_args": ["--http-port", str(PORT)],
-          "settings": {"mcp": {"http_token": TOKEN}}}
-ATTACH = ["--port", str(PORT), "--token", TOKEN]
+EDITOR = {"create": True, "name": "ApplyPalette", "extra_args": ["--http-port", str(PORT)]}
+ATTACH = ["--port", str(PORT)]
 
 PICO8 = json.loads((REPO / "editor" / "resources" / "palettes" / "pico-8.palette").read_text())["colors"]
 SPR = "assets/sprites"
@@ -240,7 +238,7 @@ class Cli:
         (self.root / "cwd").mkdir()
 
     def run(self, *args: str) -> subprocess.CompletedProcess:
-        env = {k: v for k, v in os.environ.items() if k not in ("JASPER_MCP_URL", "JASPER_MCP_TOKEN", "DISPLAY", "WAYLAND_DISPLAY")}
+        env = {k: v for k, v in os.environ.items() if k not in ("JASPER_MCP_URL", "DISPLAY", "WAYLAND_DISPLAY")}
         env["HOME"] = str(self.root / "home")
         return subprocess.run(harness.editor_command() + list(args), cwd=str(self.root / "cwd"), env=env,
                               capture_output=True, text=True, timeout=600)

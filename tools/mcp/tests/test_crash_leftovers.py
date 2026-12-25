@@ -64,7 +64,7 @@ class HubEditor:
         # the whole X screen: the probe's window pixels are xdotool's screen pixels. create_project
         # over MCP, with no project open, goes under the default export folder
         settings = {"window": {"width": 1600, "height": 900, "maximized": True},
-                    "mcp": {"http_enabled": True, "http_port": port, "http_token": harness.HTTP_TOKEN},
+                    "mcp": {"http_enabled": True, "http_port": port},
                     "export": {"default_dir": str(self.cwd)}}
         settings.update(self.settings)
         (self.cwd / "settings.yaml").write_text(yaml.safe_dump(settings, sort_keys=False))
@@ -78,7 +78,7 @@ class HubEditor:
             self.proc = subprocess.Popen(harness.editor_command() + ["--hub"], cwd=str(self.cwd), env=env,
                                          stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
             await wait_for_port(port, timeout=180)
-            self.ed = Editor(url=f"http://127.0.0.1:{port}/mcp", token=harness.HTTP_TOKEN)
+            self.ed = Editor(url=f"http://127.0.0.1:{port}/mcp")
             await self.ed.__aenter__()
             return self
         except BaseException:

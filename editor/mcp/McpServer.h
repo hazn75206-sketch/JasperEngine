@@ -145,8 +145,7 @@ namespace jasperengine::editor::mcp {
         McpRegistry& registry() { return reg; }
         McpJobs& jobs() { return jobList; }
 
-        // HTTP transport control (Activity window / Editor Settings). Main thread. Enabling
-        // it makes the bearer token first if settings.yaml has none.
+        // HTTP transport control (Activity window / Editor Settings). Main thread.
         void setHttpEnabled(bool enabled, int port);
         // Android notification action: stop the HTTP server and save the off setting. Main thread.
         void stopHttpFromNotification();
@@ -155,10 +154,6 @@ namespace jasperengine::editor::mcp {
         static std::string httpUrl(int port, bool allowLan);
         static std::string localIpv4Address();
         std::string activeHttpUrl() const;
-        // The bearer token HTTP clients send, and a fresh one replacing it (saved; applies to
-        // the next request, so connected clients need the new one). Main thread.
-        std::string httpToken() const;
-        std::string newHttpToken();
         // Off: HTTP clients only see and run the tools annotated read-only (stdio clients
         // launched the editor themselves and keep every tool). Saved. Main thread.
         void setHttpAllowChanges(bool allow);

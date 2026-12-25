@@ -1775,8 +1775,8 @@ void editor::Generator::writeAgentsFile(const fs::path& projectPath, const fs::p
     agentsContent += "## Working with the editor (MCP)\n\n";
     agentsContent += "Edit scenes, prefabs, UI and project settings, and playtest, with the editor's MCP tools, never by hand-editing "
                      "`*.scene`, `*.prefab` or `project.yaml` (the open editor overwrites them). Server: `jasperengine-editor mcp "
-                     "--project <this directory>` (stdio), or an open editor over HTTP (Window > MCP: `http://127.0.0.1:47615/mcp` and "
-                     "the bearer token it copies); its instructions and `jasper://docs/...` explain the tools. From a shell, "
+                     "--project <this directory>` (stdio), or an open editor over HTTP (Window > MCP: `http://127.0.0.1:47615/mcp`); "
+                     "its instructions and `jasper://docs/...` explain the tools. From a shell, "
                      "`jasperengine-editor call <tool> [--flags]` runs any of them (`call <tool> --help`: its parameters).\n\n";
     agentsContent += "- Scripts, shaders and other text files: edit them on disk; the editor reloads them before the next tool "
                      "call and reports problems in `external_changes`.\n";

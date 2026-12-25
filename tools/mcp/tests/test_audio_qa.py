@@ -367,7 +367,7 @@ async def test_fail_on_is_an_error_naming_the_fix(ed: Editor):
     ed.check(not ok.is_error, f"{ok.text}")
 
     # the CLI: exit 1, and 0 on the fixed scene; on a copy, this editor holds the project
-    env = {k: v for k, v in os.environ.items() if k not in ("JASPER_MCP_URL", "JASPER_MCP_TOKEN", "DISPLAY")}
+    env = {k: v for k, v in os.environ.items() if k not in ("JASPER_MCP_URL", "DISPLAY")}
     env["HOME"] = str(ed.scratch.home)
     copy = ed.scratch.root / "cli-copy"
     shutil.copytree(ed.project, copy, ignore=shutil.ignore_patterns("*.lock", "lock", "build"))

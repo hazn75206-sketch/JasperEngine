@@ -1,7 +1,7 @@
 """`jasperengine-editor call` / `batch` / `list-tools` (S31 R1-R11, R15, R16, R29; AC3-AC7).
 
-The harness editor serves HTTP on a free port with a bearer token; the CLI attaches with --port
-and --token. Each CLI run gets a HOME of its own (no instance file of another editor can
+The harness editor serves HTTP on a free port; the CLI attaches with --port. Each CLI run gets a
+HOME of its own (no instance file of another editor can
 answer) and an empty working directory, which must stay empty (R15).
 
 - help offline: `call create_entity --help` with no target lists every property of the live
@@ -9,7 +9,7 @@ answer) and an empty working directory, which must stay empty (R15).
 - --dry-run prints the exact arguments, contacts no editor (no session, nothing created), and,
   like --help and list-tools, takes at most 300 ms (best of three);
 - exit codes: create_entity 0 (and the --json envelope), a missing entity 1 (tool_error), a bad
-  enum 2, a wrong token 3, a port nobody listens on 3, a server that answers garbage 4
+  enum 2, a port nobody listens on 3, a server that answers garbage 4
   (fake_server.py --broken); screenshot writes a PNG named in images[0].path, no base64 out;
 - --timeout 1 on a 5 s wait exits 3 and the editor logs the call cancelled;
 - a call waits for the job it started (owner decision 2026-12-08; --wait-job is the default): it
@@ -53,15 +53,13 @@ SYNTH = json.dumps({"examples": [TEXTURE], "size": 64, "quality": "draft", "comp
 CI = True
 TIMEOUT = 1200
 PORT = free_port()
-TOKEN = "s31-call-token"
 # test_wait_job_build's game: built with the run's prebuilt glcore runtime (tools/mcp/build_cache.py)
 PREBUILT_PLAYERS = ["glcore-release"]
 # a job does not finish while this file is in its project (JASPER_TEST_JOB_HOLD; a dot file is no asset)
 HOLD = ".job-hold"
 EDITOR = {"create": True, "name": "CallCli", "extra_args": ["--http-port", str(PORT)],
-          "settings": {"mcp": {"http_token": TOKEN}},
           "env": {"JASPER_MCP_TRACE": "1", "JASPER_TEST_JOB_HOLD": HOLD, **build_cache.player_env("glcore", "release")}}
-ATTACH = ["--port", str(PORT), "--token", TOKEN]
+ATTACH = ["--port", str(PORT)]
 
 
 class Cli:
@@ -76,7 +74,7 @@ class Cli:
         self.home.mkdir()
 
     def env(self, extra: dict[str, str] | None = None) -> dict[str, str]:
-        env = {k: v for k, v in os.environ.items() if k not in ("JASPER_MCP_URL", "JASPER_MCP_TOKEN", "DISPLAY",
+        env = {k: v for k, v in os.environ.items() if k not in ("JASPER_MCP_URL", "DISPLAY",
                                                               "XDG_CONFIG_HOME", "WAYLAND_DISPLAY")}
         env["HOME"] = str(self.home)
         env.update(extra or {})
@@ -147,7 +145,7 @@ async def test_offline_registry_matches_live(ed: Editor):
     p = await cli.arun("list-tools", "--json")
     ed.check(p.returncode == 0, f"list-tools --json: {p.stderr[-400:]}")
     offline = {t["name"]: t for t in json.loads(p.stdout)}
-    http = HttpSession(PORT, token=TOKEN)
+    http = HttpSession(PORT)
     await asyncio.to_thread(http.initialize)
     a = await asyncio.to_thread(http.request, "tools/list", {"_meta": {"jasper/groups": "all"}})
     live = {t["name"]: t for t in a.response["result"]["tools"]}
@@ -216,18 +214,13 @@ async def test_exit_codes(ed: Editor):
     p = await cli.arun("call", *ATTACH, "set_transform", "--entity", "CliBox", "--position", "1,2")
     ed.check(p.returncode == 2 and "position: expected 3 items" in p.stderr, f"schema validation: {p.stderr}")
     # 3: connection
-    p = await cli.arun("call", "--port", str(PORT), "--token", "wrong", "editor_status")
-    ed.check(p.returncode == 3 and "token" in p.stderr, f"wrong token: {p.returncode} {p.stderr}")
     p = await cli.arun("call", "--port", str(PORT), "editor_status")
-    ed.check(p.returncode == 3, f"no token: {p.returncode} {p.stderr}")
-    p = await cli.arun("call", "--port", str(PORT), "editor_status", extra_env={"JASPER_MCP_TOKEN": TOKEN})
-    ed.check(p.returncode == 0, f"JASPER_MCP_TOKEN: {p.returncode} {p.stderr}")
+    ed.check(p.returncode == 0, f"tokenless HTTP: {p.returncode} {p.stderr}")
     p = await cli.arun("call", "--port", str(free_port()), "editor_status")
     ed.check(p.returncode == 3 and "connection refused" in p.stderr, f"nothing listening: {p.returncode} {p.stderr}")
-    p = await cli.arun("call", "--url", f"http://127.0.0.1:{PORT}/mcp", "--token", TOKEN, "editor_status")
+    p = await cli.arun("call", "--url", f"http://127.0.0.1:{PORT}/mcp", "editor_status")
     ed.check(p.returncode == 0, f"--url: {p.stderr}")
-    p = await cli.arun("call", "editor_status", extra_env={"JASPER_MCP_URL": f"http://127.0.0.1:{PORT}/mcp",
-                                                           "JASPER_MCP_TOKEN": TOKEN})
+    p = await cli.arun("call", "editor_status", extra_env={"JASPER_MCP_URL": f"http://127.0.0.1:{PORT}/mcp"})
     ed.check(p.returncode == 0, f"JASPER_MCP_URL: {p.stderr}")
 
 

@@ -14,8 +14,7 @@
 // `jasperengine-editor call` finds them (S31 R13): one file per editor,
 // <user-config-dir>/mcp/instances/<pid>.json, written atomically with mode 0600 when the HTTP
 // transport starts, rewritten when the open project changes, removed when HTTP stops or the
-// editor quits. A reader drops the files of processes that are gone. The bearer token is never
-// stored here: a client reads it from settings_path (mcp.http_token) or its own options.
+// editor quits. A reader drops the files of processes that are gone.
 namespace jasperengine::editor::mcp {
 
     struct InstanceInfo {
@@ -24,8 +23,7 @@ namespace jasperengine::editor::mcp {
         int port = 0;
         std::string project;        // the open project's directory (absolute)
         std::string cwd;            // the editor's working directory
-        std::string settingsPath;   // its settings.yaml (holds mcp.http_token when set)
-        bool tokenRequired = false;
+        std::string settingsPath;   // its settings.yaml
         std::string version;        // JASPERENGINE_EDITOR_VERSION
         std::string started;        // UTC, ISO 8601
 
@@ -62,7 +60,7 @@ namespace jasperengine::editor::mcp {
     class InstanceRecord {
     public:
         // HTTP serves on port: write the file
-        void httpStarted(int port, bool tokenRequired, const std::string& project);
+        void httpStarted(int port, const std::string& project);
         // the open project may have changed: rewrite the file when it did
         void projectChanged(const std::string& project);
         // HTTP stopped or the editor quits: remove the file

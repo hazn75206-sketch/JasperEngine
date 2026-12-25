@@ -30,9 +30,7 @@ from harness import Editor, REPO, free_port
 CI = True
 TIMEOUT = 1500
 PORT = free_port()
-TOKEN = "s21-animator-token"
-EDITOR = {"project": REPO / "tools" / "fixtures" / "pose-animation", "extra_args": ["--http-port", str(PORT)],
-          "settings": {"mcp": {"http_token": TOKEN}}}
+EDITOR = {"project": REPO / "tools" / "fixtures" / "pose-animation", "extra_args": ["--http-port", str(PORT)]}
 
 CONTROLLER = "assets/anim/hero.controller"
 MASK = "assets/anim/upper.mask"
@@ -346,10 +344,10 @@ async def test_from_player_and_cli(ed: Editor):
     root = Path(tempfile.mkdtemp(prefix="jasper-animator-cli-"))
     (root / "home").mkdir()
     (root / "cwd").mkdir()
-    env = {k: v for k, v in os.environ.items() if k not in ("JASPER_MCP_URL", "JASPER_MCP_TOKEN", "DISPLAY", "XDG_CONFIG_HOME",
+    env = {k: v for k, v in os.environ.items() if k not in ("JASPER_MCP_URL", "DISPLAY", "XDG_CONFIG_HOME",
                                                           "WAYLAND_DISPLAY")}
     env["HOME"] = str(root / "home")
-    args = harness.editor_command() + ["call", "--port", str(PORT), "--token", TOKEN, "--json", "get_animator", "--controller", CONTROLLER]
+    args = harness.editor_command() + ["call", "--port", str(PORT), "--json", "get_animator", "--controller", CONTROLLER]
     p = subprocess.run(args, cwd=str(root / "cwd"), env=env, capture_output=True, text=True, timeout=300)
     ed.check(p.returncode == 0, f"the CLI call exits 0: {p.returncode} {p.stderr[-800:]} {p.stdout[-800:]}")
     envelope = json.loads(p.stdout.strip().splitlines()[-1])

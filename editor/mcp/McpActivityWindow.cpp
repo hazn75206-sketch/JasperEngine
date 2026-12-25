@@ -3,7 +3,6 @@
 
 #include "McpActivityWindow.h"
 
-#include "util/TextFit.h"
 #include "McpServer.h"
 
 #include "AppSettings.h"
@@ -35,10 +34,9 @@ std::string clockTime(std::chrono::system_clock::time_point time) {
     return buffer;
 }
 
-// Claude Code's command; other clients take the URL and the same header
-std::string connectCommand(int port, bool allowLan, const std::string& token) {
-    return "claude mcp add --transport http jasper " + McpServer::httpUrl(port, allowLan) +
-           " --header \"Authorization: Bearer " + token + "\"";
+// Claude Code's command; other clients take the same URL
+std::string connectCommand(int port, bool allowLan) {
+    return "claude mcp add --transport http jasper " + McpServer::httpUrl(port, allowLan);
 }
 
 std::string clientLabel(const McpSession& session) {
@@ -105,7 +103,6 @@ void McpActivityWindow::drawStatus() {
     }
 
     // HTTP
-    const std::string token = server.httpToken();
     if (status.httpRunning) {
         const bool allowLan = status.httpAllowLan;
         ImGui::Text("HTTP: %s", McpServer::httpUrl(status.httpPort, allowLan).c_str());
@@ -115,11 +112,11 @@ void McpActivityWindow::drawStatus() {
         }
         ImGui::SameLine();
         if (ImGui::SmallButton(ICON_FA_COPY " Copy connect command")) {
-            ImGui::SetClipboardText(connectCommand(status.httpPort, allowLan, token).c_str());
+            ImGui::SetClipboardText(connectCommand(status.httpPort, allowLan).c_str());
         }
         if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("Claude Code:\n  %s\nOther clients: the URL, with the header \"Authorization: Bearer <token>\".",
-                              connectCommand(status.httpPort, allowLan, showToken ? token : "<token>").c_str());
+            ImGui::SetTooltip("Claude Code:\n  %s\nOther clients: the same URL.",
+                              connectCommand(status.httpPort, allowLan).c_str());
         }
     } else {
         ImGui::TextColored(Theme::Colors::SubtleText, "HTTP: stopped");
@@ -132,7 +129,7 @@ void McpActivityWindow::drawStatus() {
     ImGui::Checkbox("Serve over HTTP", &httpEnabled);
     ImGui::SameLine();
     ImGui::Checkbox("Allow LAN", &httpAllowLan);
-    ImGui::SetItemTooltip("Listen on the local network too (0.0.0.0). Every request still needs the bearer token. Off: 127.0.0.1 only.");
+    ImGui::SetItemTooltip("Listen on the local network too (0.0.0.0). Anyone on the LAN can control the editor: there is no authentication. Off: 127.0.0.1 only.");
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 5.0f);
     ImGui::InputInt("Port", &httpPort, 0, 0);
     if (httpPort < 1) httpPort = 1;
@@ -149,35 +146,6 @@ void McpActivityWindow::drawStatus() {
         server.setHttpEnabled(httpEnabled, httpPort);
     }
     ImGui::EndDisabled();
-
-    // Every HTTP request needs the token (stdio clients launched the editor and need none)
-    if (token.empty()) {
-        ImGui::TextColored(Theme::Colors::SubtleText, "Token: made when HTTP is first enabled");
-    } else {
-        const std::string shown = showToken ? token : token.substr(0, 4) + std::string(12, '*');
-        // the buttons flow onto the next line in a narrow panel instead of running past it
-        const float right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
-        const float framePadding = 2.0f * ImGui::GetStyle().FramePadding.x;
-        ImGui::Text("Token: %s", shown.c_str());
-        const char* showLabel = showToken ? ICON_FA_EYE_SLASH " Hide" : ICON_FA_EYE " Show";
-        textfit::flowNext(ImGui::CalcTextSize(showLabel).x + framePadding, right);
-        if (ImGui::SmallButton(showLabel)) showToken = !showToken;
-        textfit::flowNext(ImGui::CalcTextSize("Copy token").x + framePadding, right);
-        if (ImGui::SmallButton(ICON_FA_COPY " Copy token")) ImGui::SetClipboardText(token.c_str());
-        textfit::flowNext(ImGui::CalcTextSize("New token").x + framePadding, right);
-        if (ImGui::SmallButton(ICON_FA_KEY " New token")) ImGui::OpenPopup("##McpNewToken");
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Replaces the token: HTTP clients stop working until they get the new one.");
-        if (ImGui::BeginPopup("##McpNewToken")) {
-            ImGui::TextUnformatted("Make a new token? HTTP clients need the new one to keep working.");
-            if (ImGui::Button(ICON_FA_KEY " New token")) {
-                server.newHttpToken();
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::SameLine();
-            if (ImGui::Button(ICON_FA_XMARK " Cancel")) ImGui::CloseCurrentPopup();
-            ImGui::EndPopup();
-        }
-    }
 
     bool allowChanges = status.httpAllowChanges;
     if (ImGui::Checkbox("Allow changes", &allowChanges)) {

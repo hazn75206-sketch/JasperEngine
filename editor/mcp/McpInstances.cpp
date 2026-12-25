@@ -99,8 +99,7 @@ std::string lostEditorState(int pid, const std::filesystem::path& editorLog, std
 Json InstanceInfo::toJson() const {
     return Json{
         {"pid", pid}, {"url", url}, {"port", port}, {"project", project}, {"cwd", cwd},
-        {"settings_path", settingsPath}, {"token_required", tokenRequired}, {"version", version},
-        {"started", started}
+        {"settings_path", settingsPath}, {"version", version}, {"started", started}
     };
 }
 
@@ -115,7 +114,6 @@ bool InstanceInfo::fromJson(const Json& json, InstanceInfo& out) {
     out.project = json.value("project", std::string());
     out.cwd = json.value("cwd", std::string());
     out.settingsPath = json.value("settings_path", std::string());
-    out.tokenRequired = json.value("token_required", false);
     out.version = json.value("version", std::string());
     out.started = json.value("started", std::string());
     return true;
@@ -177,7 +175,7 @@ bool sameProjectPath(const std::string& a, const std::string& b) {
     return !a.empty() && canonical(a) == canonical(b);
 }
 
-void InstanceRecord::httpStarted(int port, bool tokenRequired, const std::string& project) {
+void InstanceRecord::httpStarted(int port, const std::string& project) {
     info.pid = static_cast<int>(io::currentProcessId());
     info.port = port;
     info.url = "http://127.0.0.1:" + std::to_string(port) + "/mcp";
@@ -185,7 +183,6 @@ void InstanceRecord::httpStarted(int port, bool tokenRequired, const std::string
     std::error_code ec;
     info.cwd = fs::current_path(ec).generic_string();
     info.settingsPath = (AppSettings::getConfigDirectory() / "settings.yaml").generic_string();
-    info.tokenRequired = tokenRequired;
     info.version = JASPERENGINE_EDITOR_VERSION;
     info.started = utcNow();
     write();

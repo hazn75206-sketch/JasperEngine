@@ -24,12 +24,11 @@ from harness import Editor, free_port
 CI = True
 TIMEOUT = 1500
 PORT = free_port()
-TOKEN = "project-tests-token"
 # the CLI attaches to this editor over HTTP (a stdio editor holding the project fails `call` with project_locked)
 # test_desktop_player_runs_tests: the run's prebuilt glcore development runtime (tools/mcp/build_cache.py)
 PREBUILT_PLAYERS = ["glcore-development"]
 EDITOR = {"create": True, "name": "Garden", "extra_args": ["--http-port", str(PORT)],
-          "settings": {"mcp": {"http_token": TOKEN}}, "env": build_cache.player_env("glcore", "development")}
+          "env": build_cache.player_env("glcore", "development")}
 
 PLAYER = """local Player = {}
 function Player:init()
@@ -439,7 +438,6 @@ async def test_cli_test_command(ed: Editor):
     env["HOME"] = str(work)
     # the HTTP editor of this test (its registry of live editors is under the editor's own HOME)
     env["JASPER_MCP_URL"] = f"http://127.0.0.1:{PORT}/mcp"
-    env["JASPER_MCP_TOKEN"] = TOKEN
 
     def cli(*args: str) -> subprocess.CompletedProcess:
         return subprocess.run(harness.editor_command() + ["test", "--project", str(s["project"]), *args], cwd=str(work), env=env,

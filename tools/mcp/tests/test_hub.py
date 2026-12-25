@@ -209,7 +209,7 @@ class GuiEditor:
         home = cwd / "home"
         home.mkdir(parents=True)
         settings = {"window": {"width": 1280, "height": 720},
-                    "mcp": {"http_enabled": True, "http_port": port, "http_token": harness.HTTP_TOKEN}}
+                    "mcp": {"http_enabled": True, "http_port": port}}
         settings.update(self.settings)
         (cwd / "settings.yaml").write_text(yaml.safe_dump(settings, sort_keys=False))
         self.xvfb = harness.Xvfb()
@@ -220,7 +220,7 @@ class GuiEditor:
         self.proc = subprocess.Popen(harness.editor_command() + self.args, cwd=str(cwd), env=env,
                                      stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
         await wait_for_port(port, timeout=180)
-        self.ed = Editor(url=f"http://127.0.0.1:{port}/mcp", token=harness.HTTP_TOKEN)
+        self.ed = Editor(url=f"http://127.0.0.1:{port}/mcp")
         await self.ed.__aenter__()
         return self.ed
 
