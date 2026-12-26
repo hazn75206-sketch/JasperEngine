@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "SceneRender3D.h"
+#include "SceneGrid.h"
 #include "PhysicsVolumeGizmos.h"
 #include "component/LaunchPadComponent.h"
 #include "component/EffectorComponents.h"
@@ -71,12 +72,11 @@ Vector4 editor::lightProbeMarkerColor(const BakedLightProbe& probe, int axis){
 editor::SceneRender3D::SceneRender3D(Scene* scene): SceneRender(scene, false, true, 40.0, 0.01){
     ScopedDefaultEntityPool sys(*scene, EntityPool::System);
 
-    lastGridSpacing = 1.0f;
-
     lines = overlay(new LineRenderer(scene));
 
     camera->setNearClip(DEFAULT_EDITOR_CAMERA_NEAR);
     camera->setFarClip(DEFAULT_EDITOR_CAMERA_FAR);
+    lastGridSpacing = scenegrid::effectiveSpacing(displaySettings.gridSpacing3D, camera->getFarClip() * 2.0f);
     camera->setPosition(10, 4, 10);
     camera->setTarget(0, 0, 0);
 
@@ -123,11 +123,12 @@ std::vector<editor::GizmoLineBatch*> editor::SceneRender3D::lineBatches(){
 }
 
 void editor::SceneRender3D::createLines(){
-    float spacing = displaySettings.gridSpacing3D;
-    if (spacing <= 0.0f) spacing = 1.0f;
+    const float farClip = camera->getFarClip();
+    const float gridSize = std::isfinite(farClip) && farClip > 0.0f ? farClip * 2.0f : DEFAULT_EDITOR_CAMERA_FAR * 2.0f;
+    const scenegrid::Plan plan = scenegrid::makePlan(displaySettings.gridSpacing3D, gridSize, linesOffset.x, linesOffset.y);
+    const float spacing = plan.spacing;
 
     int gridHeight = 0;
-    float gridSize = camera->getFarClip() * 2;
 
     float xGridStart = -gridSize + linesOffset.x;
     float xGridEnd = gridSize + linesOffset.x;
@@ -137,33 +138,27 @@ void editor::SceneRender3D::createLines(){
 
     lines->clearLines();
 
-    int majorEvery = 10;
+    const long long majorEvery = 10;
 
-    float startX = std::floor(xGridStart / spacing) * spacing;
-    for (float x = startX; x <= xGridEnd; x += spacing){
-        int ix = (int)std::round(x / spacing);
+    for (long long ix = plan.x.first; ix <= plan.x.last; ++ix){
+        const float x = static_cast<float>(ix) * spacing;
         if (ix == 0){
             lines->addLine(Vector3(x, gridHeight, yGridStart), Vector3(x, gridHeight, yGridEnd), Vector4(0.5, 0.5, 1.0, 1.0));
+        }else if (ix % majorEvery == 0){
+            lines->addLine(Vector3(x, gridHeight, yGridStart), Vector3(x, gridHeight, yGridEnd), Vector4(0.5, 0.5, 0.5, 1.0));
         }else{
-            if (ix % majorEvery == 0){
-                lines->addLine(Vector3(x, gridHeight, yGridStart), Vector3(x, gridHeight, yGridEnd), Vector4(0.5, 0.5, 0.5, 1.0));
-            }else{
-                lines->addLine(Vector3(x, gridHeight, yGridStart), Vector3(x, gridHeight, yGridEnd), Vector4(0.5, 0.5, 0.5, 0.5));
-            }
+            lines->addLine(Vector3(x, gridHeight, yGridStart), Vector3(x, gridHeight, yGridEnd), Vector4(0.5, 0.5, 0.5, 0.5));
         }
     }
 
-    float startZ = std::floor(yGridStart / spacing) * spacing;
-    for (float z = startZ; z <= yGridEnd; z += spacing){
-        int iz = (int)std::round(z / spacing);
+    for (long long iz = plan.z.first; iz <= plan.z.last; ++iz){
+        const float z = static_cast<float>(iz) * spacing;
         if (iz == 0){
             lines->addLine(Vector3(xGridStart, gridHeight, z), Vector3(xGridEnd, gridHeight, z), Vector4(1.0, 0.5, 0.5, 1.0));
+        }else if (iz % majorEvery == 0){
+            lines->addLine(Vector3(xGridStart, gridHeight, z), Vector3(xGridEnd, gridHeight, z), Vector4(0.5, 0.5, 0.5, 1.0));
         }else{
-            if (iz % majorEvery == 0){
-                lines->addLine(Vector3(xGridStart, gridHeight, z), Vector3(xGridEnd, gridHeight, z), Vector4(0.5, 0.5, 0.5, 1.0));
-            }else{
-                lines->addLine(Vector3(xGridStart, gridHeight, z), Vector3(xGridEnd, gridHeight, z), Vector4(0.5, 0.5, 0.5, 0.5));
-            }
+            lines->addLine(Vector3(xGridStart, gridHeight, z), Vector3(xGridEnd, gridHeight, z), Vector4(0.5, 0.5, 0.5, 0.5));
         }
     }
     lines->addLine(Vector3(0, -gridSize, 0), Vector3(0, gridSize, 0), Vector4(0.5, 1.0, 0.5, 1.0));
@@ -1535,15 +1530,16 @@ void editor::SceneRender3D::update(std::vector<Entity> selEntities, std::vector<
 
     lines->setVisible(displaySettings.showGrid3D);
 
-    float spacing = displaySettings.gridSpacing3D;
-    if (spacing <= 0.0f) spacing = 1.0f;
+    const float farClip = camera->getFarClip();
+    const float gridSize = std::isfinite(farClip) && farClip > 0.0f ? farClip * 2.0f : DEFAULT_EDITOR_CAMERA_FAR * 2.0f;
+    const float spacing = scenegrid::effectiveSpacing(displaySettings.gridSpacing3D, gridSize);
 
     int linesStepChange = std::max(1, (int)(camera->getFarClip() / 2));
     int cameraLineStepX = (int)(camera->getWorldPosition().x / linesStepChange) * linesStepChange;
     int cameraLineStepZ = (int)(camera->getWorldPosition().z / linesStepChange) * linesStepChange;
     bool spacingChanged = (lastGridSpacing != spacing);
     bool farClipChanged = (lastGridFarClip != camera->getFarClip());
-    if (cameraLineStepX != linesOffset.x || cameraLineStepZ != linesOffset.y || spacingChanged || farClipChanged){
+    if (displaySettings.showGrid3D && (cameraLineStepX != linesOffset.x || cameraLineStepZ != linesOffset.y || spacingChanged || farClipChanged)){
         linesOffset = Vector2(cameraLineStepX, cameraLineStepZ);
         lastGridSpacing = spacing;
         lastGridFarClip = camera->getFarClip();
