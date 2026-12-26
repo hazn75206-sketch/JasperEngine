@@ -18,6 +18,7 @@
 #include "mcp/McpServer.h"
 #include "mcp/McpAndroid.h"
 #include "mcp/McpCall.h"
+#include "diag/HangWatchdog.h"
 #include "json.hpp"
 
 #include "imgui.h"
@@ -75,6 +76,9 @@ struct AndroidState{
     bool editorCreated = false;
     bool windowReady = false;
     bool shouldClose = false;
+    bool focused = true;
+    bool backgrounded = false;
+    bool watchdogPaused = false;
     bool androidImGuiInitialized = false;
     int width = 1;
     int height = 1;
@@ -985,6 +989,45 @@ void setSoftKeyboard(bool show){
     env->DeleteLocalRef(cls);
 }
 
+void requestEditorFrame(){
+    if (state.editorCreated && state.windowReady && state.renderer && !state.shouldClose)
+        Backend::getApp().requestFrame();
+}
+
+void syncWatchdogPause(bool forcePaused = false){
+    const bool paused = forcePaused || state.backgrounded || !state.windowReady;
+    if (state.watchdogPaused == paused) return;
+    state.watchdogPaused = paused;
+    diag::watchdog::setPaused(paused);
+    logInfo("hang watchdog %s", paused ? "paused" : "resumed");
+}
+
+void resetInputForLifecycle(const char* reason){
+    cancelAllTouches();
+    touch.pendingClick = false;
+    touch.pendingRelease = false;
+    touch.pendingBackspaces = 0;
+    touch.backspaceDown = false;
+    {
+        std::lock_guard<std::mutex> lock(pendingInput.mutex);
+        pendingInput.text.clear();
+        pendingInput.keys.clear();
+        pendingInput.backspaces = 0;
+    }
+    if (ImGui::GetCurrentContext()){
+        ImGuiIO& io = ImGui::GetIO();
+        io.ClearInputKeys();
+        io.ClearInputMouse();
+        io.AddMouseButtonEvent(0, false);
+        io.AddMouseButtonEvent(1, false);
+        io.AddMouseButtonEvent(2, false);
+        ImGui::ClearActiveID();
+    }
+    touch.keyboardShown = false;
+    setSoftKeyboard(false);
+    logInfo("input state reset (%s)", reason);
+}
+
 ImGuiKey androidKeyFromCode(int keyCode){
     switch (keyCode){
         case AKEYCODE_ENTER: return ImGuiKey_Enter;
@@ -1115,15 +1158,20 @@ void androidOverlay(){
 void renderFrameReal(bool forceRedraw){
     if (!state.editorCreated || !state.windowReady || state.shouldClose) return;
     if (state.window){
-        state.width = ANativeWindow_getWidth(state.window);
-        state.height = ANativeWindow_getHeight(state.window);
+        const int width = ANativeWindow_getWidth(state.window);
+        const int height = ANativeWindow_getHeight(state.window);
+        if (width != state.width || height != state.height)
+            logInfo("window size changed: %dx%d -> %dx%d (focused=%d backgrounded=%d)",
+                    state.width, state.height, width, height, state.focused ? 1 : 0, state.backgrounded ? 1 : 0);
+        state.width = width;
+        state.height = height;
     }
     bool redrawRequested = false;
     EditorFrameState frameState{redrawRequested};
     frameState.framePeriod = FRAME_PERIOD;
     frameState.forceRedraw = forceRedraw;
-    frameState.focused = true;
-    frameState.minimized = false;
+    frameState.focused = state.focused && !state.backgrounded;
+    frameState.minimized = state.backgrounded;
     frameState.width = state.width;
     frameState.height = state.height;
     if (!state.editorFrame.run(frameState))
@@ -1231,7 +1279,31 @@ void destroyRenderer(bool viewLost){
     }
 }
 
+const char* appCommandName(int32_t command){
+    switch (command){
+        case APP_CMD_INPUT_CHANGED: return "INPUT_CHANGED";
+        case APP_CMD_INIT_WINDOW: return "INIT_WINDOW";
+        case APP_CMD_TERM_WINDOW: return "TERM_WINDOW";
+        case APP_CMD_WINDOW_RESIZED: return "WINDOW_RESIZED";
+        case APP_CMD_WINDOW_REDRAW_NEEDED: return "WINDOW_REDRAW_NEEDED";
+        case APP_CMD_CONTENT_RECT_CHANGED: return "CONTENT_RECT_CHANGED";
+        case APP_CMD_GAINED_FOCUS: return "GAINED_FOCUS";
+        case APP_CMD_LOST_FOCUS: return "LOST_FOCUS";
+        case APP_CMD_CONFIG_CHANGED: return "CONFIG_CHANGED";
+        case APP_CMD_LOW_MEMORY: return "LOW_MEMORY";
+        case APP_CMD_START: return "START";
+        case APP_CMD_RESUME: return "RESUME";
+        case APP_CMD_SAVE_STATE: return "SAVE_STATE";
+        case APP_CMD_PAUSE: return "PAUSE";
+        case APP_CMD_STOP: return "STOP";
+        case APP_CMD_DESTROY: return "DESTROY";
+        default: return "UNKNOWN";
+    }
+}
+
 void handleCommand(struct android_app* app, int32_t command){
+    logInfo("APP_CMD %s (%d) windowReady=%d focused=%d backgrounded=%d",
+            appCommandName(command), command, state.windowReady ? 1 : 0, state.focused ? 1 : 0, state.backgrounded ? 1 : 0);
     switch (command){
         case APP_CMD_INIT_WINDOW:
             logInfo("APP_CMD_INIT_WINDOW window=%p", static_cast<void*>(app->window));
@@ -1265,21 +1337,71 @@ void handleCommand(struct android_app* app, int32_t command){
             }else{
                 Backend::getApp().engineViewLoaded();
             }
+            syncWatchdogPause();
+            requestEditorFrame();
             break;
         case APP_CMD_TERM_WINDOW:
             logInfo("APP_CMD_TERM_WINDOW");
-            cancelAllTouches();
-            setSoftKeyboard(false);
-            touch.keyboardShown = false;
+            syncWatchdogPause(true);
+            resetInputForLifecycle("window destroyed");
             destroyRenderer(true);
             destroyEglSurface();
+            syncWatchdogPause();
+            break;
+        case APP_CMD_WINDOW_RESIZED:
+            if (app->window){
+                logInfo("APP_CMD_WINDOW_RESIZED window=%dx%d", ANativeWindow_getWidth(app->window), ANativeWindow_getHeight(app->window));
+            }
+            requestEditorFrame();
+            break;
+        case APP_CMD_WINDOW_REDRAW_NEEDED:
+            requestEditorFrame();
+            break;
+        case APP_CMD_CONTENT_RECT_CHANGED:
+            logInfo("APP_CMD_CONTENT_RECT_CHANGED rect=%d,%d,%d,%d window=%dx%d", static_cast<int>(app->contentRect.left),
+                    static_cast<int>(app->contentRect.top), static_cast<int>(app->contentRect.right), static_cast<int>(app->contentRect.bottom),
+                    app->window ? ANativeWindow_getWidth(app->window) : 0, app->window ? ANativeWindow_getHeight(app->window) : 0);
+            requestEditorFrame();
             break;
         case APP_CMD_GAINED_FOCUS:
+            state.focused = true;
+            if (ImGui::GetCurrentContext()) ImGui::GetIO().AddFocusEvent(true);
+            syncWatchdogPause();
+            requestEditorFrame();
             break;
         case APP_CMD_LOST_FOCUS:
+            state.focused = false;
+            if (ImGui::GetCurrentContext()) ImGui::GetIO().AddFocusEvent(false);
+            resetInputForLifecycle("focus lost");
+            break;
+        case APP_CMD_CONFIG_CHANGED:
+            requestEditorFrame();
+            break;
+        case APP_CMD_RESUME:
+            state.backgrounded = false;
+            state.focused = true;
+            if (ImGui::GetCurrentContext()) ImGui::GetIO().AddFocusEvent(true);
+            syncWatchdogPause();
+            requestEditorFrame();
+            break;
+        case APP_CMD_PAUSE:
+            state.backgrounded = true;
+            state.focused = false;
+            if (ImGui::GetCurrentContext()) ImGui::GetIO().AddFocusEvent(false);
+            syncWatchdogPause();
+            resetInputForLifecycle("pause");
+            break;
+        case APP_CMD_STOP:
+            state.backgrounded = true;
+            state.focused = false;
+            if (ImGui::GetCurrentContext()) ImGui::GetIO().AddFocusEvent(false);
+            syncWatchdogPause();
+            resetInputForLifecycle("stop");
             break;
         case APP_CMD_DESTROY:
             logInfo("APP_CMD_DESTROY");
+            state.backgrounded = true;
+            syncWatchdogPause();
             state.shouldClose = true;
             break;
         default:
@@ -1289,12 +1411,21 @@ void handleCommand(struct android_app* app, int32_t command){
 
 int32_t handleInput(struct android_app* app, AInputEvent* event){
     if (!state.editorCreated) return 0;
+    if (state.backgrounded || !state.focused) return 1;
     if (AInputEvent_getType(event) != AINPUT_EVENT_TYPE_MOTION)
         return ImGui_ImplAndroid_HandleInputEvent(event);
 
     int32_t action = AMotionEvent_getAction(event);
     const int32_t pointerIndex = (action & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >> AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
     action &= AMOTION_EVENT_ACTION_MASK;
+
+    if (action == AMOTION_EVENT_ACTION_DOWN && pointerIndex == 0){
+        const ImGuiIO& io = ImGui::GetIO();
+        logInfo("touch down x=%.1f y=%.1f window=%dx%d display=%.0fx%.0f contentRect=%d,%d,%d,%d",
+                AMotionEvent_getX(event, 0), AMotionEvent_getY(event, 0), state.width, state.height,
+                io.DisplaySize.x, io.DisplaySize.y, static_cast<int>(app->contentRect.left), static_cast<int>(app->contentRect.top),
+                static_cast<int>(app->contentRect.right), static_cast<int>(app->contentRect.bottom));
+    }
 
     if (action == AMOTION_EVENT_ACTION_DOWN || action == AMOTION_EVENT_ACTION_POINTER_DOWN){
         const int32_t id = AMotionEvent_getPointerId(event, pointerIndex);
@@ -1429,7 +1560,16 @@ int32_t handleInput(struct android_app* app, AInputEvent* event){
 
     if (action == AMOTION_EVENT_ACTION_CANCEL){
         cancelAllTouches();
-        resetTouchScroll();
+        touch.pendingClick = false;
+        touch.pendingRelease = false;
+        if (ImGui::GetCurrentContext()){
+            ImGuiIO& io = ImGui::GetIO();
+            io.AddMouseButtonEvent(0, false);
+            io.AddMouseButtonEvent(1, false);
+            io.AddMouseButtonEvent(2, false);
+            ImGui::ClearActiveID();
+        }
+        logInfo("touch input cancelled");
         return 1;
     }
     return ImGui_ImplAndroid_HandleInputEvent(event);

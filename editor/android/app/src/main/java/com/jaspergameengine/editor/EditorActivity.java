@@ -315,11 +315,31 @@ public class EditorActivity extends NativeActivity {
     }
 
     @Override
+    protected void onStart() {
+        logStartup("EditorActivity.onStart");
+        super.onStart();
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         logStartup("EditorActivity.onResume");
+        updateDisplayDensity();
         applyImmersiveFullscreen();
+        getWindow().getDecorView().requestApplyInsets();
         notifyStorageAccess();
+    }
+
+    @Override
+    protected void onPause() {
+        logStartup("EditorActivity.onPause");
+        super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        logStartup("EditorActivity.onStop");
+        super.onStop();
     }
 
     @Override
@@ -334,6 +354,8 @@ public class EditorActivity extends NativeActivity {
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        logStartup("EditorActivity.onConfigurationChanged");
+        updateDisplayDensity();
         applyImmersiveFullscreen();
         getWindow().getDecorView().requestApplyInsets();
     }
