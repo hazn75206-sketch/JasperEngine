@@ -3721,7 +3721,7 @@ void ProjectSettingsWindow::drawAudioSettings() {
                 ImGui::SetNextItemWidth(-helpMarkerWidth());
                 char musicGroup[128];
                 std::snprintf(musicGroup, sizeof(musicGroup), "%s", audio.qa.musicGroup.c_str());
-                if (ImGui::InputText("##AudioMusicGroup", musicGroup, sizeof(musicGroup))) audio.qa.musicGroup = musicGroup;
+                if (ImGui::InputText("##AudioQaMusicGroup", musicGroup, sizeof(musicGroup))) audio.qa.musicGroup = musicGroup;
                 endSettingsRow("The mixer group of the game's music, for the silence check. Changing these does not fix audio; checks report changed thresholds.");
             }
 
