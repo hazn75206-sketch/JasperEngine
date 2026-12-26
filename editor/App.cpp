@@ -4321,8 +4321,7 @@ void editor::App::setupRecorder() {
 
 void editor::App::setupProjectHub() {
     ProjectHubWindow::Actions actions;
-    actions.openProject = [this](const std::filesystem::path& dir, bool withoutLastScene) { hubOpenProject(dir, withoutLastScene); };
-    actions.playProject = [this](const std::filesystem::path& dir) { hubOpenProject(dir, false, true); };
+    actions.openProject = [this](const std::filesystem::path& dir) { hubOpenProject(dir); };
     actions.createProject = [this](const hub::ProjectTemplate& info, const std::string& name, const std::filesystem::path& location) {
         hubCreateProject(info, name, location / hub::folderName(name));
     };
@@ -4350,18 +4349,14 @@ void editor::App::openProjectHub(ProjectHubWindow::Page page) {
     requestRedraw();
 }
 
-void editor::App::hubOpenProject(const std::filesystem::path& dir, bool withoutLastScene, bool playAfterOpen) {
+void editor::App::hubOpenProject(const std::filesystem::path& dir) {
     if (project.isAnyScenePlaying() || projectLoading || pendingProjectChange) return;
-    auto open = [this, dir, withoutLastScene, playAfterOpen]() {
-        requestProjectChange([this, dir, withoutLastScene, playAfterOpen]() {
-            project.setSkipWorkspaceTabs(withoutLastScene);
+    auto open = [this, dir]() {
+        requestProjectChange([this, dir]() {
             if (project.loadProject(dir)) {
-                pendingHubPlay = playAfterOpen;
                 projectHub.close();
                 hubOverTemp = false;
             } else {
-                pendingHubPlay = false;
-                project.setSkipWorkspaceTabs(false);
                 // the hub stays, over the editor's temporary project again
                 project.createTempProject("MyJasperEngineProject");
                 hubOverTemp = true;
@@ -4375,35 +4370,6 @@ void editor::App::hubOpenProject(const std::filesystem::path& dir, bool withoutL
     } else {
         open();
     }
-}
-
-void editor::App::startPendingHubPlay() {
-    if (!pendingHubPlay || projectLoading || pendingProjectChange) return;
-    if (projectHub.isOpen() || hubOverTemp) {
-        pendingHubPlay = false;
-        return;
-    }
-    pendingHubPlay = false;
-    if (project.isAnyScenePlaying() || !mainToolbar || !gameWindow) return;
-
-    const uint32_t startSceneId = project.getStartSceneId();
-    if (const SceneProject* start = project.getScene(startSceneId); start && !start->filepath.empty()) {
-        if (!start->opened || !start->scene) {
-            std::string error;
-            const uint32_t opened = project.openSceneNow(start->filepath, false, UnsavedChoice::Cancel, &error);
-            if (opened == NULL_PROJECT_SCENE) {
-                Out::warning("Project Hub: could not open the start scene: %s", error.c_str());
-            }
-        }
-        if (const SceneProject* opened = project.getScene(startSceneId); opened && opened->opened) {
-            project.setSelectedSceneId(startSceneId);
-        }
-    }
-    if (!mainToolbar->canTogglePlay()) return;
-    gameWindow->requestMaximizedPlay();
-    mainToolbar->togglePlay();
-    if (project.getPlaySessionSceneId() == NULL_PROJECT_SCENE) gameWindow->cancelMaximizedPlay();
-    requestRedraw();
 }
 
 bool editor::App::createProjectFromTemplate(const std::string& templateId, const std::string& name, const std::filesystem::path& dir,
@@ -4731,7 +4697,6 @@ void editor::App::beforeFrame() {
         return;
     }
     processProjectChange();
-    startPendingHubPlay();
     // a layout applies between frames: a preset picked, or a project that opened (S25 R17)
     layouts.beforeFrame();
 }
@@ -4742,7 +4707,6 @@ void editor::App::processProjectChange() {
     if (project.isAnySceneSaving()) return;
     auto change = std::move(pendingProjectChange);
     pendingProjectChange = nullptr;
-    pendingHubPlay = false;
     if (project.isAnyScenePlaying()) return;
     // the old project's save dialogs never act on the next one
     cancelSaveDialogs();
@@ -4759,7 +4723,6 @@ void editor::App::processProjectChange() {
         reportLoadingProgress("Loading project...");
         change();
     } catch (const std::exception& e) {
-        pendingHubPlay = false;
         Out::error("Failed to switch projects: %s", e.what());
         registerAlert("Error", "Failed to switch projects.");
     }

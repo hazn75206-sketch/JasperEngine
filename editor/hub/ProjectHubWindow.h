@@ -49,10 +49,7 @@ namespace jasperengine::editor {
         enum class Page : uint8_t { Projects, NewProject, Open, Import };
 
         struct Actions {
-            // open a project (without the scenes its workspace had open)
-            std::function<void(const std::filesystem::path& dir, bool withoutLastScene)> openProject;
-            // open a project and start its Start Scene, maximized in Play
-            std::function<void(const std::filesystem::path& dir)> playProject;
+            std::function<void(const std::filesystem::path& dir)> openProject;
             // make a project from a template at <location>/<folder of name> and open it
             std::function<void(const hub::ProjectTemplate& info, const std::string& name, const std::filesystem::path& location)> createProject;
             // a project is open behind the hub (Esc returns to it)

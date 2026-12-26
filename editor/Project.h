@@ -1319,7 +1319,6 @@ namespace jasperengine::editor{
 
         // True while project.yaml holds the only copy of this user's editor state
         bool workspaceMigrationPending = false;
-        bool skipWorkspaceTabs = false;
         // What project.yaml's load could not read: dropped issues gate its saves
         LoadReport projectLoadReport;
         // Scenes whose last saveScene the save gate refused (Save All goes on past them)
@@ -2910,10 +2909,6 @@ namespace jasperengine::editor{
         bool saveProjectFile(DegradedSavePolicy policy = DegradedSavePolicy::Refuse, SaveResult* outcome = nullptr);
         // Per-user editor state (.jasperengine/user/workspace.yaml), never project.yaml
         bool saveWorkspaceFile();
-        // The next load opens the project without the scenes its workspace had open (the
-        // Project Hub's Open Without Last Scene); takeSkipWorkspaceTabs reads and clears it
-        void setSkipWorkspaceTabs(bool skip) { skipWorkspaceTabs = skip; }
-        bool takeSkipWorkspaceTabs() { const bool skip = skipWorkspaceTabs; skipWorkspaceTabs = false; return skip; }
 
         bool loadProject(const std::filesystem::path path, bool updateLastOpened = true);
 

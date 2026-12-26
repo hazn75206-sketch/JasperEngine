@@ -254,22 +254,33 @@ void ProjectHubWindow::startProjectRemoval(const fs::path& dir, const std::strin
 void ProjectHubWindow::drawProjectRemovalModal() {
     if (removeConfirmPath.empty()) return;
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    const float margin = Theme::dpi(12.0f);
+    float dialogWidth = Theme::dpi(540.0f);
+    float maxHeight = 1.0e9f;
     if (viewport) {
         const ImVec2 workSize = viewport->WorkSize;
         ImGui::SetNextWindowPos(viewport->GetWorkCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
         if (workSize.x > 0.0f && workSize.y > 0.0f) {
-            const float margin = Theme::dpi(12.0f);
-            ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, 0.0f),
-                                                ImVec2(std::max(1.0f, workSize.x - margin * 2.0f), std::max(1.0f, workSize.y - margin * 2.0f)));
+            dialogWidth = std::min(dialogWidth, std::max(Theme::dpi(240.0f), workSize.x - margin * 2.0f));
+            maxHeight = std::max(1.0f, workSize.y - margin * 2.0f);
         }
     }
-    const ImGuiWindowFlags flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings;
+    ImGui::SetNextWindowSizeConstraints(ImVec2(dialogWidth, 0.0f), ImVec2(dialogWidth, maxHeight));
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar;
     if (!EditorModal::begin(kRemoveProjectPopup, nullptr, flags)) return;
+    const float contentLeft = ImGui::GetCursorPosX();
+    const float contentRight = contentLeft + ImGui::GetContentRegionAvail().x;
     const std::string label = removeConfirmName.empty() ? removeConfirmPath.filename().string() : removeConfirmName;
     const std::string labelLine = "Project: " + label;
     const std::string pathLine = "Folder: " + FileUtils::pathToUtf8(removeConfirmPath);
-    EditorModal::message("Remove \"" + label + "\" from the Project Hub list, or delete its folder and all of its files permanently.");
+    const float cancelWidth = Theme::dpi(81.0f);
+    const float cancelHeight = Theme::dpi(26.0f);
     ImGui::TextUnformatted("Remove Project");
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), contentRight - cancelWidth));
+    const bool cancelClicked = EditorModal::button(ICON_FA_XMARK " cancel", "cancel", ImVec2(cancelWidth, cancelHeight)) ||
+                               ImGui::IsKeyPressed(ImGuiKey_Escape, false);
+    EditorModal::message("Remove \"" + label + "\" from the Project Hub list, or delete its folder and all of its files permanently.");
     ImGui::Spacing();
     ImGui::TextWrapped("%s", labelLine.c_str());
     ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
@@ -277,8 +288,39 @@ void ProjectHubWindow::drawProjectRemovalModal() {
     ImGui::PopTextWrapPos();
     ImGui::Spacing();
     ImGui::TextWrapped("Remove from List only hides the project here. Delete Project permanently removes the project folder and everything in it.");
-    ImGui::Spacing();
-    if (EditorModal::button(ICON_FA_MINUS " Remove from List", "remove_from_list")) {
+    ImGui::Dummy(ImVec2(0.0f, Theme::dpi(8.0f)));
+    const ImVec4 white(1.0f, 1.0f, 1.0f, 1.0f);
+    const ImVec4 black(0.0f, 0.0f, 0.0f, 1.0f);
+    const ImVec4 danger = Theme::Colors::ErrorText;
+    auto shade = [](const ImVec4& color, float factor) {
+        return ImVec4(color.x * factor, color.y * factor, color.z * factor, color.w);
+    };
+    auto coloredButton = [&](const char* text, const char* choice, const ImVec2& size, const ImVec4& background, const ImVec4& foreground) {
+        ImGui::PushStyleColor(ImGuiCol_Button, background);
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, shade(background, 0.94f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, shade(background, 0.88f));
+        ImGui::PushStyleColor(ImGuiCol_Text, foreground);
+        const bool pressed = EditorModal::button(text, choice, size);
+        ImGui::PopStyleColor(4);
+        return pressed;
+    };
+    const float removeWidth = Theme::dpi(141.0f);
+    const float deleteWidth = Theme::dpi(128.0f);
+    const float buttonHeight = Theme::dpi(30.0f);
+    const float actionGap = Theme::dpi(16.0f);
+    const float rowStart = ImGui::GetCursorPosX();
+    const float rowWidth = removeWidth + actionGap + deleteWidth;
+    float rowX = std::max(rowStart, contentLeft + Theme::dpi(96.0f));
+    if (rowX + rowWidth > contentRight + 0.5f) rowX = rowStart;
+    ImGui::SetCursorPosX(rowX);
+    const bool removeList = coloredButton(ICON_FA_MINUS " Remove from List", "remove_from_list", ImVec2(removeWidth, buttonHeight), white, black);
+    if (rowX + rowWidth <= contentRight + 0.5f) {
+        ImGui::SameLine(0.0f, actionGap);
+    } else {
+        ImGui::SetCursorPosX(rowStart);
+    }
+    const bool deleteProject = coloredButton(ICON_FA_TRASH_CAN " Delete Project", "delete_project", ImVec2(deleteWidth, buttonHeight), danger, white);
+    if (removeList) {
         hub::RecentProject project;
         project.path = removeConfirmPath;
         project.name = removeConfirmName;
@@ -286,18 +328,14 @@ void ProjectHubWindow::drawProjectRemovalModal() {
         removeConfirmPath.clear();
         removeConfirmName.clear();
         ImGui::CloseCurrentPopup();
-    }
-    ImGui::SameLine();
-    if (EditorModal::button(ICON_FA_TRASH_CAN " Delete Project", "delete_project")) {
+    } else if (deleteProject) {
         const fs::path dir = removeConfirmPath;
         const std::string name = removeConfirmName;
         removeConfirmPath.clear();
         removeConfirmName.clear();
         startProjectRemoval(dir, name);
         ImGui::CloseCurrentPopup();
-    }
-    ImGui::SameLine();
-    if (EditorModal::button(ICON_FA_XMARK " Cancel", "cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+    } else if (cancelClicked) {
         removeConfirmPath.clear();
         removeConfirmName.clear();
         ImGui::CloseCurrentPopup();
@@ -429,16 +467,9 @@ void ProjectHubWindow::drawProjects() {
     int sortIndex = (int)sort;
     ImGui::SetNextItemWidth(Theme::dpi(130.0f));
     if (ImGui::Combo("##hubSort", &sortIndex, kSorts, 2)) sort = (hub::recent::Sort)sortIndex;
-    if (!projectsMessage.empty()) textfit::wrappedColored(ImVec4(1.0f, 0.7f, 0.3f, 1.0f), projectsMessage.c_str());
-    ImGui::Separator();
-    drawLeftovers();
 
     std::vector<hub::RecentProject> records = AppSettings::getRecentProjectRecords();
     const std::vector<hub::RecentProject> rows = hub::recent::listed(records, sort, search.data());
-    if (rows.empty()) {
-        textfit::wrappedDisabled(records.empty() ? "No recent projects: make one in New Project, or Open or Import one." : "No project matches.");
-        return;
-    }
     auto samePath = [](const fs::path& a, const fs::path& b) {
         if (a.empty() || b.empty()) return false;
         std::error_code ec;
@@ -451,23 +482,82 @@ void ProjectHubWindow::drawProjects() {
         }
         return nullptr;
     };
-    if (!findProject(selectedProject)) selectedProject = rows.front().path;
 
-    const auto now = std::chrono::system_clock::now();
     const ImGuiStyle& style = ImGui::GetStyle();
-    const float thumbWidth = Theme::dpi(160.0f), thumbHeight = Theme::dpi(90.0f);
-    // the row holds the thumbnail and its three lines of text, whichever is taller
-    const float rowHeight = std::max(thumbHeight, 3.0f * ImGui::GetTextLineHeightWithSpacing());
+    const float gap = style.ItemSpacing.x;
     bool changed = false;
     bool removedFromList = false;
     bool openRemovePopup = false;
+    bool editClicked = false;
+    bool pinClicked = false;
+    bool removeClicked = false;
+    bool deleteClicked = false;
 
-    const float gap = style.ItemSpacing.x;
-    const float availableWidth = ImGui::GetContentRegionAvail().x;
-    const float panelWidth = std::clamp(availableWidth * 0.24f, Theme::dpi(190.0f), Theme::dpi(240.0f));
-    const float listWidth = std::max(Theme::dpi(80.0f), availableWidth - panelWidth - gap);
+    if (!rows.empty()) {
+        if (!findProject(selectedProject)) selectedProject = rows.front().path;
+        if (const hub::RecentProject* project = findProject(selectedProject)) {
+            std::error_code ec;
+            const bool missing = !fs::exists(project->path / "project.yaml", ec);
+            const bool deleting = removeTask.valid() && samePath(project->path, removingProject);
+            const bool isOpenProject = actions.isProjectOpen && actions.isProjectOpen(project->path);
+            const char* pinLabel = project->pinned ? ICON_FA_THUMBTACK " Unpin" : ICON_FA_THUMBTACK " Pin";
+            const float buttonHeight = Theme::dpi(26.0f);
+            const float pinWidth = std::max(Theme::dpi(65.0f), ImGui::CalcTextSize(pinLabel).x + 2.0f * style.FramePadding.x);
+            const float deleteWidth = Theme::dpi(147.0f);
+            const float removeWidth = Theme::dpi(161.0f);
+            const float editWidth = Theme::dpi(76.0f);
+            const float totalWidth = pinWidth + deleteWidth + removeWidth + editWidth + 3.0f * gap;
+            const float lineStart = ImGui::GetCursorPosX();
+            const float rightEdge = lineStart + ImGui::GetContentRegionAvail().x;
+            const float afterControls = ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x + ImGui::GetScrollX() + gap;
+            const bool onControlsRow = rightEdge - totalWidth >= afterControls;
+            float nextX = onControlsRow ? rightEdge - totalWidth : std::max(lineStart, rightEdge - totalWidth);
+            bool first = true;
+            auto actionButton = [&](const char* text, const char* probe, float width, bool enabled) {
+                if (first) {
+                    if (onControlsRow) ImGui::SameLine(nextX);
+                    else ImGui::SetCursorPosX(nextX);
+                } else if (nextX + width <= rightEdge + 0.5f) {
+                    ImGui::SameLine(0.0f, gap);
+                } else {
+                    nextX = lineStart;
+                    ImGui::SetCursorPosX(nextX);
+                }
+                ImGui::BeginDisabled(!enabled);
+                const bool pressed = ImGui::Button(text, ImVec2(width, buttonHeight));
+                ImGui::EndDisabled();
+                UIProbe::item(probe);
+                first = false;
+                nextX += width + gap;
+                return pressed;
+            };
+            pinClicked = actionButton(pinLabel, "hub.project.pin", pinWidth, !missing);
+            deleteClicked = actionButton(ICON_FA_TRASH_CAN " Delete Project", "hub.project.delete", deleteWidth,
+                                         !missing && !removeTask.valid() && !isOpenProject);
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+                if (isOpenProject) ImGui::SetTooltip("Close the project before deleting its folder");
+                else if (removeTask.valid()) ImGui::SetTooltip("A project is being deleted");
+            }
+            removeClicked = actionButton(ICON_FA_MINUS " Remove from List", "hub.project.remove", removeWidth, true);
+            editClicked = actionButton(ICON_FA_PEN_TO_SQUARE " Edit", "hub.project.edit", editWidth,
+                                       !missing && !deleting && actions.openProject != nullptr);
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("Open this project in the editor");
+        }
+    }
+    if (!projectsMessage.empty()) textfit::wrappedColored(ImVec4(1.0f, 0.7f, 0.3f, 1.0f), projectsMessage.c_str());
+    ImGui::Separator();
+    drawLeftovers();
+    if (rows.empty()) {
+        textfit::wrappedDisabled(records.empty() ? "No recent projects: make one in New Project, or Open or Import one." : "No project matches.");
+        return;
+    }
 
-    ImGui::BeginChild("##hubProjectList", ImVec2(listWidth, 0), ImGuiChildFlags_Borders);
+    const auto now = std::chrono::system_clock::now();
+    const float thumbWidth = Theme::dpi(160.0f), thumbHeight = Theme::dpi(90.0f);
+    // the row holds the thumbnail and its three lines of text, whichever is taller
+    const float rowHeight = std::max(thumbHeight, 3.0f * ImGui::GetTextLineHeightWithSpacing());
+
+    ImGui::BeginChild("##hubProjectList", ImVec2(0, 0), ImGuiChildFlags_Borders);
     for (const hub::RecentProject& project : rows) {
         std::error_code ec;
         const bool missing = !fs::exists(project.path / "project.yaml", ec);
@@ -481,17 +571,6 @@ void ProjectHubWindow::drawProjects() {
         if (clicked) selectedProject = project.path;
         const bool isOpenProject = actions.isProjectOpen && actions.isProjectOpen(project.path);
         if (ImGui::BeginPopupContextItem("##projectMenu")) {
-            if (ImGui::MenuItem(
-#ifdef __APPLE__
-                    "Show in Finder"
-#else
-                    "Show in Explorer"
-#endif
-                    , nullptr, false, !missing)) {
-                std::string error;
-                if (!Platform::openWithSystemDefault(FileUtils::pathToUtf8(project.path), &error)) projectsMessage = error;
-            }
-            if (ImGui::MenuItem("Open Without Last Scene", nullptr, false, !missing) && actions.openProject) actions.openProject(project.path, true);
             if (ImGui::MenuItem(project.pinned ? "Unpin" : "Pin")) {
                 hub::recent::setPinned(records, project.path, !project.pinned);
                 changed = true;
@@ -500,7 +579,7 @@ void ProjectHubWindow::drawProjects() {
                 removeProjectFromList(project);
                 removedFromList = true;
             }
-            if (ImGui::MenuItem("Delete Project...", nullptr, false, !missing && !removeTask.valid() && !isOpenProject)) {
+            if (ImGui::MenuItem("Delete Project", nullptr, false, !missing && !removeTask.valid() && !isOpenProject)) {
                 removeConfirmPath = project.path;
                 removeConfirmName = project.name;
                 openRemovePopup = true;
@@ -534,73 +613,18 @@ void ProjectHubWindow::drawProjects() {
         ImGui::SetCursorScreenPos(ImVec2(rowMin.x, rowMin.y + rowHeight));
         ImGui::Dummy(ImVec2(0.0f, 0.0f));
         ImGui::PopID();
-        if (open && !missing && actions.openProject) actions.openProject(project.path, false);
+        if (open && !missing && actions.openProject) actions.openProject(project.path);
         if (changed || removedFromList) break;
     }
     ImGui::EndChild();
 
-    ImGui::SameLine();
     const hub::RecentProject* selected = removedFromList ? nullptr : findProject(selectedProject);
     if (!selected && !removedFromList) {
         selectedProject = rows.front().path;
         selected = &rows.front();
     }
-    bool editClicked = false;
-    bool playClicked = false;
-    bool openWithoutLastSceneClicked = false;
-    bool showInFolderClicked = false;
-    bool pinClicked = false;
-    bool removeClicked = false;
-    bool deleteClicked = false;
-    ImGui::BeginChild("##hubProjectActions", ImVec2(panelWidth, 0), ImGuiChildFlags_Borders);
     if (selected) {
-        std::error_code ec;
-        const bool missing = !fs::exists(selected->path / "project.yaml", ec);
-        const bool deleting = removeTask.valid() && samePath(selected->path, removingProject);
-        const bool isOpenProject = actions.isProjectOpen && actions.isProjectOpen(selected->path);
-        const float buttonWidth = ImGui::GetContentRegionAvail().x;
-        const float primaryHeight = ImGui::GetFrameHeight() * 1.35f;
-        ImGui::BeginDisabled(missing || deleting || !actions.openProject);
-        editClicked = ImGui::Button(ICON_FA_PEN_TO_SQUARE " Edit", ImVec2(buttonWidth, primaryHeight));
-        ImGui::EndDisabled();
-        UIProbe::item("hub.project.edit");
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("Open this project in the editor");
-        ImGui::BeginDisabled(missing || deleting || !actions.playProject);
-        playClicked = ImGui::Button(ICON_FA_PLAY " Play", ImVec2(buttonWidth, primaryHeight));
-        ImGui::EndDisabled();
-        UIProbe::item("hub.project.play");
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("Open this project and play its start scene maximized");
-        ImGui::Separator();
-        auto actionButton = [&](const char* label, const char* probe, bool enabled) {
-            ImGui::BeginDisabled(!enabled);
-            const bool pressed = ImGui::Button(label, ImVec2(buttonWidth, 0));
-            ImGui::EndDisabled();
-            UIProbe::item(probe);
-            return pressed;
-        };
-        showInFolderClicked = actionButton(ICON_FA_FOLDER_OPEN " Show in Folder", "hub.project.showInFolder", !missing && !deleting);
-        openWithoutLastSceneClicked = actionButton("Open Without Last Scene", "hub.project.openWithoutLastScene", !missing && !deleting && actions.openProject);
-        pinClicked = actionButton(selected->pinned ? ICON_FA_THUMBTACK " Unpin" : ICON_FA_THUMBTACK " Pin", "hub.project.pin", !missing);
-        removeClicked = actionButton(ICON_FA_MINUS " Remove from List", "hub.project.remove", true);
-        deleteClicked = actionButton(ICON_FA_TRASH_CAN " Delete Project...", "hub.project.delete",
-                                     !missing && !removeTask.valid() && !isOpenProject);
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-            if (isOpenProject) ImGui::SetTooltip("Close the project before deleting its folder");
-            else if (removeTask.valid()) ImGui::SetTooltip("A project is being deleted");
-        }
-    } else {
-        textfit::wrappedDisabled("Select a project to edit or play.");
-    }
-    ImGui::EndChild();
-
-    if (selected) {
-        if (showInFolderClicked) {
-            std::string error;
-            if (!Platform::openWithSystemDefault(FileUtils::pathToUtf8(selected->path), &error)) projectsMessage = error;
-        }
-        if (openWithoutLastSceneClicked && actions.openProject) actions.openProject(selected->path, true);
-        if (editClicked && actions.openProject) actions.openProject(selected->path, false);
-        if (playClicked && actions.playProject) actions.playProject(selected->path);
+        if (editClicked && actions.openProject) actions.openProject(selected->path);
         if (pinClicked) {
             hub::recent::setPinned(records, selected->path, !selected->pinned);
             changed = true;
@@ -760,7 +784,7 @@ void ProjectHubWindow::openFolder(const fs::path& dir) {
         return;
     }
     openMessage.clear();
-    if (actions.openProject) actions.openProject(dir, false);
+    if (actions.openProject) actions.openProject(dir);
 }
 
 void ProjectHubWindow::drawOpen() {
@@ -833,7 +857,7 @@ void ProjectHubWindow::drawImport() {
         ImGui::EndChild();
         if (import.succeeded() && !importOpened) {
             importOpened = true;
-            if (actions.openProject) actions.openProject(import.projectDir(), false);
+            if (actions.openProject) actions.openProject(import.projectDir());
         }
     }
 }
